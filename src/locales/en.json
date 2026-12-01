@@ -1983,6 +1983,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v259": "New: GPS coordinates input in location management. Fix: UI tweaked to avoid overlap with the device’s info bar on iPhones.",
       "v258": "Fix: in Range Solver, a target saved without a line-of-sight angle could not be selected (it is now treated as level), and a tap on a target in the list or on the photo is no longer ignored while the range or angle field is being edited. Backup & Sync now warns when the browser blocks access to the chosen sync folder, instead of treating it as empty.",
       "v257": "New: in Arsenal, Clone on the active rifle copies it with all its cartridges, and Clone on the active cartridge copies that cartridge on the same rifle; a dialog proposes a name such as \"… (Clone 1)\" for you to keep or change (thanks to Long Range 338 for the idea).",
       "v256": "New: each location can list its targets in Range Solver either by distance (as before) or in your own order, set by dragging targets in Locations & Targets; the order also sets the printable card's target labels.",
