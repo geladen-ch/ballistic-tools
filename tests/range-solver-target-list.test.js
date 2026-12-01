@@ -61,3 +61,25 @@ test('setRowBudget accepts both forms without layout (the budget needs real row 
   list.remeasure();
   assert.equal(findByClass(list.node, 'range-card-row').length, 3);
 });
+
+test('a refresh updates the rows in place: the same row elements, new values, rows reordered and dropped as needed', () => {
+  // Regression: refresh() runs on every recompute, including the one a
+  // focused field fires as it blurs on the tap that selects a row. A
+  // rebuilt row was a new node by the click, and the click was lost.
+  const picked = [];
+  const list = targetList({ onSelectTarget: (id) => picked.push(id), indicatorGlyphs: glyphs });
+  list.refresh({ rows, activeTargetId: null });
+  const [near, far] = findByClass(list.node, 'range-card-row');
+
+  list.refresh({ rows: [{ ...rows[1], elevValue: 41 }, rows[0]], activeTargetId: 'a' });
+  const after = findByClass(list.node, 'range-card-row');
+  assert.equal(after.length, 2);
+  assert.equal(after[0], far, 'same element, moved first');
+  assert.equal(after[1], near, 'same element');
+  assert.ok(far.textContent.includes(formatAdjustment(41, glyphs.elevationPositive, glyphs.elevationNegative, 0)));
+  assert.equal(findByClass(list.node, 'range-card-row--active')[0], near);
+
+  fireEvent(near, 'click');
+  assert.deepEqual(picked, ['a'], 'a kept row still selects its own target');
+  list.dispose();
+});

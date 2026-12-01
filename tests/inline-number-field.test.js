@@ -35,6 +35,12 @@ test('peekRoundTrip compares what is on screen: a value differing only below the
   assert.notEqual(field.getEngineValue(), field.peekRoundTrip(920));
 });
 
+test('peekRoundTrip agrees with getEngineValue for a field given no value (null)', () => {
+  const field = inlineNumberField({ id: 'losAngle', min: -1.5, max: 1.5, decimals: 1, value: 0.1 });
+  field.setEngineValue(null);
+  assert.equal(field.getEngineValue(), field.peekRoundTrip(null));
+});
+
 test('a typed value converts from the display unit', () => {
   setUnit('distance', 'yd');
   const field = inlineNumberField({ id: 'targetRange', min: 10, max: 5000, decimals: 1, value: 914.4 });

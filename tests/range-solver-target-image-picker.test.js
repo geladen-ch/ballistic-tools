@@ -54,3 +54,29 @@ test('no location: empty', () => {
   picker.refresh({ location: null, activeTargetId: null });
   assert.equal(picker.node.childNodes.length, 0);
 });
+
+test('a refresh updates the pins and chips in place: the same elements, the crosshair following the selection', () => {
+  // Regression: refresh() runs on every recompute, including the one a
+  // focused field fires as it blurs on the tap that selects a pin. A
+  // rebuilt pin was a new node by the click, and the click was lost.
+  const picked = [];
+  const picker = targetImagePicker({ onSelectTarget: (id) => picked.push(id) });
+  picker.refresh({ location, activeTargetId: null });
+  const pin = findByClass(picker.node, 'target-photo-overlay-pin')[0];
+  const chip = findByClass(picker.node, 'target-photo-overlay-chip')[0];
+  assert.equal(findByClass(pin, 'target-photo-overlay-pin-dot').length, 1);
+
+  picker.refresh({ location, activeTargetId: 'p' });
+  assert.equal(findByClass(picker.node, 'target-photo-overlay-pin')[0], pin);
+  assert.equal(findByClass(picker.node, 'target-photo-overlay-chip')[0], chip);
+  assert.equal(findByClass(pin, 'target-photo-overlay-pin-dot').length, 0);
+  assert.equal(findByClass(pin, 'target-photo-overlay-pin-crosshair').length, 1);
+  assert.equal(findByClass(picker.node, 'target-photo-overlay-pin').length, 1, 'no duplicate pins');
+
+  picker.refresh({ location, activeTargetId: null });
+  assert.equal(findByClass(pin, 'target-photo-overlay-pin-crosshair').length, 0);
+  assert.equal(findByClass(pin, 'target-photo-overlay-pin-dot').length, 1);
+
+  fireEvent(pin, 'click');
+  assert.deepEqual(picked, ['p']);
+});

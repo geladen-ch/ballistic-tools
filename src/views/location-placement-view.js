@@ -13,7 +13,7 @@
 // it reaches in via registerPlacementHandlers() rather than local clicks.
 import { el, clear } from '../dom.js';
 import { t } from '../i18n.js';
-import { loadUserLocations, saveUserLocation } from '../location-library.js';
+import { loadUserLocations, saveUserLocation, targetLosAngleRad } from '../location-library.js';
 import { saveRangeSolverLocationState, saveRangeSolverTargetState } from '../range-solver-state.js';
 import { photoViewport } from '../ui/locations/photo-viewport.js';
 import { createTargetLabelVisibility } from '../ui/locations/target-label-visibility.js';
@@ -85,7 +85,7 @@ export function mount(container) {
 
   function selectTarget(target) {
     saveRangeSolverLocationState({ locationId: loc.id, targetId: target.id });
-    saveRangeSolverTargetState({ rangeM: target.rangeM, losAngleRad: target.losAngleRad });
+    saveRangeSolverTargetState({ rangeM: target.rangeM, losAngleRad: targetLosAngleRad(target) });
     goBack();
   }
 

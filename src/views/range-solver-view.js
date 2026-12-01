@@ -61,7 +61,7 @@ import {
   loadRangeSolverLocationState, saveRangeSolverLocationState,
   markAtmosphereTouched
 } from '../range-solver-state.js';
-import { loadUserLocations, saveUserLocation } from '../location-library.js';
+import { loadUserLocations, saveUserLocation, targetLosAngleRad } from '../location-library.js';
 import { photoPickerButton } from '../ui/photo-picker-button.js';
 import { setPendingPlacement } from '../location-placement-nav.js';
 import { displayChoice, toDisplayUnit, fromDisplayUnit } from '../display-units.js';
@@ -188,7 +188,7 @@ export function mount(container) {
     const target = resolvedActiveTarget();
     if (target) {
       targetRangeField.setEngineValue(target.rangeM);
-      losAngleField.setEngineValue(target.losAngleRad);
+      losAngleField.setEngineValue(targetLosAngleRad(target));
       saveTarget();
     }
     recompute();
@@ -213,7 +213,7 @@ export function mount(container) {
     if (!target) return;
     const diverged = (
       targetRangeField.getEngineValue() !== targetRangeField.peekRoundTrip(target.rangeM) ||
-      (!ignoringLos() && losAngleField.getEngineValue() !== losAngleField.peekRoundTrip(target.losAngleRad))
+      (!ignoringLos() && losAngleField.getEngineValue() !== losAngleField.peekRoundTrip(targetLosAngleRad(target)))
     );
     if (diverged) deselectTarget();
   }
@@ -644,7 +644,7 @@ export function mount(container) {
     if (!activeLocation || !resolved || !resolved.list.effective) return [];
     return orderedTargets(activeLocation)
       .map((target) => {
-        const solved = solveClicks(nominalStateBase, target.rangeM, effectiveLosRad(target.losAngleRad));
+        const solved = solveClicks(nominalStateBase, target.rangeM, effectiveLosRad(targetLosAngleRad(target)));
         return {
           id: target.id,
           name: target.name || t('rangeSolverLocations.defaultTargetName', { n: defaultTargetNumber(activeLocation, target.id) }),
@@ -742,10 +742,28 @@ export function mount(container) {
     if (active.isContentEditable || active.tagName === 'TEXTAREA') return true;
     return active.tagName === 'INPUT' && !NON_TEXT_INPUT_TYPES.has(String(active.type || 'text').toLowerCase());
   };
+  //
+  // A held-back layout also waits while a pointer is down in the pane: the
+  // tap that ends an edit (on a target row or a photo pin) blurs the field
+  // on pointerdown, and a rebuild before its click would detach the very
+  // element the click is headed for — the browser then drops the click.
   let layoutDeferred = false;
+  let deferredForce = false;
+  let pointerDownInPane = false;
   const relayout = (force) => {
-    if (editingInPane()) { layoutDeferred = true; return; }
+    if (editingInPane() || pointerDownInPane) {
+      layoutDeferred = true;
+      deferredForce = deferredForce || force;
+      return;
+    }
     applyLayout(force);
+  };
+  const flushDeferredLayout = () => {
+    if (disposed || !layoutDeferred || editingInPane() || pointerDownInPane) return;
+    const force = deferredForce;
+    layoutDeferred = false;
+    deferredForce = false;
+    if (firePane.style.display !== 'none') applyLayout(force);
   };
   let focusFrame = null;
   const onPaneFocusOut = () => {
@@ -754,12 +772,27 @@ export function mount(container) {
     // another field in the pane, in which case the edit carries on.
     focusFrame = requestAnimationFrame(() => {
       focusFrame = null;
-      if (disposed || !layoutDeferred || editingInPane()) return;
-      layoutDeferred = false;
-      if (firePane.style.display !== 'none') applyLayout(true);
+      flushDeferredLayout();
     });
   };
   firePane.addEventListener('focusout', onPaneFocusOut);
+  const onPanePointerDown = () => { pointerDownInPane = true; };
+  // On the document: the pointer can be released outside the pane. The
+  // flush waits a task so the tap's click (dispatched right after its
+  // pointerup) has landed first.
+  let pointerUpTimer = null;
+  const onPointerUp = () => {
+    if (!pointerDownInPane) return;
+    pointerDownInPane = false;
+    if (pointerUpTimer !== null) clearTimeout(pointerUpTimer);
+    pointerUpTimer = setTimeout(() => {
+      pointerUpTimer = null;
+      flushDeferredLayout();
+    }, 0);
+  };
+  firePane.addEventListener('pointerdown', onPanePointerDown, true);
+  document.addEventListener('pointerup', onPointerUp, true);
+  document.addEventListener('pointercancel', onPointerUp, true);
   const onOrientation = () => relayout(true);
   landscapeQuery?.addEventListener?.('change', onOrientation);
   let paneObserver = null;
@@ -798,6 +831,9 @@ export function mount(container) {
     paneObserver?.disconnect();
     if (paneFrame !== null) cancelAnimationFrame(paneFrame);
     if (focusFrame !== null) cancelAnimationFrame(focusFrame);
+    if (pointerUpTimer !== null) clearTimeout(pointerUpTimer);
+    document.removeEventListener('pointerup', onPointerUp, true);
+    document.removeEventListener('pointercancel', onPointerUp, true);
     windObserver?.disconnect();
     setFirePaneContext({ paneNode: null });
     setRangeSolverMode(false);

@@ -54,38 +54,116 @@ export function targetImagePicker({ onSelectTarget }) {
   const labelVisibility = createTargetLabelVisibility();
   const node = el('div', { class: 'range-card-picker-host fire-target-picker' });
 
+  // Puts `child` at position `index` of `parent` — touching the DOM only
+  // when it is not already there, so an element that keeps its place is
+  // never detached.
+  function placeAt(parent, child, index) {
+    const current = parent.childNodes[index];
+    if (current === child) return;
+    if (child.parentNode) child.parentNode.removeChild(child);
+    if (current) parent.insertBefore(child, current);
+    else parent.appendChild(child);
+  }
+
+  function detach(child) {
+    if (child.parentNode) child.parentNode.removeChild(child);
+  }
+
+  function appendParts(parent, parts) {
+    for (const part of parts) parent.appendChild(typeof part === 'string' ? document.createTextNode(part) : part);
+  }
+
+  // Pins and chips are kept and updated in place across renders (keyed by
+  // target id) rather than rebuilt: refresh() runs on every recompute,
+  // including the one a focused range/LoS field fires as it blurs — on the
+  // very tap that blurs it, between that tap's pointerdown and its click.
+  // A rebuilt pin would be a new node by then, and the browser drops a
+  // click whose pointerdown landed on a node that has since left the page.
+  // Each part is only replaced when what it shows changes.
+  let pinEntries = new Map(); // target id -> { pin, glyphActive, label, labelKey, handler }
+  let chipEntries = new Map(); // target id -> { chip, labelKey }
+  let stack = null;
+
+  function resetMarkers() {
+    pinEntries = new Map();
+    chipEntries = new Map();
+    stack = null;
+  }
+
+  function labelKeyOf(target, omitAngle) {
+    return `${target.name || ''}\u0000${formatTargetSummary(target.rangeM, target.losAngleRad, { roundRange: true, omitAngle })}`;
+  }
+
   function renderPins(location, omitAngle) {
     if (!viewportInstance) return;
-    clear(viewportInstance.markersLayer);
+    const layer = viewportInstance.markersLayer;
     labelVisibility.beginRender();
-    for (const target of location.targets) {
-      if (!target.coords) continue;
+
+    const placed = location.targets.filter((target) => target.coords);
+    const nextPins = new Map();
+    placed.forEach((target, index) => {
       const active = target.id === latestActiveId;
-      const glyph = active
-        ? el('span', { class: 'target-photo-overlay-pin-crosshair' }, [crosshairGlyph(22)])
-        : placedDot();
-      const label = el('span', { class: 'target-photo-overlay-pin-label' }, pinLabelParts(target, omitAngle));
-      const pin = el('button', {
-        type: 'button',
-        class: 'target-photo-overlay-pin' + (active ? ' range-card-pin--active' : '')
-      }, [glyph, label]);
-      positionAt(pin, target.coords);
-      pin.addEventListener('click', labelVisibility.bindPin(target.id, label, () => onSelectTarget(target.id)));
-      viewportInstance.markersLayer.appendChild(pin);
-    }
-    const unplaced = location.targets.filter((target) => !target.coords);
-    if (unplaced.length) {
-      const stack = el('div', { class: 'target-photo-overlay-stack' });
-      for (const target of unplaced) {
-        const chip = el('button', {
-          type: 'button',
-          class: 'target-photo-overlay-chip' + (target.id === latestActiveId ? ' range-card-pin--active' : '')
-        }, pinLabelParts(target, omitAngle));
-        chip.addEventListener('click', () => onSelectTarget(target.id));
-        stack.appendChild(chip);
+      let entry = pinEntries.get(target.id);
+      if (!entry) {
+        const pin = el('button', { type: 'button', class: 'target-photo-overlay-pin' });
+        entry = { pin, glyphActive: null, label: el('span', { class: 'target-photo-overlay-pin-label' }), labelKey: null, handler: null };
+        pin.appendChild(entry.label);
+        const pinEntry = entry;
+        pin.addEventListener('click', () => pinEntry.handler && pinEntry.handler());
       }
-      viewportInstance.markersLayer.appendChild(stack);
+      if (entry.glyphActive !== active) {
+        const glyph = active
+          ? el('span', { class: 'target-photo-overlay-pin-crosshair' }, [crosshairGlyph(22)])
+          : placedDot();
+        if (entry.glyphActive !== null) entry.pin.removeChild(entry.pin.firstChild);
+        entry.pin.insertBefore(glyph, entry.label);
+        entry.glyphActive = active;
+      }
+      const labelKey = labelKeyOf(target, omitAngle);
+      if (entry.labelKey !== labelKey) {
+        clear(entry.label);
+        appendParts(entry.label, pinLabelParts(target, omitAngle));
+        entry.labelKey = labelKey;
+      }
+      entry.pin.classList.toggle('range-card-pin--active', active);
+      positionAt(entry.pin, target.coords);
+      entry.handler = labelVisibility.bindPin(target.id, entry.label, () => onSelectTarget(target.id));
+      placeAt(layer, entry.pin, index);
+      nextPins.set(target.id, entry);
+    });
+    for (const [id, entry] of pinEntries) if (!nextPins.has(id)) detach(entry.pin);
+    pinEntries = nextPins;
+
+    const unplaced = location.targets.filter((target) => !target.coords);
+    if (!unplaced.length) {
+      if (stack) detach(stack);
+      stack = null;
+      chipEntries = new Map();
+      return;
     }
+    if (!stack) stack = el('div', { class: 'target-photo-overlay-stack' });
+    placeAt(layer, stack, placed.length);
+    const nextChips = new Map();
+    unplaced.forEach((target, index) => {
+      let entry = chipEntries.get(target.id);
+      if (!entry) {
+        const chip = el('button', { type: 'button', class: 'target-photo-overlay-chip' });
+        const targetId = target.id;
+        chip.addEventListener('click', () => onSelectTarget(targetId));
+        entry = { chip, labelKey: null };
+      }
+      const labelKey = labelKeyOf(target, omitAngle);
+      if (entry.labelKey !== labelKey) {
+        clear(entry.chip);
+        appendParts(entry.chip, pinLabelParts(target, omitAngle));
+        entry.labelKey = labelKey;
+      }
+      entry.chip.classList.toggle('range-card-pin--active', target.id === latestActiveId);
+      placeAt(stack, entry.chip, index);
+      nextChips.set(target.id, entry);
+    });
+    for (const [id, entry] of chipEntries) if (!nextChips.has(id)) detach(entry.chip);
+    chipEntries = nextChips;
   }
 
   function renderViewport(location) {
@@ -98,6 +176,7 @@ export function targetImagePicker({ onSelectTarget }) {
       viewportLocationId = null;
     }
     clear(node);
+    resetMarkers();
     if (!key) return;
     viewportInstance = photoViewport({
       photo: location.photo,

@@ -576,6 +576,31 @@ test('a target with a fractional LoS angle stays selected — the field\'s own d
   cleanup();
 });
 
+test('a target stored without a usable LoS angle (null, or missing) is selected as level and stays selected', async () => {
+  // Regression: a null angle (what a NaN becomes after a trip through
+  // JSON) showed "0" in the field but compared as 0 !== null, so the target
+  // was deselected the instant it was selected.
+  const t1 = makeTestTarget({ name: 'Flat', rangeM: 650, losAngleDeg: 0 });
+  const nullAngle = makeTestTarget({ name: 'Null', rangeM: 660, losAngleDeg: null });
+  const noAngle = makeTestTarget({ name: 'None', rangeM: 400 });
+  delete noAngle.losAngleDeg;
+  const location = saveUserLocation(makeTestLocation({ targets: [t1, nullAngle, noAngle] }));
+  saveRangeSolverLocationState({ locationId: location.id, targetId: t1.id });
+  saveRangeSolverTargetState({ rangeM: t1.rangeM, losAngleRad: degToRad(t1.losAngleDeg) });
+
+  const container = makeElement('main');
+  const cleanup = rangeSolverView.mount(container);
+  await settle();
+
+  for (const target of [nullAngle, noAngle]) {
+    fireEvent(rowByName(container, target.name), 'click');
+    assert.equal(findById(container, 'losAngle').value, '0');
+    assert.equal(loadRangeSolverLocationState().targetId, target.id, `${target.name} still selected`);
+    assert.ok(activeRows(container)[0].textContent.includes(target.name));
+  }
+  cleanup();
+});
+
 test('hand-editing the range deselects: every row the same size, nothing written back; a row tap selects again', async () => {
   const t1 = makeTestTarget({ name: 'Far', rangeM: 650, losAngleDeg: 0 });
   const t2 = makeTestTarget({ name: 'Near', rangeM: 300, losAngleDeg: 0 });

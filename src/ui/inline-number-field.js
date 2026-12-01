@@ -121,7 +121,11 @@ export function inlineNumberField({ id, min, max, decimals, value, adornment, ar
     // detachIfHandEdited()) compare what is on screen, so two engine values
     // that only differ below the display's rounding (a target and a value
     // saved by a build that stored the rounded round-trip) count as the
-    // same.
-    peekRoundTrip: (v) => (String(toDisp(v)) === lastSet.shown && lastSet.engineValue != null ? lastSet.engineValue : v)
+    // same. A field given no value (null) reports its shown text's engine
+    // value, so this does too.
+    peekRoundTrip: (v) => {
+      if (String(toDisp(v)) !== lastSet.shown) return v;
+      return lastSet.engineValue != null ? lastSet.engineValue : toEng(parseFloat(lastSet.shown));
+    }
   };
 }

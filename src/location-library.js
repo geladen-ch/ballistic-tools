@@ -170,6 +170,16 @@ function upsertRaw(entry) {
   return stamped;
 }
 
+// A target's line-of-sight angle as the Range Solver dials it. A stored
+// target can come without a usable angle — a NaN written to JSON becomes
+// null on its way through an export file or a sync bundle, and records from
+// earlier builds may lack the field — and such a target is shot as level.
+// The stored record itself is left as it is (see record-codec.js on never
+// rewriting a record that was not edited).
+export function targetLosAngleRad(target) {
+  return Number.isFinite(target.losAngleRad) ? target.losAngleRad : 0;
+}
+
 // Live records only — tombstones are filtered out here so every existing
 // read site keeps its current meaning with no edit. Use
 // loadUserLocationsWithTombstones() for the few callers that need

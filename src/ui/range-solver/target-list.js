@@ -12,7 +12,7 @@
 // How many rows show: a visible-height budget on the table body (it
 // scrolls past it), either "as many whole rows as fit the list's cell"
 // (Optimal fit) or a fixed count, capped at what fits.
-import { el, clear } from '../../dom.js';
+import { el } from '../../dom.js';
 import { MAX_ROW_COUNT } from '../../range-card-row-count-prefs.js';
 
 // A slim custom vertical scrollbar for the table body. A plain
@@ -174,27 +174,60 @@ export function targetList({ onSelectTarget, indicatorGlyphs }) {
     resizeObserver.observe(node);
   }
 
+  // Rows are kept and updated in place across renders (keyed by target
+  // id) rather than rebuilt: refresh() runs on every recompute, including
+  // the one a focused range/LoS field fires as it blurs — on the very tap
+  // that blurs it, between that tap's pointerdown and its click. A rebuilt
+  // row would be a new node by then, and the browser drops a click whose
+  // pointerdown landed on a node that has since left the page.
+  let rowEntries = new Map(); // target id -> { rowEl, cells: { name, range, elev, wind } }
+
+  function setText(cell, text) {
+    if (cell.textContent !== text) cell.textContent = text;
+  }
+
   function renderRows() {
-    clear(tableBody);
-    for (const row of latestRows) {
+    const next = new Map();
+    latestRows.forEach((row, index) => {
       const active = row.id === latestActiveId;
       const elevText = row.valid ? formatAdjustment(row.elevValue, indicatorGlyphs.elevationPositive, indicatorGlyphs.elevationNegative, row.decimals) : '—';
       const windText = row.valid ? formatAdjustment(row.windValue, indicatorGlyphs.windagePositive, indicatorGlyphs.windageNegative, row.decimals) : '—';
-      const rowEl = el('div', {
-        class: 'range-card-row row-clickable' + (active ? ' range-card-row--active' : ''),
-        role: 'button', tabindex: '0'
-      }, [
-        el('span', { class: 'range-card-row-name', text: row.name }),
-        el('span', { class: 'range-card-row-range', text: row.rangeDisplay }),
-        el('span', { class: 'range-card-row-elev', text: elevText }),
-        el('span', { class: 'range-card-row-wind', text: windText })
-      ]);
-      rowEl.addEventListener('click', () => { if (!dragState.dragged) onSelectTarget(row.id); });
-      rowEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectTarget(row.id); }
-      });
-      tableBody.appendChild(rowEl);
+      let entry = rowEntries.get(row.id);
+      if (!entry) {
+        const cells = {
+          name: el('span', { class: 'range-card-row-name' }),
+          range: el('span', { class: 'range-card-row-range' }),
+          elev: el('span', { class: 'range-card-row-elev' }),
+          wind: el('span', { class: 'range-card-row-wind' })
+        };
+        const rowEl = el('div', { class: 'range-card-row row-clickable', role: 'button', tabindex: '0' },
+          [cells.name, cells.range, cells.elev, cells.wind]);
+        const targetId = row.id;
+        rowEl.addEventListener('click', () => { if (!dragState.dragged) onSelectTarget(targetId); });
+        rowEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectTarget(targetId); }
+        });
+        entry = { rowEl, cells };
+      }
+      setText(entry.cells.name, row.name);
+      setText(entry.cells.range, row.rangeDisplay);
+      setText(entry.cells.elev, elevText);
+      setText(entry.cells.wind, windText);
+      entry.rowEl.classList.toggle('range-card-row--active', active);
+      // Moved only when out of place, so a row that keeps its place is
+      // never detached.
+      const current = tableBody.childNodes[index];
+      if (current !== entry.rowEl) {
+        if (entry.rowEl.parentNode) entry.rowEl.parentNode.removeChild(entry.rowEl);
+        if (current) tableBody.insertBefore(entry.rowEl, current);
+        else tableBody.appendChild(entry.rowEl);
+      }
+      next.set(row.id, entry);
+    });
+    for (const [id, entry] of rowEntries) {
+      if (!next.has(id) && entry.rowEl.parentNode) entry.rowEl.parentNode.removeChild(entry.rowEl);
     }
+    rowEntries = next;
     applyRowBudget();
     scrollbar.refresh();
   }

@@ -19,6 +19,10 @@ export function formatTargetSummary(rangeM, losAngleRad, { roundRange = false, o
   const displayUnit = getUnit('distance');
   const choice = unitChoice('targetRange', displayUnit) || group.choices.find((c) => c.unit === group.defaultUnit);
   const rangeDecimals = roundRange ? 0 : choice.decimals;
-  const rangeText = `${siToDisplay('targetRange', rangeM, choice.unit).toFixed(rangeDecimals)} ${choice.label}`;
-  return losAngleRad && !omitAngle ? `${rangeText}, ${radToDeg(losAngleRad).toFixed(0)}°` : rangeText;
+  // A stored target can lack a usable range or angle (null after a trip
+  // through JSON); show a dash rather than throwing mid-render.
+  const rangeText = Number.isFinite(rangeM)
+    ? `${siToDisplay('targetRange', rangeM, choice.unit).toFixed(rangeDecimals)} ${choice.label}`
+    : `— ${choice.label}`;
+  return Number.isFinite(losAngleRad) && losAngleRad && !omitAngle ? `${rangeText}, ${radToDeg(losAngleRad).toFixed(0)}°` : rangeText;
 }
