@@ -10,6 +10,12 @@
 // versionCard() already uses.
 export const RELEASE_HISTORY = [
   {
+    cacheVersion: 'v258',
+    fullVersion: '4.6.8 (CORNHOLIO — Converged Operator Readiness Network for Holdover, Optics, Load data, Inventory & Onboarding)',
+    date: '2026-12-01',
+    descriptionKey: 'releaseHistory.entries.v258'
+  },
+  {
     cacheVersion: 'v257',
     fullVersion: '4.6.7 (CORNHOLIO — Converged Operator Readiness Network for Holdover, Optics, Load data, Inventory & Onboarding)',
     date: '2026-11-26',

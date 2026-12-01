@@ -1983,6 +1983,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v258": "Correzione: nel Calcolatore per il poligono, un bersaglio salvato senza angolo della linea di mira non poteva essere selezionato (ora è considerato in piano), e un tocco su un bersaglio nell'elenco o sulla foto non viene più ignorato mentre si modifica il campo della distanza o dell'angolo. Backup e sincronizzazione ora avvisa quando il browser blocca l'accesso alla cartella di sincronizzazione scelta, invece di trattarla come vuota.",
       "v257": "Novità: nell'Arsenale, Clona sul fucile attivo lo copia con tutte le sue cartucce, e Clona sulla cartuccia attiva copia quella cartuccia sullo stesso fucile; una finestra propone un nome come «… (clone 1)», da tenere o modificare (grazie a Long Range 338 per l'idea).",
       "v256": "Novità: ogni postazione può elencare i suoi bersagli nel Calcolatore per il poligono per distanza (come prima) oppure in un ordine tuo, stabilito trascinando i bersagli in Postazioni e bersagli; lo stesso ordine stabilisce anche le sigle dei bersagli sulla scheda stampabile.",
       "v255": "Correzione: aggiunti i pulsanti “+/-” ai campi di latitudine e longitudine, per aggirare un bug di alcune tastiere su schermo Android (grazie ancora a JerkyFreak).",

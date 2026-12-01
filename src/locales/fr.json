@@ -1983,6 +1983,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v258": "Correction : dans le Calculateur de terrain, une cible enregistrée sans angle de ligne de mire ne pouvait pas être sélectionnée (elle est maintenant traitée comme à plat), et toucher une cible dans la liste ou sur la photo n'est plus ignoré pendant la saisie de la distance ou de l'angle. Sauvegarde et synchronisation avertit désormais lorsque le navigateur bloque l'accès au dossier de synchronisation choisi, au lieu de le traiter comme vide.",
       "v257": "Nouveau : dans l'Arsenal, Cloner sur la carabine active la copie avec toutes ses cartouches, et Cloner sur la cartouche active copie cette cartouche sur la même carabine ; une fenêtre propose un nom tel que « … (clone 1) », à garder ou à modifier (merci à Long Range 338 pour l'idée).",
       "v256": "Nouveau : chaque emplacement peut lister ses cibles dans le Calculateur de terrain soit par distance (comme avant), soit dans votre propre ordre, fixé en glissant les cibles dans Emplacements et cibles ; cet ordre fixe aussi les repères des cibles sur la carte imprimable.",
       "v255": "Correction : boutons « +/- » ajoutés aux champs de latitude et de longitude, pour contourner un bogue de certains claviers virtuels Android (merci encore à JerkyFreak).",
