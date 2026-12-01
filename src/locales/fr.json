@@ -989,6 +989,7 @@
       "statusLastSyncedWith": "Dernière synchronisation {{when}} avec : {{devices}}",
       "photoWarning": "Certaines photos de {{devices}} n'ont pas encore fini de se synchroniser — nouvel essai automatique.",
       "clockSkewWarning": "L'horloge de {{devices}} semble incorrecte (elle avance, ou a reculé depuis sa dernière synchronisation). Les fusions impliquant cet appareil peuvent se résoudre incorrectement tant qu'elle n'est pas corrigée.",
+      "folderBlockedWarning": "Ce navigateur refuse l'accès aux fichiers du dossier de synchronisation, rien n'a donc été synchronisé. Les navigateurs de la famille Chrome agissent ainsi pour les dossiers situés à des emplacements qu'ils considèrent comme protégés — sous Linux, typiquement lorsque le navigateur est installé en Flatpak et n'atteint votre dossier qu'à travers le portail de fichiers du bureau. Donnez au navigateur l'accès au dossier, redémarrez-le, puis choisissez à nouveau le dossier ; le manuel Sauvegarde et synchronisation explique comment.",
       "iphoneSyncLabel": "Prise en charge de la synchronisation manuelle iPhone",
       "iphoneSyncHint": "Rend l'application compatible avec les iPhone, mais la rend lourde et inefficace pour tous les autres.",
       "reviewNeeded": "{{count}} éléments nécessitent une vérification.",

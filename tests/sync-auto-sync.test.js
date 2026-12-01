@@ -11,7 +11,7 @@ const { getDeviceLabel } = await import('../src/sync/device-registry.js');
 const { listPendingReviews, resetPendingReviewForTests } = await import('../src/sync/pending-review.js');
 const { getSyncLog, clearSyncLog, setVerboseSyncLoggingEnabled } = await import('../src/sync/sync-log.js');
 const { getDiagnosticLog } = await import('../src/debug-log.js');
-const { getPendingPhotoDevices } = await import('../src/sync/last-sync-status.js');
+const { getPendingPhotoDevices, isFolderBlocked, recordFolderBlocked } = await import('../src/sync/last-sync-status.js');
 const {
   runSyncCycle, getSyncMode, setSyncMode, registerAutomaticTriggers, unregisterAutomaticTriggers,
   markDirtyForTests, isDirtyForTests, getLastSyncedAt, getLastSyncedDevices, initSyncTriggers
@@ -773,4 +773,65 @@ test('regression: a real-world reproduction — a stale review for a rifle-preci
   await runSyncCycle();
 
   assert.equal(getPendingReviewCount(), 0, 'the stale review clears once the merge finds the two sides already agree');
+});
+
+// ---- a folder the browser blocks ----
+// Chromium re-checks its blocklist of protected locations on every access
+// inside a granted folder: a listing then silently comes back without any
+// files, and every child lookup throws SecurityError, while the folder's own
+// permission still reads as granted.
+
+const securityError = () => Object.assign(new Error('An attempt was made to break through the security policy of the user agent.'), { name: 'SecurityError' });
+
+function blockFolder(dir) {
+  dir.entries = async function* () {};
+  dir.getFileHandle = async () => { throw securityError(); };
+  dir.getDirectoryHandle = async () => { throw securityError(); };
+}
+
+test('a folder the browser blocks stops the cycle before anything is read, merged or written, and says so', async () => {
+  recordFolderBlocked(false);
+  setVerboseSyncLoggingEnabled(false);
+  const dir = makeFakeDirHandle();
+  global.window = { showDirectoryPicker: async () => dir };
+  await pickFolder();
+  blockFolder(dir);
+  markDirtyForTests();
+  const syncedBefore = getLastSyncedAt();
+
+  await runSyncCycle();
+
+  assert.equal(isFolderBlocked(), true);
+  assert.equal(getLastSyncedAt(), syncedBefore, 'an empty-looking blocked folder must not count as a sync');
+  assert.ok(isDirtyForTests(), 'nothing was published');
+  assert.ok(getDiagnosticLog().some((line) => line.includes('blocks access to the files in the sync folder')));
+});
+
+test('the blocked warning clears on the first cycle that gets into the folder again', async () => {
+  recordFolderBlocked(true);
+  const dir = makeFakeDirHandle();
+  global.window = { showDirectoryPicker: async () => dir };
+  await pickFolder();
+
+  await runSyncCycle();
+
+  assert.equal(isFolderBlocked(), false);
+});
+
+test('a bundle write the browser refuses as blocked also marks the folder blocked', async () => {
+  // A browser that checks its blocklist only on writes lets the probe through.
+  recordFolderBlocked(false);
+  const dir = makeFakeDirHandle();
+  global.window = { showDirectoryPicker: async () => dir };
+  await pickFolder();
+  markDirtyForTests();
+  const realGetFileHandle = dir.getFileHandle.bind(dir);
+  dir.getFileHandle = async (name, opts) => {
+    if (opts && opts.create) throw securityError();
+    return realGetFileHandle(name, opts);
+  };
+
+  await runSyncCycle();
+
+  assert.equal(isFolderBlocked(), true);
 });

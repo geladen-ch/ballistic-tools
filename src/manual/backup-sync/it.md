@@ -22,6 +22,8 @@ In **Impostazioni → Backup e sincronizzazione**:
 
 Questo è tutto. Nessun account, nessuna password, nessuna chiave API, nulla da configurare lato fornitore cloud a parte "assicuratevi che questa cartella si sincronizzi".
 
+**Se le Impostazioni dicono che il browser rifiuta l'accesso alla cartella di sincronizzazione:** è il browser stesso ad aver reso quella cartella inaccessibile, e non viene letto né scritto nulla finché la cosa non cambia. I browser della famiglia Chrome tengono un elenco di posizioni che considerano protette e lo ricontrollano a ogni accesso, quindi un aggiornamento del browser può rendere irraggiungibile oggi una cartella che ieri funzionava. Il caso tipico su Linux è un browser installato come **Flatpak** (Ungoogled Chromium da Flathub, per esempio): senza accesso alla tua cartella home vede la cartella scelta solo attraverso il portale file del desktop, sotto `/run/user/…/doc/`, e le versioni recenti bloccano proprio quella posizione. La soluzione: dai al browser accesso diretto alla cartella — per esempio `flatpak override --user --filesystem=~/percorso/della/tua/cartella-sync io.github.ungoogled_software.ungoogled_chromium` (con l'ID Flatpak del tuo browser; `flatpak list` lo mostra) —, riavvia il browser, scegli di nuovo la cartella con **Cambia cartella…** e premi una volta **Sincronizza ora**.
+
 ## Indicazioni per i veri fornitori cloud
 
 Non scriverò un manuale completo per software che non ho sviluppato io, ma ecco l'essenziale per ciascuno:

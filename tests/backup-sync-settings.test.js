@@ -814,6 +814,33 @@ test('a backup file in the folder that has not been read here yet still appears,
   assert.ok(container.textContent.includes('Stranger PC'), 'listed by the name the file itself states');
 });
 
+test('choosing a folder the browser blocks shows the warning at once; choosing a reachable one clears it', async () => {
+  const securityError = () => Object.assign(new Error('An attempt was made to break through the security policy of the user agent.'), { name: 'SecurityError' });
+  const notFound = () => Object.assign(new Error('not found'), { name: 'NotFoundError' });
+  const handle = (blocked) => ({
+    kind: 'directory',
+    name: 'Sync',
+    async *entries() {},
+    async getFileHandle() { throw blocked ? securityError() : notFound(); },
+    async getDirectoryHandle() { throw blocked ? securityError() : notFound(); },
+    queryPermission: async () => 'granted',
+    requestPermission: async () => 'granted'
+  });
+  const warning = t('settings.backupSync.folderBlockedWarning');
+  setBackupSyncEnabled(true);
+  global.window.showDirectoryPicker = async () => handle(true);
+  const container = mount();
+
+  fireEvent(byKey(container, 'BUTTON', 'settings.backupSync.chooseFolderButton'), 'click');
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.ok(container.textContent.includes(warning), 'shown without waiting for a sync');
+
+  global.window.showDirectoryPicker = async () => handle(false);
+  fireEvent(byKey(container, 'BUTTON', 'settings.backupSync.changeFolderButton'), 'click');
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.ok(!container.textContent.includes(warning));
+});
+
 // ---- deleting a device: one button, a picker, then the confirmation ----
 
 function seedPeers(peers) {

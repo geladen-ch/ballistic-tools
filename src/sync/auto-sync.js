@@ -4,7 +4,7 @@
 // tab-focus/visibilitychange trigger.
 import {
   isFileSystemAccessSupported, getPersistedFolderHandle, verifyPermission, removeBackupFile,
-  listBackupFiles, readFile, writeOwnBackupFile, readAssetFile
+  listBackupFiles, readFile, writeOwnBackupFile, readAssetFile, probeFolderAccess, isBrowserBlockedError
 } from './fs-folder.js';
 import { buildBackupBundle, serializeBackupBundle, parseBackupBundle, backupFileName } from './backup-bundle.js';
 import { getDeviceId } from './device-id.js';
@@ -21,7 +21,8 @@ import { runAssetCleanup, shouldRunAssetCleanupNow, recordAssetCleanupRun } from
 import { logDiagnostic } from '../debug-log.js';
 import { SYNCED_LIBRARIES } from './synced-libraries.js';
 import {
-  recordSyncCompleted, recordPendingPhotoDevices, recordClockSkewedDevices, recordOwnPublished, recordFileDevices
+  recordSyncCompleted, recordPendingPhotoDevices, recordClockSkewedDevices, recordOwnPublished, recordFileDevices,
+  recordFolderBlocked
 } from './last-sync-status.js';
 import { isBackupSyncEnabled } from '../backup-sync-prefs.js';
 import { applyReferencedPhotoStorage, resolveBundlePhotoRefs } from './photo-assets.js';
@@ -219,6 +220,20 @@ export async function runSyncCycle({ allowPrompt = false, trigger = 'manual' } =
       logDiagnostic('warn', '[sync] folder permission not granted — sync cycle aborted');
       return;
     }
+
+    // Checked before the listing, because a blocked folder does not make
+    // the listing fail: the browser just leaves every file out of it, which
+    // reads exactly like an empty folder (see fs-folder.js). Going on from
+    // there would merge nothing, mark the cycle as synced, and then fail
+    // on the first write.
+    if (!(await probeFolderAccess(handle))) {
+      recordFolderBlocked(true);
+      logSyncEvent('warn', 'sync failed: the browser blocks access to the files in this folder (SecurityError) — nothing was read or written');
+      logDiagnostic('error', '[sync] the browser blocks access to the files in the sync folder (SecurityError) — sync cycle aborted');
+      logSyncEvent('info', 'sync cycle ended —', trigger);
+      return;
+    }
+    recordFolderBlocked(false);
 
     const deviceId = getDeviceId();
     const ownFileName = backupFileName(deviceId);
@@ -446,6 +461,10 @@ export async function runSyncCycle({ allowPrompt = false, trigger = 'manual' } =
       recordBackupSaved();
       logSyncEvent('debug', 'sync: published own bundle');
     } catch (err) {
+      // The probe above only proves that this browser lets the page look
+      // entries up; a browser that checks its blocklist on writes alone
+      // gets this far and refuses here.
+      if (isBrowserBlockedError(err)) recordFolderBlocked(true);
       logSyncEvent('warn', 'sync failed: could not write own bundle —', err && err.message);
       logDiagnostic('error', '[sync] could not write own bundle —', err && err.message);
     }

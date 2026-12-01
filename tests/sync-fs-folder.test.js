@@ -7,7 +7,8 @@ installFakeIndexedDb();
 
 const {
   isFileSystemAccessSupported, pickFolder, getPersistedFolderHandle, forgetFolder,
-  verifyPermission, listBackupFiles, readFile, writeOwnBackupFile, writeAssetIfAbsent, readAssetFile
+  verifyPermission, listBackupFiles, readFile, writeOwnBackupFile, writeAssetIfAbsent, readAssetFile,
+  probeFolderAccess, isBrowserBlockedError
 } = await import('../src/sync/fs-folder.js');
 
 // Recursive fake — a directory's `entries` map holds `{ kind: 'file',
@@ -167,4 +168,46 @@ test('writing an asset does not disturb the backup-*.json files at the folder ro
 
   assert.deepEqual(await listBackupFiles(dir), ['backup-device-a.json']);
   assert.equal(await readFile(dir, 'backup-device-a.json'), '{}');
+});
+
+// ---- a folder the browser blocks ----
+
+const securityError = () => Object.assign(new Error('An attempt was made to break through the security policy of the user agent.'), { name: 'SecurityError' });
+
+test('isBrowserBlockedError recognises SecurityError and nothing else', () => {
+  assert.equal(isBrowserBlockedError(securityError()), true);
+  assert.equal(isBrowserBlockedError(Object.assign(new Error('gone'), { name: 'NotFoundError' })), false);
+  assert.equal(isBrowserBlockedError(Object.assign(new Error('no'), { name: 'NotAllowedError' })), false);
+  assert.equal(isBrowserBlockedError(new Error('plain')), false);
+  assert.equal(isBrowserBlockedError(null), false);
+});
+
+test('probeFolderAccess: a missing probe entry in a reachable folder means accessible', async () => {
+  // The fake throws a plain "not found" for a missing name, as the real API
+  // throws NotFoundError: either way the folder is reachable.
+  assert.equal(await probeFolderAccess(makeFakeDirHandle()), true);
+});
+
+test('probeFolderAccess: SecurityError on a lookup means the browser blocks the folder', async () => {
+  const dir = makeFakeDirHandle();
+  dir.getFileHandle = async () => { throw securityError(); };
+  assert.equal(await probeFolderAccess(dir), false);
+});
+
+test('probeFolderAccess only looks up, never creates', async () => {
+  const entries = {};
+  const dir = makeFakeDirHandle(entries);
+  const calls = [];
+  const real = dir.getFileHandle.bind(dir);
+  dir.getFileHandle = async (name, opts) => { calls.push(opts); return real(name, opts); };
+  await probeFolderAccess(dir);
+  assert.equal(calls.length, 1);
+  assert.ok(!calls[0] || !calls[0].create);
+  assert.deepEqual(Object.keys(entries), []);
+});
+
+test('probeFolderAccess: any other failure is not reported as blocked', async () => {
+  const dir = makeFakeDirHandle();
+  dir.getFileHandle = async () => { throw Object.assign(new Error('denied'), { name: 'NotAllowedError' }); };
+  assert.equal(await probeFolderAccess(dir), true);
 });

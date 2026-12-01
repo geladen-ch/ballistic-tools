@@ -11,11 +11,13 @@ import { downloadFile } from '../download.js';
 import { isBackupSyncEnabled, setBackupSyncEnabled } from '../backup-sync-prefs.js';
 import { getDeviceName, setDeviceName, hasCustomDeviceName } from '../sync/device-name.js';
 import {
-  isFileSystemAccessSupported, pickFolder, getPersistedFolderHandle, verifyPermission, listBackupFiles
+  isFileSystemAccessSupported, pickFolder, getPersistedFolderHandle, verifyPermission, listBackupFiles,
+  probeFolderAccess
 } from '../sync/fs-folder.js';
 import { getSyncMode, setSyncMode, runSyncCycle, unregisterAutomaticTriggers } from '../sync/auto-sync.js';
 import {
-  getLastSyncedAt, getLastSyncedDevices, getPendingPhotoDevices, getClockSkewedDevices
+  getLastSyncedAt, getLastSyncedDevices, getPendingPhotoDevices, getClockSkewedDevices,
+  isFolderBlocked, recordFolderBlocked
 } from '../sync/last-sync-status.js';
 import { isIOS, syncViaPickedFiles } from '../sync/manual-sync.js';
 import {
@@ -533,6 +535,14 @@ export function backupSyncSection(onSyncApplied = () => {}) {
         ? t('settings.backupSync.clockSkewWarning', { devices: devices.join(', ') })
         : '';
     }
+    // The browser refusing the folder's contents is otherwise invisible:
+    // the listing just comes back empty, and "Last synced" would keep
+    // showing the last cycle that still got through. Folder sync only —
+    // the one path that holds a folder handle to be refused.
+    const folderBlockedLine = el('p', { class: 'hint warning' });
+    function renderFolderBlockedWarning() {
+      folderBlockedLine.textContent = isFolderBlocked() ? t('settings.backupSync.folderBlockedWarning') : '';
+    }
     // Late-bound: renderStatus() is first called before the Devices list
     // below exists, so it cannot reference renderDevices() directly (the
     // const it belongs to is still in its temporal dead zone). Assigned
@@ -545,6 +555,7 @@ export function backupSyncSection(onSyncApplied = () => {}) {
       // very visit did not appear until Settings was reopened.
       refreshDevices();
       const lastSyncedAt = getLastSyncedAt();
+      renderFolderBlockedWarning();
       renderPhotoWarning();
       renderClockSkewWarning();
       if (!lastSyncedAt) {
@@ -645,6 +656,12 @@ export function backupSyncSection(onSyncApplied = () => {}) {
       try {
         const handle = await getPersistedFolderHandle();
         if (!handle || !(await verifyPermission(handle, { allowPrompt: false }))) return null;
+        // A blocked folder lists as empty, which would paint every peer as
+        // having no file in it; build from the registry instead, and say why.
+        const accessible = await probeFolderAccess(handle);
+        recordFolderBlocked(!accessible);
+        renderFolderBlockedWarning();
+        if (!accessible) return null;
         const names = await listBackupFiles(handle);
         // Learn what any file no sync cycle has read yet holds, by reading
         // it, so the list never has to guess from a name.
@@ -827,6 +844,7 @@ export function backupSyncSection(onSyncApplied = () => {}) {
       nameField,
       syncEngineNode,
       statusLine,
+      folderBlockedLine,
       photoWarningLine,
       clockSkewLine,
       iphoneSyncField,
@@ -885,6 +903,11 @@ export function backupSyncSection(onSyncApplied = () => {}) {
         return; // user cancelled the picker — nothing to do
       }
       await refreshFolderStatus();
+      // Repaints the Devices list from the new folder, which also checks
+      // whether the browser lets this page into it — so a warning about
+      // the old folder clears, or one about the new folder appears, right
+      // away rather than at the next sync.
+      renderStatus();
     });
 
     syncNowButton.addEventListener('click', async () => {

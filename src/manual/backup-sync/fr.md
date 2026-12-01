@@ -22,6 +22,8 @@ Dans **Réglages → Sauvegarde et synchronisation** :
 
 C'est tout. Pas de compte, pas de mot de passe, pas de clé d'API, rien à configurer côté fournisseur cloud à part « assurez-vous que ce dossier est bien synchronisé ».
 
+**Si les Réglages indiquent que le navigateur refuse l'accès au dossier de synchronisation :** c'est le navigateur lui-même qui a mis ce dossier hors d'atteinte, et rien n'est lu ni écrit tant que cela ne change pas. Les navigateurs de la famille Chrome tiennent une liste d'emplacements qu'ils considèrent comme protégés et la revérifient à chaque accès ; une mise à jour du navigateur peut donc rendre inaccessible aujourd'hui un dossier qui fonctionnait hier. Le cas habituel sous Linux est un navigateur installé en **Flatpak** (Ungoogled Chromium depuis Flathub, par exemple) : sans accès à votre dossier personnel, il ne voit le dossier choisi qu'à travers le portail de fichiers du bureau, sous `/run/user/…/doc/`, et les versions récentes bloquent précisément cet emplacement. La solution : donnez au navigateur un accès direct au dossier — par exemple `flatpak override --user --filesystem=~/chemin/vers/votre/dossier-sync io.github.ungoogled_software.ungoogled_chromium` (avec l'identifiant Flatpak de votre propre navigateur ; `flatpak list` l'affiche) —, redémarrez le navigateur, choisissez à nouveau le dossier avec **Changer de dossier…**, puis appuyez une fois sur **Synchroniser maintenant**.
+
 ## Petit guide pour les fournisseurs cloud
 
 Je ne vais pas écrire un manuel complet pour des logiciels que je n'ai pas développés, mais voici l'essentiel pour chacun :

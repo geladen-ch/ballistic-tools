@@ -989,6 +989,7 @@
       "statusLastSyncedWith": "Ultima sincronizzazione {{when}} con: {{devices}}",
       "photoWarning": "Alcune foto di {{devices}} non hanno ancora terminato la sincronizzazione — verrà ritentato automaticamente.",
       "clockSkewWarning": "L'orologio di {{devices}} sembra sbagliato (va avanti, oppure è tornato indietro dall'ultima sincronizzazione). Le unioni che lo coinvolgono potrebbero risolversi in modo scorretto finché non viene corretto.",
+      "folderBlockedWarning": "Questo browser rifiuta l'accesso ai file nella cartella di sincronizzazione, quindi non è stato sincronizzato nulla. I browser della famiglia Chrome si comportano così con le cartelle che si trovano in posizioni considerate protette — su Linux, tipicamente quando il browser è installato come Flatpak e raggiunge la tua cartella solo attraverso il portale file del desktop. Dai al browser l'accesso alla cartella, riavvialo e scegli di nuovo la cartella; il manuale di Backup e sincronizzazione spiega come.",
       "iphoneSyncLabel": "Supporto sincronizzazione manuale iPhone",
       "iphoneSyncHint": "Lo rende compatibile con gli iPhone, ma pesante e inefficiente per tutti gli altri.",
       "reviewNeeded": "{{count}} elementi richiedono verifica.",

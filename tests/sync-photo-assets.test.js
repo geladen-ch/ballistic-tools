@@ -278,3 +278,57 @@ test('a rifle-precision project resolves fully when every target photo is availa
   assert.equal(bundle.riflePrecision.projects.length, 1);
   assert.equal(bundle.riflePrecision.projects[0].targets[0].photo, makePhoto('x'));
 });
+
+test('applyReferencedPhotoStorage stops writing assets after the browser blocks the first one, keeping the rest inline', async () => {
+  const dir = makeFakeDirHandle();
+  let attempts = 0;
+  dir.getDirectoryHandle = async () => {
+    attempts++;
+    throw Object.assign(new Error('An attempt was made to break through the security policy of the user agent.'), { name: 'SecurityError' });
+  };
+  const photos = ['a', 'b', 'c'].map(makePhoto);
+  const bundle = makeBundle({
+    locations: { locations: [{ id: 'loc1', name: 'Range', photo: photos[0], targets: [] }] },
+    riflePrecision: {
+      projects: [{
+        id: 'p1', name: 'Project', createdAt: '2020-01-01T00:00:00.000Z',
+        targets: [{ id: 't1', name: 'T1', photo: photos[1] }, { id: 't2', name: 'T2', photo: photos[2] }]
+      }]
+    }
+  });
+
+  await applyReferencedPhotoStorage(bundle, dir);
+
+  assert.equal(attempts, 1, 'one refused write is enough to know the folder refuses them all');
+  assert.equal(bundle.locations.locations[0].photo, photos[0]);
+  assert.equal(bundle.locations.locations[0].photoRef, undefined);
+  const [t1, t2] = bundle.riflePrecision.projects[0].targets;
+  assert.equal(t1.photo, photos[1]);
+  assert.equal(t2.photo, photos[2]);
+  assert.equal(t1.photoRef, undefined);
+});
+
+test('applyReferencedPhotoStorage keeps trying after an ordinary write failure', async () => {
+  const dir = makeFakeDirHandle();
+  let attempts = 0;
+  const real = dir.getDirectoryHandle.bind(dir);
+  dir.getDirectoryHandle = async (name, opts) => {
+    attempts++;
+    if (attempts === 1) throw new Error('disk full');
+    return real(name, opts);
+  };
+  const bundle = makeBundle({
+    riflePrecision: {
+      projects: [{
+        id: 'p1', name: 'Project', createdAt: '2020-01-01T00:00:00.000Z',
+        targets: [{ id: 't1', name: 'T1', photo: makePhoto('a') }, { id: 't2', name: 'T2', photo: makePhoto('b') }]
+      }]
+    }
+  });
+
+  await applyReferencedPhotoStorage(bundle, dir);
+
+  const [t1, t2] = bundle.riflePrecision.projects[0].targets;
+  assert.equal(t1.photoRef, undefined, 'the failed one stays inline');
+  assert.ok(t2.photoRef.startsWith('sha256-'), 'the next one is still written');
+});

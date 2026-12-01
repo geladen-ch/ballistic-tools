@@ -22,6 +22,8 @@ In **Settings → Backup & Sync**:
 
 That's it. No accounts, no passwords, no API keys, nothing to configure on the cloud provider's side beyond "make sure this folder syncs."
 
+**If Settings says the browser refuses access to the sync folder:** the browser itself has put that folder off-limits, and nothing gets read or written until that changes. Chrome-family browsers keep a list of locations they consider protected and re-check it on every access, so a browser update can make a folder that worked yesterday unreachable today. The usual culprit on Linux is a browser installed as a **Flatpak** (Ungoogled Chromium from Flathub, for one): without access to your home folder it only sees the folder you picked through the desktop's file portal, under `/run/user/…/doc/`, and newer versions block exactly that location. The fix is to give the browser direct access to the folder — for example `flatpak override --user --filesystem=~/path/to/your/sync-folder io.github.ungoogled_software.ungoogled_chromium` (use your own browser's Flatpak ID; `flatpak list` shows it) — then restart the browser, pick the folder again with **Change Folder…**, and hit **Sync Now** once.
+
 ## Pointers for the actual cloud providers
 
 I'm not going to write a full manual for software I didn't build, but here's the gist for each:

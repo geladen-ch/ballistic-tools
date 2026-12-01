@@ -17,7 +17,7 @@
 // FileList lookup, and its plain multi-file (non-directory) flow supplies
 // none at all.
 import { dataUrlToBlob, blobToDataUrl } from '../data-url.js';
-import { writeAssetIfAbsent } from './fs-folder.js';
+import { writeAssetIfAbsent, isBrowserBlockedError } from './fs-folder.js';
 import { markAssetBad } from './asset-state.js';
 import { logSyncEvent } from './sync-log.js';
 import { logDiagnostic } from '../debug-log.js';
@@ -68,13 +68,26 @@ export async function photoRefFor(dataUrl) {
 // fails — permission revoked mid-cycle, disk full, whatever — so the
 // caller can fall back to keeping that one record's photo inline rather
 // than silently losing it.
-async function refFor(dirHandle, dataUrl) {
+//
+// `publish` is shared by every call of one publish. Once the browser has
+// refused a write as blocked (fs-folder.js's isBrowserBlockedError), every
+// further write into the same folder would be refused the same way, so
+// the remaining photos stay inline without trying — one log line instead
+// of one per photo.
+async function refFor(dirHandle, dataUrl, publish) {
+  if (publish.blocked) return null;
   const blob = dataUrlToBlob(dataUrl);
   const photoRef = await photoRefFor(dataUrl);
   try {
     await writeAssetIfAbsent(dirHandle, assetFileName(photoRef), blob);
     return { photoRef, photoMime: blob.type || 'application/octet-stream' };
   } catch (err) {
+    if (isBrowserBlockedError(err)) {
+      publish.blocked = true;
+      logSyncEvent('warn', 'sync: the browser blocks writing photo assets to this folder, keeping every remaining photo inline —', err.message);
+      logDiagnostic('warn', '[sync] the browser blocks writing photo assets to the sync folder, keeping every remaining photo inline —', err.message);
+      return null;
+    }
     logSyncEvent('warn', 'sync: failed to write photo asset, keeping this record inline —', err && err.message);
     logDiagnostic('warn', '[sync] failed to write photo asset, keeping this record inline —', err && err.message);
     return null;
@@ -90,10 +103,11 @@ async function refFor(dirHandle, dataUrl) {
 export async function applyReferencedPhotoStorage(bundle, dirHandle) {
   bundle.photoStorage = 'referenced';
   logSyncEvent('debug', 'sync: publishing with referenced photo storage');
+  const publish = { blocked: false };
 
   for (const location of bundle.locations.locations) {
     if (!location.photo) continue;
-    const result = await refFor(dirHandle, location.photo);
+    const result = await refFor(dirHandle, location.photo, publish);
     if (result) {
       delete location.photo;
       location.photoRef = result.photoRef;
@@ -104,7 +118,7 @@ export async function applyReferencedPhotoStorage(bundle, dirHandle) {
   for (const project of bundle.riflePrecision.projects) {
     for (const target of project.targets) {
       if (!target.photo) continue;
-      const result = await refFor(dirHandle, target.photo);
+      const result = await refFor(dirHandle, target.photo, publish);
       if (result) {
         delete target.photo;
         target.photoRef = result.photoRef;

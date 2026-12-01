@@ -22,6 +22,8 @@ In **Einstellungen → Sicherung & Synchronisierung**:
 
 Das war's. Kein Konto, kein Passwort, keine API-Schlüssel, nichts, was auf Seiten des Cloud-Anbieters zu konfigurieren ist, außer „stellen Sie sicher, dass dieser Ordner synchronisiert wird".
 
+**Wenn die Einstellungen melden, dass der Browser den Zugriff auf den Sync-Ordner verweigert:** Dann hat der Browser selbst diesen Ordner gesperrt, und es wird nichts gelesen oder geschrieben, bis sich das ändert. Browser der Chrome-Familie führen eine Liste von Orten, die sie als geschützt betrachten, und prüfen sie bei jedem Zugriff neu — ein Browser-Update kann also einen Ordner, der gestern noch funktioniert hat, heute unerreichbar machen. Der übliche Fall unter Linux ist ein als **Flatpak** installierter Browser (etwa Ungoogled Chromium von Flathub): Ohne Zugriff auf Ihren Home-Ordner sieht er den gewählten Ordner nur über das Dateiportal des Desktops, unter `/run/user/…/doc/`, und neuere Versionen sperren genau diesen Ort. Die Lösung: Geben Sie dem Browser direkten Zugriff auf den Ordner — zum Beispiel `flatpak override --user --filesystem=~/pfad/zu/ihrem/sync-ordner io.github.ungoogled_software.ungoogled_chromium` (mit der Flatpak-ID Ihres Browsers; `flatpak list` zeigt sie an) —, starten Sie den Browser neu, wählen Sie den Ordner mit **Ordner ändern…** erneut und tippen Sie einmal auf **Jetzt synchronisieren**.
+
 ## Hinweise zu den eigentlichen Cloud-Anbietern
 
 Ich werde kein vollständiges Handbuch für Software schreiben, die ich nicht selbst entwickelt habe, aber hier das Wesentliche zu jedem:

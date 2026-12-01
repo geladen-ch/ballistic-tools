@@ -989,6 +989,7 @@
       "statusLastSyncedWith": "Last synced {{when}} with: {{devices}}",
       "photoWarning": "Some photos from {{devices}} haven't finished syncing yet — retrying automatically.",
       "clockSkewWarning": "{{devices}}'s clock appears to be wrong (either running ahead, or it jumped backward since its last sync). Merges involving it may resolve incorrectly until it's corrected.",
+      "folderBlockedWarning": "This browser refuses access to the files in the sync folder, so nothing was synced. Chrome-family browsers do that for folders in locations they treat as protected — on Linux, typically when the browser is installed as a Flatpak and reaches your folder only through the desktop's file portal. Give the browser access to the folder, restart it, and choose the folder again; the Backup & Sync manual explains how.",
       "iphoneSyncLabel": "iPhone manual sync support",
       "iphoneSyncHint": "Makes it compatible with iPhones, but makes it heavy and inefficient for everybody else.",
       "reviewNeeded": "{{count}} items need review.",

@@ -125,6 +125,22 @@ export function recordPendingPhotoDevices(deviceNames) {
 // the status line just names which peer, not by how much.
 let clockSkewedDevices = [];
 
+// Whether the browser refused access to the files in the sync folder on
+// the last check (see fs-folder.js's probeFolderAccess for when that
+// happens). Session-only like the rest of this file: every sync cycle and
+// every repaint of the Devices list checks again, so a folder that has
+// become reachable — the user gave the browser access and chose it again —
+// clears the warning on its own.
+let folderBlocked = false;
+
+export function isFolderBlocked() {
+  return folderBlocked;
+}
+
+export function recordFolderBlocked(blocked) {
+  folderBlocked = !!blocked;
+}
+
 export function getClockSkewedDevices() {
   return clockSkewedDevices;
 }

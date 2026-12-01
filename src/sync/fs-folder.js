@@ -72,6 +72,43 @@ export async function verifyPermission(handle, { allowPrompt = false } = {}) {
   return granted;
 }
 
+// Chromium keeps a blocklist of folders it considers protected (system
+// and runtime directories, its own profile, and so on) and re-checks it on
+// every access to an entry inside a granted folder, not only when the
+// folder is picked. A folder that falls under it after the fact — a
+// browser update extending the list, or a sandboxed (Flatpak) browser that
+// only reaches the user's folder through the desktop's document portal
+// under /run/user/<uid>/doc/, a location newer Chromium blocks — keeps
+// reporting its permission as granted, but the browser then drops every
+// file from a listing without any error and rejects every child access
+// with a bare SecurityError. Nothing the app does can get past that; it
+// can only recognise it and say so.
+export function isBrowserBlockedError(err) {
+  return !!err && err.name === 'SecurityError';
+}
+
+// Not a backup file name, and never created: only looked up.
+const ACCESS_PROBE_NAME = 'sync-access-check';
+
+// Whether the browser lets this page reach entries inside the folder at
+// all. A plain lookup without `create` has no side effect, and Chromium
+// runs its blocklist check before it checks whether the entry exists, so
+// a missing name answers NotFoundError in an accessible folder and
+// SecurityError in a blocked one. Only SecurityError counts as blocked;
+// any other failure is left to the operation that actually needs the
+// folder to report.
+export async function probeFolderAccess(dirHandle) {
+  try {
+    await dirHandle.getFileHandle(ACCESS_PROBE_NAME);
+  } catch (err) {
+    if (isBrowserBlockedError(err)) {
+      logSyncEvent('debug', 'probeFolderAccess: the browser blocks access to entries in this folder');
+      return false;
+    }
+  }
+  return true;
+}
+
 const BACKUP_FILE_PATTERN = /^backup-.+\.json$/;
 
 export async function listBackupFiles(dirHandle) {

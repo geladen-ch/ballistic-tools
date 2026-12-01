@@ -989,6 +989,7 @@
       "statusLastSyncedWith": "Zuletzt synchronisiert {{when}} mit: {{devices}}",
       "photoWarning": "Einige Fotos von {{devices}} sind noch nicht fertig synchronisiert — wird automatisch erneut versucht.",
       "clockSkewWarning": "Die Uhr von {{devices}} scheint falsch zu gehen (entweder vorzugehen oder seit der letzten Synchronisierung zurückgesprungen zu sein). Zusammenführungen mit diesem Gerät können falsch aufgelöst werden, bis sie korrigiert ist.",
+      "folderBlockedWarning": "Dieser Browser verweigert den Zugriff auf die Dateien im Sync-Ordner, daher wurde nichts synchronisiert. Browser der Chrome-Familie tun das bei Ordnern an Orten, die sie als geschützt betrachten — unter Linux typischerweise, wenn der Browser als Flatpak installiert ist und Ihren Ordner nur über das Dateiportal des Desktops erreicht. Geben Sie dem Browser Zugriff auf den Ordner, starten Sie ihn neu und wählen Sie den Ordner erneut; wie das geht, steht in der Anleitung zu Sicherung & Synchronisierung.",
       "iphoneSyncLabel": "iPhone-Unterstützung für manuelle Synchronisierung",
       "iphoneSyncHint": "Macht es mit iPhones kompatibel, aber für alle anderen schwerfällig und ineffizient.",
       "reviewNeeded": "{{count}} Einträge müssen überprüft werden.",
