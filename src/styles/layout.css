@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  padding: calc(10px + var(--safe-top)) 16px 10px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
   position: sticky;
@@ -58,7 +58,7 @@
   opacity: 1;
   transition: max-height 0.15s ease, opacity 0.15s ease, margin-top 0.15s ease;
 }
-#app-topbar.collapsed { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; }
+#app-topbar.collapsed { padding-top: calc(6px + var(--safe-top)); padding-bottom: 6px; }
 #app-topbar.collapsed .brand-tagline { max-height: 0; opacity: 0; margin-top: 0; }
 
 #app-topbar-controls {
@@ -346,7 +346,7 @@ a.rail-c-item { text-decoration: none; }
   flex-direction: row;
   border-top: 1px solid var(--line);
   background: var(--panel);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bottom);
 }
 .tab-item {
   flex: 1;
@@ -463,18 +463,29 @@ button.tab-item { background: none; border: none; font-family: inherit; cursor: 
 @media (max-width: 780px), (orientation: landscape) and (max-height: 500px) {
   html:not(.force-desktop) #app-rail { display: none; }
   html:not(.force-desktop) #app-tabbar { display: flex; }
-  html:not(.force-desktop) #app-body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); } /* room for the fixed tab bar below */
+  html:not(.force-desktop) #app-body { padding-bottom: calc(62px + var(--safe-bottom)); } /* room for the fixed tab bar below */
   /* Range Solver only, mobile only — desktop keeps the topbar. Hiding it
      drives its own offsetHeight to 0, which the ResizeObserver in
      topbar-scroll.js already propagates to --topbar-height, so the
      landscape-vertical tab bar below automatically starts flush at the
      top with no extra rule needed here. */
   html.range-solver-mode:not(.force-desktop) #app-topbar { display: none; }
+  html.range-solver-mode:not(.force-desktop) #app-shell { padding-top: var(--safe-top); }
 }
 html.force-mobile #app-rail { display: none; }
 html.force-mobile #app-tabbar { display: flex; }
-html.force-mobile #app-body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+html.force-mobile #app-body { padding-bottom: calc(62px + var(--safe-bottom)); }
 html.range-solver-mode.force-mobile #app-topbar { display: none; }
+html.range-solver-mode.force-mobile #app-shell { padding-top: var(--safe-top); }
+
+/* The top bar is what normally keeps the page clear of the status bar
+   (its padding includes --safe-top). Every mode that hides it — the
+   Range Solver on mobile above, placement and marking below — pads the
+   shell by the inset instead, or its first row of controls would sit
+   under the clock and battery, where iOS takes the taps. The shell is
+   border-box, so the 100dvh takeovers still fit the screen exactly. */
+html.placement-mode #app-shell,
+html.rifle-precision-marking-mode #app-shell { padding-top: var(--safe-top); }
 
 /* Placement mode's own full-screen takeover — unlike range-solver-mode
    above, this isn't mobile-only: "the image occupies all screen estate,
@@ -513,7 +524,7 @@ html.rifle-precision-marking-mode .rifle-precision-marking-page { flex: 1; min-h
     border-top: none;
     border-right: 1px solid var(--line);
     padding-bottom: 0;
-    padding-left: env(safe-area-inset-left);
+    padding-left: var(--safe-left);
   }
   html:not(.force-desktop) #app-body,
   html.force-mobile #app-body {
@@ -2307,7 +2318,7 @@ html.angle-meter-open, html.angle-meter-open body { overflow: hidden; }
 .angle-meter-video { transform-origin: 50% 50%; }
 .angle-meter-zoom {
   position: absolute;
-  right: max(12px, env(safe-area-inset-right));
+  right: max(12px, var(--safe-right));
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -2363,20 +2374,20 @@ html.angle-meter-open, html.angle-meter-open body { overflow: hidden; }
 .angle-meter-top,
 .angle-meter-bottom {
   flex: 0 0 auto;
-  padding-left: max(16px, env(safe-area-inset-left));
-  padding-right: max(16px, env(safe-area-inset-right));
+  padding-left: max(16px, var(--safe-left));
+  padding-right: max(16px, var(--safe-right));
   background: var(--angle-meter-scrim);
   text-align: center;
 }
-.angle-meter-top { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: 10px; }
-.angle-meter-bottom { padding-top: 8px; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+.angle-meter-top { padding-top: max(12px, var(--safe-top)); padding-bottom: 10px; }
+.angle-meter-bottom { padding-top: 8px; padding-bottom: max(14px, var(--safe-bottom)); }
 /* Camera zoom (camera-zoom.js): the Reticle Designer's zoom-button look,
    at the stage's right edge, so it turns with the text. Only while the
    camera is on. */
 .angle-meter-video { transform-origin: 50% 50%; }
 .angle-meter-zoom {
   position: absolute;
-  right: max(12px, env(safe-area-inset-right));
+  right: max(12px, var(--safe-right));
   top: 50%;
   transform: translateY(-50%);
   display: flex;

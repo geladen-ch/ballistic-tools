@@ -164,6 +164,41 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Safe-area insets, the one place they are read. The page draws edge to
+   edge (index.html: viewport-fit=cover, and the iOS standalone status bar
+   is black-translucent), so on a notched or Dynamic Island iPhone the top
+   inset is the strip under the clock and battery, where taps go to iOS,
+   not the page. Everything that must stay clear of a screen edge pads by
+   these, never by env() directly.
+   The interface scale is a `zoom` on <html> (app.js, which also publishes
+   --ui-zoom), and zoom scales an env() length like any other px length, so
+   at 90% a bare env() inset would cover only 90% of the status bar. The
+   division undoes that: the rendered padding equals the real inset at
+   every scale. All four are 0 wherever the device has no such edge. */
+:root {
+  --safe-top: calc(env(safe-area-inset-top, 0px) / var(--ui-zoom, 1));
+  --safe-right: calc(env(safe-area-inset-right, 0px) / var(--ui-zoom, 1));
+  --safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--ui-zoom, 1));
+  --safe-left: calc(env(safe-area-inset-left, 0px) / var(--ui-zoom, 1));
+}
+
+/* Backdrop behind the status bar: page content scrolling up passes under
+   it instead of showing through behind the clock. Same colour as the top
+   bar it continues. Above all of the app's own chrome (which tops out at
+   20), below the modal dialog (1000) and the camera view (1100), which pad
+   for the inset themselves. Zero height where there is no top inset. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  z-index: 25;
+  background: var(--panel);
+  pointer-events: none;
+}
+
 h1, h2, h3, h4 { margin: 0 0 12px; font-weight: 600; }
 h1 { font-size: 18px; }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
@@ -1467,7 +1502,8 @@ canvas { display: block; width: 100%; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  /* Clear of the status bar, home indicator and side notch as well. */
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
   background: rgba(0, 0, 0, 0.6);
 }
 .app-dialog-card {
@@ -1491,7 +1527,7 @@ canvas { display: block; width: 100%; }
    directly — the body is display: contents. Preview on top in portrait;
    preview left, controls and buttons right in landscape. The buttons stay
    in view at the bottom while the card scrolls. */
-.app-dialog-overlay-fill { padding: 12px; }
+.app-dialog-overlay-fill { padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left)); }
 .app-dialog-card-fill {
   width: min(100%, 980px); max-width: none; max-height: 100%; overflow: auto;
   padding: 16px; display: grid; gap: 14px;
@@ -1506,7 +1542,7 @@ canvas { display: block; width: 100%; }
 }
 .app-dialog-card-fill .app-dialog-actions button { min-height: 40px; padding: 0 18px; }
 @media (orientation: landscape) {
-  .app-dialog-overlay-fill { padding: 8px; }
+  .app-dialog-overlay-fill { padding: max(8px, var(--safe-top)) max(8px, var(--safe-right)) max(8px, var(--safe-bottom)) max(8px, var(--safe-left)); }
   .app-dialog-card-fill {
     padding: 12px 14px; gap: 10px 18px;
     grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr);

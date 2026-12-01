@@ -129,7 +129,11 @@ onThemeChange(applyThemeClass);
 // reaches #app-dialog too (a sibling of #app-shell, not a child), unlike
 // a transform scoped to #app-shell which would leave dialogs at 100%.
 function applyUiScale(nextScale) {
-  document.documentElement.style.zoom = Number(nextScale) / 100;
+  const zoom = Number(nextScale) / 100;
+  document.documentElement.style.zoom = zoom;
+  // base.css divides the safe-area insets by this, so they still clear
+  // the status bar and home indicator exactly at any scale.
+  document.documentElement.style.setProperty('--ui-zoom', String(zoom));
 }
 applyUiScale(getUiScale());
 onUiScaleChange(applyUiScale);
