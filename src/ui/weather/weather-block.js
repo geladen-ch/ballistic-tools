@@ -14,11 +14,12 @@ import { getUnit } from '../../prefs.js';
 import { degToRad, sToMin } from '../../quantity.js';
 import { isOnlineWeatherUsable } from '../../weather/runtime.js';
 import { createWeatherService, ALTITUDE_CHANGE_M } from '../../weather/service.js';
-import { locateGps, geoErrorCode, parseLatLon, isValidPosition } from '../../weather/location.js';
+import { parseLatLon, isValidPosition } from '../../weather/location.js';
 import { haversineM } from '../../weather/geo.js';
 import { getDevicePosition, setDevicePosition, isValidAltitude, DEFAULT_DEVICE_POSITION } from '../../device-position-state.js';
 import { formatCoordinates, hasCoordinates } from '../locations/coordinates-text.js';
 import { showStationDetails } from './station-details.js';
+import { gpsButton } from '../gps-button.js';
 import { hintsFor as countryHintsFor, renderBlockHints } from './weather-hints.js';
 
 /** Range Solver's save offer: strictly more than this horizontally or vertically differs from the location's own. */
@@ -105,13 +106,29 @@ export function weatherBlock({ applyValues, locationSource = null, service = nul
       positionEdited();
     });
   }
-  const gpsButton = el('button', { type: 'button', class: 'secondary', i18n: 'onlineWeather.tool.useGps' });
-  const gpsStatus = el('p', { class: 'hint weather-gps-status' });
+  // ---- GPS ----
+  const gps = gpsButton({
+    onResult: ({ position, altitude, altitudeValid }) => {
+      latField.setEngineValue(position.latRad);
+      lonField.setEngineValue(position.lonRad);
+      const patch = {
+        latRad: position.latRad, lonRad: position.lonRad,
+        gps: { accuracyM: position.accuracyM, sigmaM: altitude?.sigmaM ?? null, fixes: altitude?.count ?? 0, at: Date.now() },
+      };
+      if (altitudeValid) {
+        altField.setEngineValue(altitude.heightM);
+        patch.altitudeM = altitude.heightM;
+        patch.altitudeSource = 'gps';
+      }
+      setDevicePosition(patch);
+    },
+    onEnd: () => update(),
+  });
   const positionBox = el('div', { class: 'weather-position' }, [
     el('div', { class: 'weather-position-coords' }, [latField.node, lonField.node]),
     altField.node,
-    el('div', { class: 'field-action-row' }, [gpsButton]),
-    gpsStatus,
+    el('div', { class: 'field-action-row' }, [gps.button]),
+    gps.status,
   ]);
 
   // ---- Range Solver: use the location's own coordinates ----
@@ -141,7 +158,6 @@ export function weatherBlock({ applyValues, locationSource = null, service = nul
 
   let refreshedOnce = false;
   let busy = false;
-  let gpsRun = null;
 
   const locationNow = () => locationSource?.getLocation() ?? null;
   // The checkbox exists only for a location with a full position.
@@ -228,42 +244,6 @@ export function weatherBlock({ applyValues, locationSource = null, service = nul
       statusLine.appendChild(document.createTextNode(' '));
       statusLine.appendChild(el('a', { href: '#/settings/weather', text: t('onlineWeather.tool.settingsLink') }));
     }
-  }
-
-  // ---- GPS ----
-  gpsButton.addEventListener('click', () => {
-    if (gpsRun) { gpsRun.cancel(); return; }
-    gpsButton.textContent = t('onlineWeather.tool.stopGps');
-    setGpsStatus(t('onlineWeather.tool.gps.waiting'));
-    gpsRun = locateGps({
-      onFix: ({ position, count, estimate }) => setGpsStatus(t('onlineWeather.tool.gps.progress', {
-        accuracy: lengthText('altitudeM', position.accuracyM), count,
-        altitude: estimate ? lengthText('altitudeM', estimate.heightM) : '–',
-      })),
-    });
-    gpsRun.promise.then(({ position, altitude }) => {
-      latField.setEngineValue(position.latRad);
-      lonField.setEngineValue(position.lonRad);
-      const patch = {
-        latRad: position.latRad, lonRad: position.lonRad,
-        gps: { accuracyM: position.accuracyM, sigmaM: altitude?.sigmaM ?? null, fixes: altitude?.count ?? 0, at: Date.now() },
-      };
-      if (altitude && isValidAltitude(altitude.heightM)) {
-        altField.setEngineValue(altitude.heightM);
-        patch.altitudeM = altitude.heightM;
-        patch.altitudeSource = 'gps';
-        setGpsStatus(t('onlineWeather.tool.gps.done', {
-          accuracy: lengthText('altitudeM', position.accuracyM), altitude: lengthText('altitudeM', altitude.heightM),
-          sigma: lengthText('altitudeM', altitude.sigmaM), time: timeText(Date.now()),
-        }));
-      } else setGpsStatus(t('onlineWeather.tool.gps.noAltitude'));
-      setDevicePosition(patch);
-    }).catch((e) => setGpsStatus(t(`onlineWeather.tool.gps.error.${geoErrorCode(e)}`), true))
-      .finally(() => { gpsRun = null; gpsButton.textContent = t('onlineWeather.tool.useGps'); update(); });
-  });
-  function setGpsStatus(text, warning = false) {
-    gpsStatus.textContent = text;
-    gpsStatus.classList.toggle('warning', warning);
   }
 
   // ---- save offer ----

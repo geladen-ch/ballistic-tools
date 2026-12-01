@@ -200,6 +200,7 @@ const APP_SHELL_URLS = [
   './src/ui/zoom-gestures.js',
   './src/ui/wind-direction-dial.js',
   './src/ui/inline-number-field.js',
+  './src/ui/gps-button.js',
   './src/ui/wind-control.js',
   './src/ui/photo-picker-button.js',
   './src/ui/angle-meter/clinometer.js',

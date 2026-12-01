@@ -7,6 +7,7 @@ import { FIELD_BOUNDS } from '../../units.js';
 import { fieldValidity } from '../field-validity.js';
 import { degToRad } from '../../quantity.js';
 import { parseLatLon } from '../../weather/coordinates.js';
+import { gpsButton } from '../gps-button.js';
 
 const DEFAULT_VALUES = { name: '', altitudeM: null, latitudeRad: null, longitudeRad: null };
 // A step of the latitude/longitude spinners: about eleven metres.
@@ -62,6 +63,15 @@ export function locationForm({ initialValues = {}, excludeId, onPhotoChange, onS
       refreshCoordinateWarnings();
     });
   }
+  // Fills the position — and the altitude, when the device reports a plausible one — from the device's GPS.
+  const gps = gpsButton({
+    onResult: ({ position, altitude, altitudeValid }) => {
+      latitudeField.setEngineValue(position.latRad);
+      longitudeField.setEngineValue(position.lonRad);
+      if (altitudeValid) altitudeField.setEngineValue(altitude.heightM);
+      refreshCoordinateWarnings();
+    },
+  });
   const coordinateWarning = el('p', { class: 'hint warning' });
   coordinateWarning.style.display = 'none';
   const altitudeAdvice = el('p', { class: 'hint', i18n: 'rangeSolverLocations.coordinatesNeedAltitude' });
@@ -128,6 +138,8 @@ export function locationForm({ initialValues = {}, excludeId, onPhotoChange, onS
     el('p', { class: 'hint', i18n: 'rangeSolverLocations.altitudeHint' }),
     latitudeField.node,
     longitudeField.node,
+    el('div', { class: 'field-action-row location-gps-row' }, [gps.button]),
+    gps.status,
     el('p', { class: 'hint', i18n: 'rangeSolverLocations.coordinatesHint' }),
     coordinateWarning,
     altitudeAdvice,

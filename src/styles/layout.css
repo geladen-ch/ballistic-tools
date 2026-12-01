@@ -2516,6 +2516,8 @@ html.angle-meter-open, html.angle-meter-open body { overflow: hidden; }
 .weather-block { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .weather-position-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .weather-position > .field-action-row { margin-top: 4px; }
+/* The location form's GPS button, under its latitude and longitude. */
+.location-gps-row { margin-top: 4px; }
 .weather-position-coords .preset-row { grid-template-columns: auto minmax(0, 1fr); }
 .weather-sign-toggle { min-width: 2.25em; padding-inline: 0.5em; }
 .weather-block .hint { margin: 0; }
