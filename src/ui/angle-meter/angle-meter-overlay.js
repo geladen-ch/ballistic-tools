@@ -132,6 +132,11 @@ export function openAngleMeter({ onConfirm }) {
   let noSampleTimer = null;
   let stream = null;
   let cameraStarting = false;
+  // The stream is attached but the video would not play: iOS refuses
+  // play() outside a tap (the opening tap is spent by the time the
+  // permission prompts are answered; Low Power Mode refuses even muted
+  // playback). The next tap anywhere starts it.
+  let videoBlocked = false;
   let wakeLock = null;
   let frame = null;
   const live = sampleWindow(LIVE_WINDOW_MS);
@@ -139,6 +144,8 @@ export function openAngleMeter({ onConfirm }) {
 
   const video = el('video', { class: 'angle-meter-video', autoplay: '', muted: '', playsinline: '' });
   video.muted = true;
+  // iOS may only have the frames to start on once the metadata is in.
+  video.addEventListener('loadedmetadata', () => { if (stream && video.paused) playVideo(); });
   const instruction = el('p', { class: 'angle-meter-instruction' });
   const note = el('p', { class: 'angle-meter-note' });
   let lastSample = null;
@@ -165,6 +172,8 @@ export function openAngleMeter({ onConfirm }) {
     crosshair(),
     stage
   ]);
+  // Any tap is a gesture iOS lets start playback with, buttons included.
+  root.addEventListener('click', onTapPlay);
   // On the stage, so the buttons turn with the text; pinches anywhere.
   const zoom = cameraZoom({ video, pinchArea: root });
   stage.appendChild(zoom.node);
@@ -203,10 +212,12 @@ export function openAngleMeter({ onConfirm }) {
       const step = CALIBRATION_STEPS[run.stepIndex];
       readout.textContent = t('angleMeter.calibration.stepCounter', { n: run.stepIndex + 1, total: CALIBRATION_STEPS.length });
       instruction.textContent = step ? t(step.textKey) : '';
-      note.textContent = sensorErrorKey ? t(sensorErrorKey) : t(CALIBRATION_STATUS_KEYS[calibrationStatus] || CALIBRATION_STATUS_KEYS.position);
+      const sighting = !!step && step.kind === 'sight';
+      note.textContent = sensorErrorKey ? t(sensorErrorKey)
+        : sighting && videoBlocked ? t('angleMeter.tapToStartCamera')
+          : t(CALIBRATION_STATUS_KEYS[calibrationStatus] || CALIBRATION_STATUS_KEYS.position);
       note.style.display = '';
       root.classList.remove('steady');
-      const sighting = !!step && step.kind === 'sight';
       root.classList.toggle('sighting', sighting);
       calibrateButton.style.display = 'none';
       resetButton.style.display = 'none';
@@ -223,7 +234,7 @@ export function openAngleMeter({ onConfirm }) {
     readout.textContent = ready ? formatLosAngle(stats.meanElevationRad) : '—';
     root.classList.toggle('steady', steady);
     instruction.textContent = sensorErrorKey ? t(sensorErrorKey) : t(steady ? 'angleMeter.steady' : 'angleMeter.aim');
-    const noteKey = flashNoteKey || cameraErrorKey || (calibration ? null : 'angleMeter.notCalibrated');
+    const noteKey = flashNoteKey || cameraErrorKey || (videoBlocked ? 'angleMeter.tapToStartCamera' : null) || (calibration ? null : 'angleMeter.notCalibrated');
     note.textContent = noteKey ? t(noteKey) : '';
     note.style.display = noteKey ? '' : 'none';
     calibrateButton.style.display = sensorErrorKey ? 'none' : '';
@@ -387,8 +398,7 @@ export function openAngleMeter({ onConfirm }) {
       stream = s;
       video.srcObject = s;
       cameraErrorKey = null;
-      const playing = video.play();
-      if (playing && playing.catch) playing.catch(() => {});
+      playVideo();
     } catch (err) {
       cameraErrorKey = err && err.name === 'NotAllowedError' ? 'angleMeter.error.cameraDenied' : 'angleMeter.error.cameraUnavailable';
     } finally {
@@ -401,6 +411,29 @@ export function openAngleMeter({ onConfirm }) {
     if (stream) stream.getTracks().forEach((track) => track.stop());
     stream = null;
     video.srcObject = null;
+    videoBlocked = false;
+  }
+
+  // A refusal is not silent: it asks for a tap, whose handler plays again.
+  function playVideo() {
+    if (!stream) return;
+    let playing;
+    try {
+      playing = video.play();
+    } catch {
+      playing = Promise.reject(new Error('play() threw'));
+    }
+    if (!playing || typeof playing.then !== 'function') return;
+    playing.then(() => {
+      if (videoBlocked) { videoBlocked = false; scheduleRender(); }
+    }, () => {
+      // An abort from stopCamera() is not a refusal.
+      if (stream && video.paused && !videoBlocked) { videoBlocked = true; scheduleRender(); }
+    });
+  }
+
+  function onTapPlay() {
+    if (stream && video.paused) playVideo();
   }
 
   function takeWakeLock() {

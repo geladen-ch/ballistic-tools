@@ -2274,6 +2274,11 @@ button.reticle-swatch.active { border-color: var(--accent); box-shadow: inset 0 
    included. It is always a camera picture, whatever the theme, so its
    colours are its own: light text with a dark halo. */
 html.angle-meter-open, html.angle-meter-open body { overflow: hidden; }
+/* No interface-scale zoom under the camera view: Safari on iPhone can
+   leave a camera <video> black under a CSS zoom on an ancestor. The
+   inline zoom app.js sets on <html> is a normal declaration, so these
+   win while the view is open; the insets follow (--ui-zoom). */
+html.angle-meter-open { zoom: 1 !important; --ui-zoom: 1 !important; }
 .angle-meter {
   --angle-meter-text: #ffffff;
   --angle-meter-scrim: rgba(0, 0, 0, 0.55);
@@ -2312,48 +2317,7 @@ html.angle-meter-open, html.angle-meter-open body { overflow: hidden; }
 .angle-meter.calibrating:not(.sighting) .angle-meter-crosshair { display: none; }
 /* Sighting steps: the crosshair is what matters, so the schematic shrinks
    to a small reminder under the instructions. */
-.angle-meter.sighting /* Camera zoom (camera-zoom.js): the Reticle Designer's zoom-button look,
-   at the stage's right edge, so it turns with the text. Only while the
-   camera is on. */
-.angle-meter-video { transform-origin: 50% 50%; }
-.angle-meter-zoom {
-  position: absolute;
-  right: max(12px, var(--safe-right));
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-.angle-meter-zoom button.angle-meter-zoom-button { width: 44px; height: 44px; font-size: 22px; line-height: 1; background: rgba(0, 0, 0, 0.55); color: #fff; border-color: rgba(255, 255, 255, 0.25); }
-.angle-meter-zoom button.angle-meter-zoom-button:disabled { opacity: 0.4; }
-.angle-meter-zoom-level { min-height: 1.2em; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000000; }
-.angle-meter.calibrating:not(.sighting) .angle-meter-zoom { display: none; }
-/* The confirmed angle, big on black for two seconds (showResult()). */
-.angle-meter.result { background: #000000; }
-.angle-meter.result .angle-meter-video,
-.angle-meter.result .angle-meter-crosshair,
-.angle-meter.result .angle-meter-stage > :not(.angle-meter-result) { display: none; }
-.angle-meter-result {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
-  text-align: center;
-}
-.angle-meter-result-value {
-  font-size: clamp(72px, 26vmin, 200px);
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--angle-meter-steady);
-}
-.angle-meter-result-label { font-size: 18px; opacity: 0.8; }
-.angle-meter-figure { align-items: flex-start; }
+.angle-meter.sighting .angle-meter-figure { align-items: flex-start; }
 .angle-meter.sighting .angle-meter-figure-svg { max-height: 18vh; }
 /* Text, buttons and the calibration schematic, turned as a whole to read
    upright however the phone stands (angle-meter-overlay.js sizes it and

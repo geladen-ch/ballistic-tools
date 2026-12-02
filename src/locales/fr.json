@@ -2546,6 +2546,7 @@
     "zoomReset": "Réinitialiser le zoom",
     "zoomGroup": "Zoom de la caméra",
     "notCalibrated": "Non étalonné : les mesures peuvent s'écarter d'un degré ou plus. Touchez Étalonner une fois sur ce téléphone.",
+    "tapToStartCamera": "Touchez l'écran pour démarrer la caméra.",
     "calibration": {
       "stepCounter": "Mesure {{n}} sur {{total}}",
       "upright": "Posez le téléphone debout sur son bord inférieur sur une surface ferme, écran vers vous (pas besoin qu'elle soit de niveau), et lâchez-le.",

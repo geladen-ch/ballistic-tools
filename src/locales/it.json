@@ -2546,6 +2546,7 @@
     "zoomReset": "Reimposta lo zoom",
     "zoomGroup": "Zoom della fotocamera",
     "notCalibrated": "Non calibrato: le letture possono scostarsi di un grado o più. Tocca Calibra una volta su questo telefono.",
+    "tapToStartCamera": "Tocca lo schermo per avviare la fotocamera.",
     "calibration": {
       "stepCounter": "Lettura {{n}} di {{total}}",
       "upright": "Appoggia il telefono in piedi sul bordo inferiore su una superficie solida, con lo schermo verso di te (non serve che sia in piano), e lascialo.",

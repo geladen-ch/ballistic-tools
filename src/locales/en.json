@@ -2546,6 +2546,7 @@
     "zoomReset": "Reset zoom",
     "zoomGroup": "Camera zoom",
     "notCalibrated": "Not calibrated: readings can be off by a degree or more. Tap Calibrate once on this phone.",
+    "tapToStartCamera": "Tap the screen to start the camera.",
     "calibration": {
       "stepCounter": "Reading {{n}} of {{total}}",
       "upright": "Stand the phone upright on its bottom edge on a firm surface, screen towards you (it need not be level), and let go.",

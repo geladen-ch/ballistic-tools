@@ -2546,6 +2546,7 @@
     "zoomReset": "Zoom zurücksetzen",
     "zoomGroup": "Kamerazoom",
     "notCalibrated": "Nicht kalibriert: Die Messwerte können um ein Grad oder mehr abweichen. Auf diesem Telefon einmal Kalibrieren tippen.",
+    "tapToStartCamera": "Auf den Bildschirm tippen, um die Kamera zu starten.",
     "calibration": {
       "stepCounter": "Messung {{n}} von {{total}}",
       "upright": "Das Telefon aufrecht auf seine Unterkante auf eine feste Unterlage stellen, Bildschirm zugewandt (sie muss nicht waagrecht sein), und loslassen.",
