@@ -50,7 +50,7 @@ export function geoidN(latRad, lonRad) {
   return evaluateSeries(table, TABLE_L, latRad, lonRad);
 }
 
-/** Convert a WGS84 ellipsoidal height (e.g. Geolocation coords.altitude) to height above mean sea level. */
+/** Convert a WGS84 ellipsoidal height (e.g. Geolocation coords.altitude, except on Apple devices) to height above mean sea level. */
 export function ellipsoidalToOrthometric(ellipsoidalHeightM, latRad, lonRad) {
   return ellipsoidalHeightM - geoidN(latRad, lonRad);
 }

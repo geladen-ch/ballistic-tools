@@ -4,7 +4,7 @@ import { fixture, near } from './helpers/weather-fixtures.js';
 import { degToRad, kmToM } from '../src/quantity.js';
 import { parseMetar } from '../src/weather/metar.js';
 import { haversineM, bboxContains, lonExtent, pointsBbox, bboxDistanceM, pointFromGeoJson, EARTH_RADIUS_M } from '../src/weather/geo.js';
-import { parseLatLon, isValidPosition, geoErrorCode, locateGps } from '../src/weather/location.js';
+import { parseLatLon, isValidPosition, geoErrorCode, locateGps, gpsAltitudeDatum } from '../src/weather/location.js';
 import { geoidN } from '../src/weather/geoid.js';
 
 const REF = new Date('2026-11-13T23:00:00Z');
@@ -158,7 +158,7 @@ test('locateGps: averages altitude with 1/σ² weights, best-accuracy position, 
   };
   const fix = (acc, alt, altAcc) => ({ coords: { latitude: 47.37, longitude: 8.54, accuracy: acc, altitude: alt, altitudeAccuracy: altAcc } });
   const seen = [];
-  const run = locateGps({ durationMs: 10, geolocation, onFix: (f) => seen.push(f) });
+  const run = locateGps({ durationMs: 10, geolocation, altitudeDatum: 'ellipsoid', onFix: (f) => seen.push(f) });
   watchers[0](fix(20, 500, 10));
   watchers[0](fix(8, 510, 5));
   watchers[0](fix(5, null, null));              // better position, no altitude: position only
@@ -166,11 +166,33 @@ test('locateGps: averages altitude with 1/σ² weights, best-accuracy position, 
   const r = await run.promise;
   near(r.position.latRad, rad(47.37), 1e-12); near(r.position.accuracyM, 5, 0);
   const w1 = 1 / 100, w2 = 1 / 25;
-  near(r.altitude.ellipsoidalM, (w1 * 500 + w2 * 510) / (w1 + w2), 1e-9);
+  near(r.altitude.reportedM, (w1 * 500 + w2 * 510) / (w1 + w2), 1e-9);
   near(r.altitude.sigmaM, 10, 0);               // median of [5, 10] (upper middle)
-  near(r.altitude.heightM, r.altitude.ellipsoidalM - geoidN(rad(47.37), rad(8.54)), 1e-9);
+  near(r.altitude.heightM, r.altitude.reportedM - geoidN(rad(47.37), rad(8.54)), 1e-9);
+  assert.equal(r.altitude.datum, 'ellipsoid');
   assert.equal(r.altitude.count, 2);
   assert.equal(seen.length, 4);
+});
+
+test('locateGps: sea-level heights (Apple devices) are used without the geoid correction', async () => {
+  const watchers = [];
+  const geolocation = { watchPosition(ok) { watchers.push(ok); return 3; }, clearWatch() {} };
+  const run = locateGps({ durationMs: 5, geolocation, altitudeDatum: 'sea-level' });
+  watchers[0]({ coords: { latitude: 47.37, longitude: 8.54, accuracy: 5, altitude: 432, altitudeAccuracy: 4 } });
+  const r = await run.promise;
+  assert.equal(r.altitude.datum, 'sea-level');
+  assert.equal(r.altitude.undulationM, 0);
+  assert.equal(r.altitude.heightM, 432);
+});
+
+test('gpsAltitudeDatum: Apple user agents report sea level, others the ellipsoid', () => {
+  const ua = (userAgent) => gpsAltitudeDatum({ userAgent });
+  assert.equal(ua('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'), 'sea-level');
+  assert.equal(ua('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1'), 'sea-level');
+  assert.equal(ua('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15'), 'sea-level');
+  assert.equal(ua('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'), 'ellipsoid');
+  assert.equal(ua('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'), 'ellipsoid');
+  assert.equal(gpsAltitudeDatum(undefined), 'ellipsoid');
 });
 
 test('locateGps: no altitude from the device → altitude null; no geolocation → rejects', async () => {
