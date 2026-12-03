@@ -1984,6 +1984,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v261": "Modification : l'interface de gestion de l'arsenal a été sérieusement démêlée.",
       "v260": "Nouveau : plus de réticules pour le dieu des réticules ! Toute notre gratitude va à Jason G pour sa contribution de 10 nouveaux réticules, désormais disponibles dans la bibliothèque intégrée pour le plaisir de tous. Également au menu : quelques corrections de bogues pour iPhone/iPad (Apple, ces pathétiques petits flocons de neige uniques).",
       "v259": "Nouveau : saisie des coordonnées par GPS dans la gestion des emplacements. Correction : interface ajustée pour ne plus chevaucher la barre d'informations de l'appareil sur iPhone.",
       "v258": "Correction : dans le Calculateur de terrain, une cible enregistrée sans angle de ligne de mire ne pouvait pas être sélectionnée (elle est maintenant traitée comme à plat), et toucher une cible dans la liste ou sur la photo n'est plus ignoré pendant la saisie de la distance ou de l'angle. Sauvegarde et synchronisation avertit désormais lorsque le navigateur bloque l'accès au dossier de synchronisation choisi, au lieu de le traiter comme vide.",

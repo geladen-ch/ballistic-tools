@@ -1984,6 +1984,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v261": "Modifica: l'interfaccia di gestione dell'Arsenale è stata sbrogliata alla grande.",
       "v260": "Novità: più reticoli per il dio dei reticoli! Tutta la nostra gratitudine va a Jason G per il contributo di 10 nuovi reticoli, ora disponibili nella libreria integrata per la gioia di tutti. Inclusa anche qualche correzione di bug per iPhone/iPad (quelli di Apple sono patetici fiocchi di neve unici e speciali).",
       "v259": "Novità: inserimento delle coordinate tramite GPS nella gestione delle postazioni. Correzione: interfaccia ritoccata per non sovrapporsi alla barra informativa del dispositivo su iPhone.",
       "v258": "Correzione: nel Calcolatore per il poligono, un bersaglio salvato senza angolo della linea di mira non poteva essere selezionato (ora è considerato in piano), e un tocco su un bersaglio nell'elenco o sulla foto non viene più ignorato mentre si modifica il campo della distanza o dell'angolo. Backup e sincronizzazione ora avvisa quando il browser blocca l'accesso alla cartella di sincronizzazione scelta, invece di trattarla come vuota.",
