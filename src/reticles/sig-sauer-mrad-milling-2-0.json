@@ -1,0 +1,422 @@
+{
+  "id": "sig-sauer-mrad-milling-2-0",
+  "name": "Sig Sauer MRAD Milling 2.0",
+  "manufacturer": "Sig Sauer",
+  "model": "MRAD Milling 2.0",
+  "source": "Contributed by Jason G.",
+  "referenceScope": {
+    "type": "ffp",
+    "zoomMin": 5,
+    "zoomMax": 25
+  },
+  "illumination": {
+    "enabled": true,
+    "colour": "red"
+  },
+  "elements": [
+    {
+      "type": "hbar",
+      "x": 0.0151,
+      "y": 0,
+      "nominalWidth": 0.00087,
+      "endWidth": 0.0002,
+      "thinningLength": 0.001,
+      "endX": 0.07,
+      "mirror": true
+    },
+    {
+      "type": "vbar",
+      "x": 0,
+      "y": 0.0151,
+      "nominalWidth": 0.0005,
+      "endWidth": 0.0005,
+      "thinningLength": 0.002,
+      "endY": 0.07
+    },
+    {
+      "type": "dot",
+      "x": 0,
+      "y": 0,
+      "diameter": 0.00005,
+      "illuminated": true
+    },
+    {
+      "type": "hline",
+      "x": 0.0001,
+      "y": 0,
+      "width": 0.000035000000000000004,
+      "endX": 0.015,
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0.001,
+      "y": 0.0002,
+      "width": 0.000035000000000000004,
+      "endY": -0.0002,
+      "illuminated": true,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 4,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.0002,
+      "y": -0.0001,
+      "width": 0.000035000000000000004,
+      "endY": 0.0001,
+      "illuminated": true,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 73,
+        "step": 0.0002
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": 0.0001,
+      "width": 0.000035000000000000004,
+      "endY": 0.004,
+      "illuminated": true
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": -0.0001,
+      "width": 0.000035000000000000004,
+      "endY": -0.005,
+      "illuminated": true
+    },
+    {
+      "type": "hline",
+      "x": -0.0002,
+      "y": -0.001,
+      "width": 0.000035000000000000004,
+      "endX": 0.0002,
+      "illuminated": true,
+      "repeat": {
+        "direction": "up",
+        "count": 4,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.0001,
+      "y": -0.0002,
+      "width": 0.000035000000000000004,
+      "endX": 0.0001,
+      "illuminated": true,
+      "repeat": {
+        "direction": "up",
+        "count": 23,
+        "step": 0.0002
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.0002,
+      "y": 0.004,
+      "width": 0.000035000000000000004,
+      "endX": 0.0002,
+      "illuminated": true,
+      "repeat": {
+        "direction": "up",
+        "count": 3,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.0001,
+      "y": 0.0002,
+      "width": 0.000035000000000000004,
+      "endX": 0.0001,
+      "illuminated": true,
+      "repeat": {
+        "direction": "down",
+        "count": 73,
+        "step": 0.0002
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": 0.004,
+      "width": 0.00004,
+      "endY": 0.015,
+      "illuminated": true
+    },
+    {
+      "type": "hline",
+      "x": -0.0002,
+      "y": 0.005,
+      "width": 0.000035000000000000004,
+      "endX": 0.0002,
+      "illuminated": true,
+      "repeat": {
+        "direction": "down",
+        "count": 10,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "dot",
+      "x": 0,
+      "y": 0,
+      "diameter": 0.00004,
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": 0.002,
+      "digitHeight": 0.00025,
+      "text": "2",
+      "anchor": "left",
+      "font": "overpass-light",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": 0.004,
+      "digitHeight": 0.00025,
+      "text": "4",
+      "anchor": "left",
+      "font": "overpass-light",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": 0.006,
+      "digitHeight": 0.00025,
+      "text": "6",
+      "anchor": "left",
+      "font": "overpass-light",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": 0.008,
+      "digitHeight": 0.00025,
+      "text": "8",
+      "anchor": "left",
+      "font": "overpass-light",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": 0.01,
+      "digitHeight": 0.00025,
+      "text": "10",
+      "anchor": "left",
+      "font": "overpass-light",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.002,
+      "y": 0.0005,
+      "digitHeight": 0.00025,
+      "text": "2",
+      "anchor": "centre",
+      "font": "overpass-light",
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "number",
+      "x": 0.004,
+      "y": 0.0005,
+      "digitHeight": 0.00025,
+      "text": "4",
+      "anchor": "centre",
+      "font": "overpass-light",
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "number",
+      "x": 0.006,
+      "y": 0.0005,
+      "digitHeight": 0.00025,
+      "text": "6",
+      "anchor": "centre",
+      "font": "overpass-light",
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "number",
+      "x": 0.008,
+      "y": 0.0005,
+      "digitHeight": 0.00025,
+      "text": "8",
+      "anchor": "centre",
+      "font": "overpass-light",
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "number",
+      "x": 0.01,
+      "y": 0.0005,
+      "digitHeight": 0.00025,
+      "text": "10",
+      "anchor": "centre",
+      "font": "overpass-light",
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0.006,
+      "y": 0.0002,
+      "width": 0.00004,
+      "endY": -0.0002,
+      "illuminated": true,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 9,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "number",
+      "x": 0.012,
+      "y": 0.0005,
+      "digitHeight": 0.00025,
+      "text": "12",
+      "anchor": "centre",
+      "font": "overpass-light",
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "number",
+      "x": 0.014,
+      "y": 0.0005,
+      "digitHeight": 0.00025,
+      "text": "14",
+      "anchor": "centre",
+      "font": "overpass-light",
+      "illuminated": true,
+      "mirror": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": -0.002,
+      "digitHeight": 0.00025,
+      "text": "2",
+      "anchor": "centre",
+      "font": "b612-regular",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": -0.004,
+      "digitHeight": 0.00025,
+      "text": "4",
+      "anchor": "centre",
+      "font": "b612-regular",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": 0.012,
+      "digitHeight": 0.00025,
+      "text": "12",
+      "anchor": "left",
+      "font": "overpass-light",
+      "illuminated": true
+    },
+    {
+      "type": "number",
+      "x": 0.0005,
+      "y": 0.014,
+      "digitHeight": 0.00025,
+      "text": "14",
+      "anchor": "left",
+      "font": "overpass-light",
+      "illuminated": true
+    },
+    {
+      "type": "bdc",
+      "y": 0
+    },
+    {
+      "type": "bdc",
+      "y": 0.001
+    },
+    {
+      "type": "bdc",
+      "y": 0.002
+    },
+    {
+      "type": "bdc",
+      "y": 0.003
+    },
+    {
+      "type": "bdc",
+      "y": 0.004
+    },
+    {
+      "type": "bdc",
+      "y": 0.005
+    },
+    {
+      "type": "bdc",
+      "y": 0.006
+    },
+    {
+      "type": "bdc",
+      "y": 0.007
+    },
+    {
+      "type": "bdc",
+      "y": 0.008
+    },
+    {
+      "type": "bdc",
+      "y": 0.009000000000000001
+    },
+    {
+      "type": "bdc",
+      "y": 0.010000000000000002
+    },
+    {
+      "type": "bdc",
+      "y": 0.011000000000000003
+    },
+    {
+      "type": "bdc",
+      "y": 0.012000000000000004
+    },
+    {
+      "type": "bdc",
+      "y": 0.013000000000000005
+    },
+    {
+      "type": "bdc",
+      "y": 0.014000000000000005
+    },
+    {
+      "type": "bdc",
+      "y": 0.015000000000000006
+    }
+  ]
+}

@@ -1,0 +1,456 @@
+{
+  "id": "premier-reticles-gen-2-xr",
+  "name": "Premier Reticles Gen 2 XR",
+  "manufacturer": "Premier Reticles",
+  "model": "Gen 2 XR",
+  "source": "Contributed by Jason G.",
+  "referenceScope": {
+    "type": "ffp",
+    "zoomMin": 5,
+    "zoomMax": 25
+  },
+  "illumination": {
+    "enabled": true,
+    "colour": "red"
+  },
+  "elements": [
+    {
+      "type": "hline",
+      "x": -0.0025,
+      "y": 0,
+      "width": 0.000025,
+      "endX": 0.0025,
+      "illuminated": true
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": -0.0025,
+      "width": 0.000025,
+      "endY": 0.01,
+      "illuminated": true
+    },
+    {
+      "type": "dot",
+      "x": 0.001,
+      "y": 0,
+      "diameter": 0.0001,
+      "illuminated": true,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 1,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "dot",
+      "x": 0,
+      "y": -0.004,
+      "diameter": 0.0001,
+      "repeat": {
+        "direction": "down",
+        "count": 1,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "dot",
+      "x": 0,
+      "y": 0.001,
+      "diameter": 0.0001,
+      "illuminated": true,
+      "repeat": {
+        "direction": "down",
+        "count": 4,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.07,
+      "y": 0,
+      "width": 0.0003,
+      "endX": 0.005,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": -0.005,
+      "width": 0.0003,
+      "endY": -0.07
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": 0.01,
+      "width": 0.0003,
+      "endY": 0.07
+    },
+    {
+      "type": "vline",
+      "x": 0.0075,
+      "y": -0.0005,
+      "width": 0.00007000000000000001,
+      "endY": 0.0005,
+      "mirror": true
+    },
+    {
+      "type": "hline",
+      "x": -0.0005,
+      "y": -0.0075,
+      "width": 0.00007000000000000001,
+      "endX": 0.0005
+    },
+    {
+      "type": "hline",
+      "x": -0.0005,
+      "y": 0.0125,
+      "width": 0.00007000000000000001,
+      "endX": 0.0005
+    },
+    {
+      "type": "hline",
+      "x": 0.0001,
+      "y": 0.0005,
+      "width": 0.00005,
+      "endX": -0.0001,
+      "illuminated": true,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 9,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.0001,
+      "y": -0.0005,
+      "width": 0.00005,
+      "endX": -0.0001,
+      "illuminated": true,
+      "repeat": {
+        "direction": "up",
+        "count": 1,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "dot",
+      "x": 0.001,
+      "y": 0.002,
+      "diameter": 0.0001,
+      "illuminated": true,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 1,
+        "step": 0.002
+      }
+    },
+    {
+      "type": "number",
+      "x": 0.0003,
+      "y": 0.002,
+      "digitHeight": 0.0002,
+      "text": "2",
+      "anchor": "centre",
+      "font": "b612-regular"
+    },
+    {
+      "type": "number",
+      "x": 0.0003,
+      "y": 0.004,
+      "digitHeight": 0.0002,
+      "text": "4",
+      "anchor": "centre",
+      "font": "b612-regular"
+    },
+    {
+      "type": "number",
+      "x": 0.0003,
+      "y": 0.006,
+      "digitHeight": 0.0002,
+      "text": "6",
+      "anchor": "centre",
+      "font": "b612-regular"
+    },
+    {
+      "type": "number",
+      "x": 0.0003,
+      "y": 0.008,
+      "digitHeight": 0.0002,
+      "text": "8",
+      "anchor": "centre",
+      "font": "b612-regular"
+    },
+    {
+      "type": "dot",
+      "x": 0.002,
+      "y": 0.006,
+      "diameter": 0.0001,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 1,
+        "step": 0.002
+      }
+    },
+    {
+      "type": "dot",
+      "x": 0.003,
+      "y": 0.008,
+      "diameter": 0.0001,
+      "mirror": true
+    },
+    {
+      "type": "hline",
+      "x": -0.0004,
+      "y": 0.001,
+      "width": 0.000025,
+      "endX": -0.0006,
+      "mirror": true
+    },
+    {
+      "type": "hline",
+      "x": 0.0004,
+      "y": 0.002,
+      "width": 0.000025,
+      "endX": 0.0006,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 3,
+        "step": 0.002
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.0014,
+      "y": 0.004,
+      "width": 0.000025,
+      "endX": 0.0015999999999999999,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 2,
+        "step": 0.002
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.0024000000000000002,
+      "y": 0.008,
+      "width": 0.000025,
+      "endX": 0.0026000000000000003,
+      "mirror": true
+    },
+    {
+      "type": "hline",
+      "x": 0.0034000000000000002,
+      "y": 0.008,
+      "width": 0.000025,
+      "endX": 0.0036000000000000003,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": -0.0005,
+      "y": 0.0009000000000000001,
+      "width": 0.000025,
+      "endY": 0.0011,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0.0005,
+      "y": 0.0019000000000000002,
+      "width": 0.000025,
+      "endY": 0.0021000000000000003,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 3,
+        "step": 0.002
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.0015,
+      "y": 0.0039,
+      "width": 0.000025,
+      "endY": 0.0040999999999999995,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 2,
+        "step": 0.002
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.0025,
+      "y": 0.0079,
+      "width": 0.000025,
+      "endY": 0.0081,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0.0035,
+      "y": 0.0079,
+      "width": 0.000025,
+      "endY": 0.0081,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0.0005,
+      "y": -0.0001,
+      "width": 0.000025,
+      "endY": 0.0001,
+      "illuminated": true,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 1,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.000125,
+      "y": 0.006,
+      "width": 0.000025,
+      "endX": -0.000125,
+      "illuminated": true,
+      "repeat": {
+        "direction": "down",
+        "count": 3,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.0025,
+      "y": 0,
+      "width": 0.000025,
+      "endX": 0.005,
+      "mirror": true
+    },
+    {
+      "type": "dot",
+      "x": 0.003,
+      "y": 0,
+      "diameter": 0.0001,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 1,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.0025,
+      "y": -0.00010000000000000005,
+      "width": 0.000025,
+      "endY": 0.00010000000000000005,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 2,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": -0.005,
+      "width": 0.000025,
+      "endY": -0.0025
+    },
+    {
+      "type": "dot",
+      "x": 0,
+      "y": -0.002,
+      "diameter": 0.0001,
+      "illuminated": true,
+      "repeat": {
+        "direction": "down",
+        "count": 1,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.00010000000000000005,
+      "y": -0.0025,
+      "width": 0.00005,
+      "endX": -0.00010000000000000005,
+      "repeat": {
+        "direction": "up",
+        "count": 2,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "dot",
+      "x": 0.001,
+      "y": 0.006,
+      "diameter": 0.0001,
+      "mirror": true,
+      "repeat": {
+        "direction": "down",
+        "count": 1,
+        "step": 0.002
+      }
+    },
+    {
+      "type": "bdc",
+      "y": 0
+    },
+    {
+      "type": "bdc",
+      "y": 0.001
+    },
+    {
+      "type": "bdc",
+      "y": 0.002
+    },
+    {
+      "type": "bdc",
+      "y": 0.003
+    },
+    {
+      "type": "bdc",
+      "y": 0.004
+    },
+    {
+      "type": "bdc",
+      "y": 0.005
+    },
+    {
+      "type": "bdc",
+      "y": 0.006
+    },
+    {
+      "type": "bdc",
+      "y": 0.007
+    },
+    {
+      "type": "bdc",
+      "y": 0.008
+    },
+    {
+      "type": "bdc",
+      "y": 0.009000000000000001
+    },
+    {
+      "type": "bdc",
+      "y": 0.010000000000000002
+    }
+  ]
+}

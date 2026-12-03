@@ -20,10 +20,14 @@ const HORUS_RETICLES = ['horus-tremor-3', 'horus-tremor-5'];
 const MSR2_SCOPES = ['sb-pm2-3-20x50-ultra-short', 'sb-pm2-5-20x50-ultra-short', 'sb-pm2-5-25x56', 'sb-pm2-5-45x56-high-power', 'sb-pm2-3-27x56-high-power'];
 const ELEMENT_SCOPES = ['element-immersive-5x30-mrad', 'element-immersive-5x30-bdc'];
 const ELEMENT_RETICLES = ['element-lpr-1d-mrad', 'element-lpr-1d-bdc'];
+const CONTRIBUTED_RETICLES = [
+  'hensoldt-mil-hash', 'nightforce-mil-r-shv', 'premier-reticles-gen-2-xr', 'sig-sauer-dev-l-mrad', 'sig-sauer-mrad-milling-2-0',
+  'steiner-scr', 'steiner-scr2-mil', 'tangent-theta-gen-2-mil-dot', 'tangent-theta-gen-3-xr', 'zeiss-zf-mri'
+];
 
 test('the built-in catalogs are plain id lists', () => {
   assert.deepEqual(scopes.loadScopeCatalog(), ['sb-pm2-3-20x50', 'sb-cm2-6-36x56', ...MSR2_SCOPES, 'trijicon-acog-4x32-rco-m4', ...ELEMENT_SCOPES, ...GENERIC_SCOPES]);
-  assert.deepEqual(reticles.loadReticleCatalog(), ['sb-p4fl', 'sb-p5fl', 'sb-tr2id', 'sb-gr2id', 'sb-m1fl', ...FINNACCURACY_RETICLES, ...HORUS_RETICLES, 'trijicon-rco-m4-chevron', ...ELEMENT_RETICLES, ...GENERIC_RETICLES]);
+  assert.deepEqual(reticles.loadReticleCatalog(), ['sb-p4fl', 'sb-p5fl', 'sb-tr2id', 'sb-gr2id', 'sb-m1fl', ...FINNACCURACY_RETICLES, ...HORUS_RETICLES, 'trijicon-rco-m4-chevron', ...ELEMENT_RETICLES, ...CONTRIBUTED_RETICLES, ...GENERIC_RETICLES]);
   assert.ok(scopes.isBuiltInScopeId('sb-pm2-3-20x50') && !scopes.isBuiltInScopeId('user-scope-x'));
   assert.ok(reticles.isBuiltInReticleId('sb-p4fl') && !reticles.isBuiltInReticleId('user-reticle-x'));
 });
@@ -116,11 +120,11 @@ test('the generic scopes: FFP, 0.1 mrad, every generic reticle, the field of vie
 
 test('the built-in reticles decode, with their reference scopes', async () => {
   const all = await reticles.loadBuiltInReticles();
-  assert.deepEqual(all.map((r) => r.name), ['Schmidt & Bender P4FL', 'Schmidt & Bender P5FL', 'Schmidt & Bender TR²ID', 'Schmidt & Bender GR²ID', 'Schmidt & Bender M1FL', 'FinnAccuracy MSR2 SB', 'FinnAccuracy MSR2 SB5', 'FinnAccuracy MSR2 SB High Power', 'FinnAccuracy MSR', 'Horus Tremor 3', 'Horus Tremor 5', 'Trijicon RCO M4/M150 Chevron', 'Element Optics LPR-1D MRAD', 'Element Optics LPR-1D BDC', 'Generic Mildot', 'Generic Milhash', 'Generic Tree (mrad)']);
+  assert.deepEqual(all.map((r) => r.name), ['Schmidt & Bender P4FL', 'Schmidt & Bender P5FL', 'Schmidt & Bender TR²ID', 'Schmidt & Bender GR²ID', 'Schmidt & Bender M1FL', 'FinnAccuracy MSR2 SB', 'FinnAccuracy MSR2 SB5', 'FinnAccuracy MSR2 SB High Power', 'FinnAccuracy MSR', 'Horus Tremor 3', 'Horus Tremor 5', 'Trijicon RCO M4/M150 Chevron', 'Element Optics LPR-1D MRAD', 'Element Optics LPR-1D BDC', 'Hensoldt Mil Hash', 'Nightforce MIL-R SHV', 'Premier Reticles Gen 2 XR', 'Sig Sauer Dev L MRAD', 'Sig Sauer MRAD Milling 2.0', 'Steiner SCR', 'Steiner SCR2 MIL', 'Tangent Theta Gen 2 Mil Dot', 'Tangent Theta Gen 3 XR', 'Zeiss ZF-MRi', 'Generic Mildot', 'Generic Milhash', 'Generic Tree (mrad)']);
   for (const r of all) {
     assert.deepEqual(validateReferenceScope(r.referenceScope), {}, r.id);
     assert.ok(r.elements.length > 0 && r.elements.every((e) => e.id), r.id);
-    assert.equal(r.illumination.enabled, !r.id.startsWith('generic-'), r.id);
+    assert.equal(r.illumination.enabled, !r.id.startsWith('generic-') && r.id !== 'hensoldt-mil-hash', r.id);
   }
   assert.deepEqual(all.map((r) => r.referenceScope), [
     { type: 'ffp', zoomMin: 3, zoomMax: 20, calibrationZoom: 20 },
@@ -137,6 +141,16 @@ test('the built-in reticles decode, with their reference scopes', async () => {
     { type: 'fixed', zoomMin: 4, zoomMax: 4, calibrationZoom: 4 },
     { type: 'fixed', zoomMin: 5, zoomMax: 5, calibrationZoom: 5 },
     { type: 'fixed', zoomMin: 5, zoomMax: 5, calibrationZoom: 5 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 30, calibrationZoom: 30 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
+    { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
     { type: 'ffp', zoomMin: 3, zoomMax: 12, calibrationZoom: 12 },
     { type: 'ffp', zoomMin: 5, zoomMax: 25, calibrationZoom: 25 },
     { type: 'ffp', zoomMin: 3, zoomMax: 18, calibrationZoom: 18 }

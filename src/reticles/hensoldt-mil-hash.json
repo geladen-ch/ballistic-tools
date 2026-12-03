@@ -1,0 +1,327 @@
+{
+  "id": "hensoldt-mil-hash",
+  "name": "Hensoldt Mil Hash",
+  "manufacturer": "Hensoldt",
+  "model": "Mil Hash",
+  "source": "Contributed by Jason G.",
+  "referenceScope": {
+    "type": "ffp",
+    "zoomMin": 5,
+    "zoomMax": 25
+  },
+  "elements": [
+    {
+      "type": "vline",
+      "x": 0,
+      "y": 0,
+      "width": 0.000075,
+      "endY": 0.004900000000000001
+    },
+    {
+      "type": "hline",
+      "x": -0.0025,
+      "y": 0,
+      "width": 0.000075,
+      "endX": 0.0025
+    },
+    {
+      "type": "hline",
+      "x": 0.0026000000000000003,
+      "y": 0,
+      "width": 0.000075,
+      "endX": 0.05,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": 0.005,
+      "width": 0.000075,
+      "endY": 0.04
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": -0.0026000000000000003,
+      "width": 0.000075,
+      "endY": -0.05
+    },
+    {
+      "type": "vline",
+      "x": 0,
+      "y": -0.0025,
+      "width": 0.000075,
+      "endY": 0
+    },
+    {
+      "type": "vline",
+      "x": 0.005,
+      "y": -0.0005,
+      "width": 0.000075,
+      "endY": 0.0005,
+      "mirror": true
+    },
+    {
+      "type": "hline",
+      "x": -0.0005,
+      "y": 0.005,
+      "width": 0.000075,
+      "endX": 0.0005
+    },
+    {
+      "type": "hline",
+      "x": 0.0005,
+      "y": -0.005,
+      "width": 0.000075,
+      "endX": -0.0005
+    },
+    {
+      "type": "vline",
+      "x": 0.001,
+      "y": -0.00025,
+      "width": 0.000075,
+      "endY": 0.00025,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 3,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": 0.005,
+      "y": -0.0005,
+      "width": 0.000075,
+      "endX": 0.05,
+      "mirror": true
+    },
+    {
+      "type": "hline",
+      "x": 0.005,
+      "y": 0.0005,
+      "width": 0.000075,
+      "endX": 0.05,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0.0005,
+      "y": -0.0001,
+      "width": 0.000075,
+      "endY": 0.0001,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 4,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.0005,
+      "y": 0.005,
+      "width": 0.000075,
+      "endY": 0.05,
+      "mirror": true
+    },
+    {
+      "type": "vline",
+      "x": 0.0005,
+      "y": -0.005,
+      "width": 0.000075,
+      "endY": -0.05,
+      "mirror": true
+    },
+    {
+      "type": "hline",
+      "x": -0.00025,
+      "y": 0.001,
+      "width": 0.000075,
+      "endX": 0.00025,
+      "repeat": {
+        "direction": "down",
+        "count": 3,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.00025,
+      "y": -0.001,
+      "width": 0.000075,
+      "endX": 0.00025,
+      "repeat": {
+        "direction": "up",
+        "count": 3,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.00025,
+      "y": -0.006,
+      "width": 0.000075,
+      "endX": 0.00025,
+      "repeat": {
+        "direction": "up",
+        "count": 30,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.000125,
+      "y": -0.005200000000000001,
+      "width": 0.000075,
+      "endX": 0,
+      "repeat": {
+        "direction": "up",
+        "count": 3,
+        "step": 0.0002
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.005200000000000001,
+      "y": 0,
+      "width": 0.000075,
+      "endY": -0.000125,
+      "repeat": {
+        "direction": "right",
+        "count": 3,
+        "step": 0.0002
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.006,
+      "y": 0.00025,
+      "width": 0.000075,
+      "endY": -0.00025,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 31,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.00025,
+      "y": 0.006,
+      "width": 0.000075,
+      "endX": 0.00025,
+      "repeat": {
+        "direction": "down",
+        "count": 29,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "vline",
+      "x": 0.01,
+      "y": -0.001,
+      "width": 0.000075,
+      "endY": 0.001,
+      "mirror": true,
+      "repeat": {
+        "direction": "right",
+        "count": 29,
+        "step": 0.005
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.001,
+      "y": 0.01,
+      "width": 0.000075,
+      "endX": 0.001,
+      "repeat": {
+        "direction": "down",
+        "count": 10,
+        "step": 0.005
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.001,
+      "y": -0.01,
+      "width": 0.000075,
+      "endX": 0.001,
+      "repeat": {
+        "direction": "up",
+        "count": 10,
+        "step": 0.005
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.000075,
+      "y": 0.0005,
+      "width": 0.000075,
+      "endX": 0.000075,
+      "repeat": {
+        "direction": "down",
+        "count": 4,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "hline",
+      "x": -0.000075,
+      "y": -0.0005,
+      "width": 0.000075,
+      "endX": 0.000075,
+      "repeat": {
+        "direction": "up",
+        "count": 4,
+        "step": 0.001
+      }
+    },
+    {
+      "type": "bdc",
+      "y": 0
+    },
+    {
+      "type": "bdc",
+      "y": 0.001
+    },
+    {
+      "type": "bdc",
+      "y": 0.002
+    },
+    {
+      "type": "bdc",
+      "y": 0.003
+    },
+    {
+      "type": "bdc",
+      "y": 0.004
+    },
+    {
+      "type": "bdc",
+      "y": 0.005
+    },
+    {
+      "type": "bdc",
+      "y": 0.006
+    },
+    {
+      "type": "bdc",
+      "y": 0.007
+    },
+    {
+      "type": "bdc",
+      "y": 0.008
+    },
+    {
+      "type": "bdc",
+      "y": 0.009
+    },
+    {
+      "type": "bdc",
+      "y": 0.01
+    }
+  ]
+}
