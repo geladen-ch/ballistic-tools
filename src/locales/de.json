@@ -1983,7 +1983,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
-      "v260": "Neu: mehr Absehen für den Gott der Absehen! Aller Dank gilt Jason G für 10 neue Absehen, die jetzt in der integrierten Bibliothek zur Freude aller bereitstehen.",
+      "v260": "Neu: mehr Absehen für den Gott der Absehen! Aller Dank gilt Jason G für 10 neue Absehen, die jetzt in der integrierten Bibliothek zur Freude aller bereitstehen. Ausserdem dabei: ein paar Fehlerbehebungen für iPhones/iPads (Apple: erbärmliche, ach so einzigartige Schneeflöckchen).",
       "v259": "Neu: Koordinateneingabe per GPS in der Standortverwaltung. Fix: Oberfläche angepasst, damit sie sich auf iPhones nicht mit der Infoleiste des Geräts überschneidet.",
       "v258": "Fix: Im Feldrechner liess sich ein ohne Ziellinienwinkel gespeichertes Ziel nicht auswählen (es gilt jetzt als waagrecht), und ein Tippen auf ein Ziel in der Liste oder auf dem Foto wird nicht mehr ignoriert, während das Distanz- oder Winkelfeld bearbeitet wird. Sicherung & Synchronisierung warnt jetzt, wenn der Browser den Zugriff auf den gewählten Synchronisierungsordner sperrt, statt ihn als leer zu behandeln.",
       "v257": "Neu: Im Arsenal kopiert Klonen beim aktiven Gewehr dieses mit allen Patronen, und Klonen bei der aktiven Patrone kopiert diese Patrone am selben Gewehr; ein Dialog schlägt einen Namen wie „… (Klon 1)“ vor, den Sie übernehmen oder ändern können (danke an Long Range 338 für die Idee).",
