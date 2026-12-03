@@ -207,6 +207,7 @@
    Guns-mode items already reuse the plain .tab-item class rather than a
    dedicated one). ---- */
 .rail-guns-mode, .rail-range-solver-mode, .rail-locations-mode, .rail-placement-mode, .rail-rp-marking-mode { gap: 6px; }
+.rail-edit-form-mode .done-btn { margin-bottom: 6px; }
 
 /* Desktop only: pin the rail (Done/Custom/Arsenal) in view while Guns'
    own content scrolls, instead of it scrolling away with the page like
@@ -485,7 +486,35 @@ html.range-solver-mode.force-mobile #app-shell { padding-top: var(--safe-top); }
    under the clock and battery, where iOS takes the taps. The shell is
    border-box, so the 100dvh takeovers still fit the screen exactly. */
 html.placement-mode #app-shell,
-html.rifle-precision-marking-mode #app-shell { padding-top: var(--safe-top); }
+html.rifle-precision-marking-mode #app-shell,
+html.edit-form-mode #app-shell { padding-top: var(--safe-top); }
+
+/* Full-page editing forms (edit-form-nav.js), on desktop too: no top bar,
+   the rail pinned from the very top, and the form's own header staying in
+   view while the form scrolls under it. */
+html.edit-form-mode #app-topbar { display: none; }
+html.edit-form-mode #app-rail { top: var(--safe-top); height: calc(100vh - var(--safe-top)); }
+.edit-form-header {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 9;
+  margin-bottom: 14px;
+  padding: 10px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+html.edit-form-mode #view { padding-top: 0; }
+.edit-form-header h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* Scrolled to the top of the page: clear of the top bar. Not by its
+   measured height (--topbar-height), still 0 when a form has just closed. */
+.arsenal-active-rifle { scroll-margin-top: calc(58px + var(--safe-top)); }
 
 /* Placement mode's own full-screen takeover — unlike range-solver-mode
    above, this isn't mobile-only: "the image occupies all screen estate,

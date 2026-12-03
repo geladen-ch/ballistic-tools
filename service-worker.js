@@ -116,6 +116,7 @@ const APP_SHELL_URLS = [
   './src/chart-svg-export.js',
   './src/shot-state.js',
   './src/guns-nav.js',
+  './src/edit-form-nav.js',
   './src/user-library.js',
   './src/backup-sync-prefs.js',
   './src/arsenal-prefill.js',

@@ -30,7 +30,7 @@ const DEFAULT_VALUES = {
 // `reticleName(id)` a reticle's name (or null when unknown); call the
 // returned refreshScopes() when the scopes change (the built-in ones
 // arrive asynchronously).
-export function rifleForm({ initialValues = {}, excludeId, scopeChoices, reticleName = () => null, onSave, onCancel } = {}) {
+export function rifleForm({ initialValues = {}, excludeId, scopeChoices, reticleName = () => null, onSave } = {}) {
   const values = { ...DEFAULT_VALUES, ...initialValues };
 
   const nameInput = el('input', { type: 'text', id: 'arsenalRifleName', value: values.name });
@@ -167,9 +167,6 @@ export function rifleForm({ initialValues = {}, excludeId, scopeChoices, reticle
 
   const sourceInput = el('input', { type: 'text', id: 'arsenalRifleSource', value: values.source });
 
-  const saveButton = el('button', { i18n: 'arsenal.saveRifleButton' });
-  const cancelButton = el('button', { class: 'secondary', i18n: 'arsenal.cancelButton' });
-
   function readValues() {
     const twistM = twistField.getEngineValue(); // null when left blank
     return {
@@ -200,10 +197,10 @@ export function rifleForm({ initialValues = {}, excludeId, scopeChoices, reticle
   }
 
   // Every field's own live validation (red border + inline hint) is also
-  // the Save gate — see bullet-form.js's own Save handler for the same
-  // pattern. No separate shared error banner; Save just scrolls to
+  // the Save gate — see bullet-form.js's own trySave() for the same
+  // pattern. No separate shared error banner; this just scrolls to
   // whichever field is still wrong.
-  saveButton.addEventListener('click', () => {
+  function trySave() {
     const checks = [
       { ok: nameValidity.validate(), node: nameInput },
       { ok: sightHeightField.validate(), node: sightHeightField.node },
@@ -215,11 +212,11 @@ export function rifleForm({ initialValues = {}, excludeId, scopeChoices, reticle
     const firstInvalid = checks.find((c) => !c.ok);
     if (firstInvalid) {
       firstInvalid.node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
+      return false;
     }
     if (onSave) onSave(readValues());
-  });
-  cancelButton.addEventListener('click', () => { if (onCancel) onCancel(); });
+    return true;
+  }
 
   refreshDuplicateWarning();
   refreshScopes();
@@ -239,9 +236,10 @@ export function rifleForm({ initialValues = {}, excludeId, scopeChoices, reticle
     el('div', { class: 'field' }, [el('label', { i18n: 'fields.scopeClickUnit' }), clickUnitSelect]),
     el('div', { class: 'field' }, [el('label', { i18n: 'fields.scopeClickHorizontal' }), clickHInput, clickHValidity.hintNode]),
     el('div', { class: 'field' }, [el('label', { i18n: 'fields.scopeClickVertical' }), clickVInput, clickVValidity.hintNode]),
-    el('div', { class: 'field' }, [el('label', { i18n: 'arsenal.sourceLabel' }), sourceInput]),
-    el('div', { class: 'arsenal-form-actions' }, [saveButton, cancelButton])
+    el('div', { class: 'field' }, [el('label', { i18n: 'arsenal.sourceLabel' }), sourceInput])
   ]);
+  const snapshot = () => JSON.stringify(readValues());
+  const initialSnapshot = snapshot();
 
-  return { node, refreshScopes };
+  return { node, trySave, isDirty: () => snapshot() !== initialSnapshot, refreshScopes };
 }

@@ -38,9 +38,10 @@ import {
   isInMarkingMode, onMarkingModeChange,
   requestZoomIn as requestMarkingZoomIn, requestZoomOut as requestMarkingZoomOut, requestDone as requestMarkingDone
 } from '../rifle-precision-nav.js';
+import { isEditFormOpen, onEditFormChange, requestEditConfirm, requestEditCancel } from '../edit-form-nav.js';
 import { statusChip } from './status-chip.js';
 import {
-  homeIcon, measurementIcon, analysisIcon, utilitiesIcon, arsenalIcon, gunsIcon, editIcon, checkIcon,
+  homeIcon, measurementIcon, analysisIcon, utilitiesIcon, arsenalIcon, gunsIcon, editIcon, checkIcon, cancelIcon,
   settingsIcon, manualIcon, chevronIcon, collapseIcon, targetIcon, atmosphereIcon, exitIcon, locationIcon, layoutIcon,
   zoomInIcon, zoomOutIcon
 } from './nav-icons.js';
@@ -73,6 +74,11 @@ export function mountNavRail(container) {
 
   function render() {
     clear(container);
+    if (isEditFormOpen()) {
+      container.className = 'app-rail edit-form-mode';
+      container.appendChild(buildEditFormMode());
+      return;
+    }
     if (isInGunsMode()) {
       container.className = 'app-rail guns-mode';
       container.appendChild(buildGunsMode());
@@ -101,6 +107,16 @@ export function mountNavRail(container) {
     const collapsed = isRailCollapsed();
     container.className = 'app-rail' + (collapsed ? ' collapsed' : '');
     container.appendChild(collapsed ? buildCollapsed() : buildExpanded());
+  }
+
+  // Replaces the whole rail — Guns' own included — while a full-page
+  // editing form is open (see edit-form-nav.js).
+  function buildEditFormMode() {
+    const confirmBtn = el('button', { type: 'button', class: 'done-btn' }, [checkIcon(13), el('span', { i18n: 'common.confirmButton' })]);
+    confirmBtn.addEventListener('click', () => requestEditConfirm());
+    const cancelBtn = el('button', { type: 'button', class: 'done-btn' }, [cancelIcon(13), el('span', { i18n: 'common.cancelButton' })]);
+    cancelBtn.addEventListener('click', () => requestEditCancel());
+    return el('nav', { class: 'rail-inner rail-edit-form-mode' }, [confirmBtn, cancelBtn]);
   }
 
   // Replaces the whole rail while Guns is open (see guns-nav.js) — the
@@ -379,6 +395,7 @@ export function mountNavRail(container) {
   onLocationsModeChange(render);
   onPlacementModeChange(render);
   onMarkingModeChange(render);
+  onEditFormChange(render);
   window.addEventListener('hashchange', render);
   return { render };
 }

@@ -68,7 +68,7 @@ const NEW_BULLET_VALUE = '__new__';
 // overwrite).
 export function cartridgeForm({
   initialValues = {}, riflingTwistM = null, lockedCaliberM = null, siblingNames = [],
-  siblingCartridges = [], isZeroDonorForOthers = false, onSave, onCancel
+  siblingCartridges = [], isZeroDonorForOthers = false, onSave
 } = {}) {
   const values = { ...DEFAULT_VALUES, ...initialValues };
 
@@ -359,19 +359,9 @@ export function cartridgeForm({
     });
   }
 
-  // A literal "__new__" bulletId is never a valid one to save — guards
-  // both the moment right after picking "Add new bullet" (before its own
-  // form has produced a real bullet yet) and the defensive case where
-  // there's somehow no bulletFormInstance to resolve it through.
-  const bulletValidity = fieldValidity(bulletSelect, () => (
-    !bulletSelect.value || bulletSelect.value === NEW_BULLET_VALUE ? t('arsenal.errorBulletRequired') : null
-  ));
+  // "Add new bullet" counts as a choice: its own form is checked instead.
+  const bulletValidity = fieldValidity(bulletSelect, () => (bulletSelect.value ? null : t('arsenal.errorBulletRequired')));
   bulletSelect.addEventListener('change', () => {
-    // Tracks whatever real bullet was picked most recently — not just the
-    // one this cartridge started with — so Cancelling a later "Add new
-    // bullet" detour reverts to the right place (see
-    // createBulletFormInstance()'s own onCancel below).
-    if (bulletSelect.value !== NEW_BULLET_VALUE) lastRealBulletId = bulletSelect.value;
     refreshBulletCopyNotice();
     refreshStability();
     refreshBcGainReadout();
@@ -380,17 +370,13 @@ export function cartridgeForm({
 
   // ---- "Add new bullet" — an embedded, full bullet-form.js instance ----
   // Picking the bullet select's own "Add new bullet" option (see
-  // populateBulletOptions() above) opens the very same Add Bullet form
-  // Arsenal's own top-level "+ Add Bullet" button does, right here inline
-  // — its own Save button commits the new bullet immediately and selects
-  // it; this cartridge form's own Save button (see the save handler below)
-  // also commits it first if it's still open and filled in, so filling in
-  // a new bullet and clicking *this* form's Save works in one step too.
-  // Cancelling it (or picking any real bullet instead) discards it and
-  // reverts the selector to whatever real bullet was picked before.
+  // populateBulletOptions() above) opens the very same form Arsenal's own
+  // "+ Add Bullet" button does, right here inline. The new bullet is saved
+  // together with the cartridge (see trySave() below); picking any real
+  // bullet instead discards it.
   let bulletFormInstance = null;
   const bulletFormContainer = el('div', {});
-  let lastRealBulletId = values.bulletId || null;
+  let newBulletId = null;
 
   function createBulletFormInstance() {
     return bulletForm({
@@ -398,37 +384,9 @@ export function cartridgeForm({
       caliberLocked: lockedCaliberM != null,
       onSave: (data) => {
         const collision = findUserBulletByName(data.name);
-        const saved = collision
+        newBulletId = (collision
           ? saveUserBullet({ ...collision, ...data, id: collision.id })
-          : saveUserBullet({ ...data, id: generateUserId('user-bullet') });
-        const existingIndex = userBullets.findIndex((b) => b.id === saved.id);
-        if (existingIndex >= 0) userBullets[existingIndex] = { ...saved, isUser: true };
-        else userBullets.push({ ...saved, isUser: true });
-
-        bulletFormInstance = null;
-        clear(bulletFormContainer);
-        populateBulletOptions();
-        bulletSelect.value = saved.id;
-        lastRealBulletId = saved.id;
-        refreshBulletCopyNotice();
-        refreshStability();
-        refreshBcGainReadout();
-        bulletValidity.validate();
-        refreshBulletFormVisibility();
-      },
-      onCancel: () => {
-        bulletFormInstance = null;
-        clear(bulletFormContainer);
-        const options = [...bulletSelect.childNodes];
-        const fallback = options.some((o) => o.value === lastRealBulletId)
-          ? lastRealBulletId
-          : (options.find((o) => o.value !== NEW_BULLET_VALUE)?.value ?? NEW_BULLET_VALUE);
-        bulletSelect.value = fallback;
-        refreshBulletCopyNotice();
-        refreshStability();
-        refreshBcGainReadout();
-        bulletValidity.validate();
-        refreshBulletFormVisibility();
+          : saveUserBullet({ ...data, id: generateUserId('user-bullet') })).id;
       }
     });
   }
@@ -478,10 +436,10 @@ export function cartridgeForm({
     refreshStability();
     refreshBcGainReadout();
     refreshBulletFormVisibility();
+    // The picker only now shows the bullet the cartridge already has, or
+    // starts on "Add new bullet": not a change of the user's.
+    initialBulletId = bulletSelect.value;
   });
-
-  const saveButton = el('button', { i18n: 'arsenal.saveCartridgeButton' });
-  const cancelButton = el('button', { class: 'secondary', i18n: 'arsenal.cancelButton' });
 
   function readValues() {
     return {
@@ -503,23 +461,19 @@ export function cartridgeForm({
   }
 
   // Every field's own live validation (red border + inline hint) is also
-  // the Save gate — see bullet-form.js's own Save handler for the same
-  // pattern. If "Add new bullet" is still the active selection, save that
-  // embedded form first — its own trySave() both validates it (scrolling
-  // to its first bad field and stopping here on failure, same as any
-  // other invalid field below) and, on success, already reassigns
-  // bulletSelect.value to the freshly-created bullet's id (see
-  // createBulletFormInstance()'s onSave above) — so by the time the
-  // checks below run, bulletValidity sees a real bullet, not "__new__".
-  saveButton.addEventListener('click', () => {
-    if (bulletSelect.value === NEW_BULLET_VALUE) {
-      if (!bulletFormInstance || !bulletFormInstance.trySave()) return;
-    }
+  // the Save gate — see bullet-form.js's own trySave() for the same
+  // pattern. A new bullet is checked along with the rest, and saved only
+  // once everything is right, so a cartridge given up later leaves no
+  // stray bullet behind.
+  function trySave() {
+    const addingBullet = bulletSelect.value === NEW_BULLET_VALUE;
     const checks = [
       { ok: nameValidity.validate(), node: nameInput },
       { ok: muzzleVelocityField.validate(), node: muzzleVelocityField.node },
       { ok: muzzleVelocityTemp.validate(), node: muzzleVelocityTemp.node },
       { ok: bulletValidity.validate(), node: bulletSelect },
+      // Scrolls to its own first wrong field.
+      { ok: !addingBullet || bulletFormInstance.validate(), node: null },
       { ok: muzzleVelocitySDField.validate(), node: muzzleVelocitySDField.node },
       { ok: precisionField.validate(), node: precisionField.node },
       { ok: bcGainFactorField.validate(), node: bcGainFactorField.node },
@@ -527,11 +481,15 @@ export function cartridgeForm({
     ];
     const firstInvalid = checks.find((c) => !c.ok);
     if (firstInvalid) {
-      firstInvalid.node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
+      if (firstInvalid.node) firstInvalid.node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return false;
     }
 
     const data = readValues();
+    if (addingBullet) {
+      bulletFormInstance.trySave();
+      data.bulletId = newBulletId;
+    }
     // Copy a built-in bullet into the user library before the cartridge
     // ever points at it (see the class comment above) — reusing an
     // existing same-named user bullet's id (an intentional overwrite,
@@ -547,8 +505,8 @@ export function cartridgeForm({
     }
 
     if (onSave) onSave(data);
-  });
-  cancelButton.addEventListener('click', () => { if (onCancel) onCancel(); });
+    return true;
+  }
 
   const node = el('div', { class: 'input-section nested' }, [
     el('div', { class: 'field' }, [el('label', { i18n: 'arsenal.cartridgeName' }), nameInput]),
@@ -575,8 +533,7 @@ export function cartridgeForm({
     zeroAtmosphereField.node,
     muzzleVelocitySDField.node,
     el('p', { class: 'hint', i18n: 'arsenal.hitProbabilityOnlyHint' }),
-    precisionField.node,
-    el('div', { class: 'arsenal-form-actions' }, [saveButton, cancelButton])
+    precisionField.node
   ]);
 
   refreshDuplicateWarning();
@@ -584,5 +541,14 @@ export function cartridgeForm({
   refreshBcGainReadout();
   refreshZeroAtmosphereVisibility();
 
-  return { node };
+  const snapshot = () => JSON.stringify({ ...readValues(), bulletId: null });
+  const initialSnapshot = snapshot();
+  let initialBulletId = bulletSelect.value;
+
+  return {
+    node,
+    trySave,
+    isDirty: () => bulletSelect.value !== initialBulletId || snapshot() !== initialSnapshot
+      || (bulletFormInstance !== null && bulletFormInstance.isDirty())
+  };
 }

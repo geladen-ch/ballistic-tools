@@ -40,7 +40,7 @@ const formatNumber = (v, decimals) => String(Number(v.toFixed(decimals)) + 0);
 // the returned refreshReticles() when that list changes (the built-in one
 // arrives asynchronously). `onSave(values)` gets the record's fields — no
 // id, which the caller assigns.
-export function scopeForm({ initialValues = {}, excludeId, reticleChoices, onSave, onCancel } = {}) {
+export function scopeForm({ initialValues = {}, excludeId, reticleChoices, onSave } = {}) {
   const values = { ...defaultScopeRecord(), ...initialValues };
   const fieldNodes = [];
 
@@ -285,18 +285,16 @@ export function scopeForm({ initialValues = {}, excludeId, reticleChoices, onSav
   for (const input of [magMaxInput, fovMaxInput, fovMinInput, fovDistanceInput]) input.addEventListener('input', refreshActualLowZoom);
   for (const input of [manufacturerInput, modelInput]) input.addEventListener('input', refreshDuplicateWarning);
 
-  const saveButton = el('button', { i18n: 'arsenal.saveScopeButton' });
-  const cancelButton = el('button', { class: 'secondary', i18n: 'arsenal.cancelButton' });
-  saveButton.addEventListener('click', () => {
+  function trySave() {
     const hidden = (entry) => entry.wrap.style.display === 'none';
     const firstInvalid = fieldNodes.find((entry) => !hidden(entry) && entry.validity && !entry.validity.validate());
     if (firstInvalid) {
       firstInvalid.input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
+      return false;
     }
     if (onSave) onSave(readValues());
-  });
-  cancelButton.addEventListener('click', () => { if (onCancel) onCancel(); });
+    return true;
+  }
 
   const clickHField = field('fields.scopeClickHorizontal', clickHInput, clickHValidity);
   const clickVField = field('fields.scopeClickVertical', clickVInput, clickVValidity);
@@ -321,13 +319,15 @@ export function scopeForm({ initialValues = {}, excludeId, reticleChoices, onSav
     reticleList,
     el('p', { class: 'hint', i18n: 'arsenal.scopeReticlesHint' }),
     reticleTypeHint,
-    el('div', { class: 'field' }, [el('label', { for: sourceInput.id, i18n: 'arsenal.sourceLabel' }), sourceInput]),
-    el('div', { class: 'arsenal-form-actions' }, [saveButton, cancelButton])
+    el('div', { class: 'field' }, [el('label', { for: sourceInput.id, i18n: 'arsenal.sourceLabel' }), sourceInput])
   ]);
 
   refreshReticles();
   refreshType();
   refreshDuplicateWarning();
 
-  return { node, refreshReticles };
+  const snapshot = () => JSON.stringify(readValues());
+  const initialSnapshot = snapshot();
+
+  return { node, trySave, isDirty: () => snapshot() !== initialSnapshot, refreshReticles };
 }

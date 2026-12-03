@@ -89,9 +89,9 @@ Internally the engine works exclusively in metres, metres per second and kilogra
 For the impatient. Details follow in §5–§9.
 
 1. **Guns** from the tool menu, or the **Change** link shown next to the current rifle/bullet summary in Trajectory, Hit Probability or Range Solver → **Arsenal** tab.
-2. **+ Add Bullet** first if you have not saved one yet. Name it, give it a caliber and a mass, and either a ballistic coefficient with a drag model or a pasted Cd-Mach table. **Save bullet**.
-3. **+ Add Rifle**. Name it, set its sight height and zero range at minimum; twist rate and scope clicks if you know them. **Save rifle**.
-4. On the newly active rifle, **+ Add Cartridge**. Name the load, pick the bullet you just saved (or add one inline), and type the muzzle velocity. **Save cartridge**.
+2. **+ Add Bullet** first if you have not saved one yet. Name it, give it a caliber and a mass, and either a ballistic coefficient with a drag model or a pasted Cd-Mach table. **Confirm**.
+3. **+ Add Rifle**. Name it, set its sight height and zero range at minimum; twist rate and scope clicks if you know them. **Confirm**.
+4. On the newly active rifle, **+ Add Cartridge**. Name the load, pick the bullet you just saved (or add one inline), and type the muzzle velocity. **Confirm**.
 5. Your rifle is now ready to pick anywhere in the app. Press **Done** to make it the app's active rifle, or keep adding more rifles and cartridges first.
 
 A rifle with zero cartridges is saved but flagged **Unusable** (§6.4) — it cannot become the app's active rifle until it has at least one.
@@ -164,7 +164,7 @@ Checking **"Specify rifle precision for this cartridge"** reveals:
 - **Precision is expressed as** — a choice between **"Own (bench) rifle precision"** and **"Simplified (combined) rifle + shooter precision"**. The first is what the rifle itself groups, mechanically, off a rest. The second is what you, this rifle, and your normal field position produce together — a rougher, more honest number for anyone who isn't a dedicated benchrester. Hit Probability treats the two completely differently: the first is combined *with* a separate shooter-skill estimate there; the second *replaces* that combination outright and switches Hit Probability's own "simplified" toggle on to match.
 - **Precision value**, expressed under whichever of five conventions you actually have a number for — **R50**, **R95**, **R99**, **5-shot group ES**, or **10-shot group ES** — and in mrad or MOA, independent of your global angular preference (§3.1). Whichever you pick, the value is converted and stored as **R50 in mrad** internally, so entering the same physical group size under a different convention or unit always produces the same stored precision — there is exactly one internal representation, and the form exists purely so you can enter the number in whatever form you actually measured it in. Switching the unit selector converts the displayed number in place, so the physical group size you typed is preserved rather than reinterpreted.
 - The accompanying hint does not mince words: *"Be honest. Use average, not best. Refer to the Rifle Precision tool for meaningful and trustworthy values."*
-- **"Pick from a Rifle Precision project…"** — opens a picker listing every Rifle Precision project with enough pooled shots to compute a usable figure, each row showing its R50 in both mrad and MOA alongside its own confidence badge (the identical badge the Rifle Precision report uses, §8.6 of that tool's manual) — so you are choosing a number you can also see the trustworthiness of, not a bare figure. Picking a project fills in R50/mrad/"Own" automatically; you still need to press **Save cartridge** for it to stick. If no project yet qualifies, the picker says so plainly: *"You don't have any Arsenal cartridges yet — add a rifle and cartridge first"* is shown on the Rifle Precision side when the reverse is true (no eligible rifle/cartridge to receive a measurement); the equivalent message here is *"No Rifle Precision project has enough data yet for a usable precision figure."*
+- **"Pick from a Rifle Precision project…"** — opens a picker listing every Rifle Precision project with enough pooled shots to compute a usable figure, each row showing its R50 in both mrad and MOA alongside its own confidence badge (the identical badge the Rifle Precision report uses, §8.6 of that tool's manual) — so you are choosing a number you can also see the trustworthiness of, not a bare figure. Picking a project fills in R50/mrad/"Own" automatically; you still need to press **Confirm** for it to stick. If no project yet qualifies, the picker says so plainly: *"You don't have any Arsenal cartridges yet — add a rifle and cartridge first"* is shown on the Rifle Precision side when the reverse is true (no eligible rifle/cartridge to receive a measurement); the equivalent message here is *"No Rifle Precision project has enough data yet for a usable precision figure."*
 
 **The reverse path — from Rifle Precision into Arsenal — is documented in full in §10.1.**
 
@@ -226,8 +226,10 @@ The rifle's row then shows *"Scope: …"*. Deleting a scope leaves its rifles wi
 2. **Backup library to file…** / **Load backup from file…** (§8).
 3. Three tabs. The page remembers the last one you opened until the app is reloaded, and a form opened from elsewhere (for example **Add bullet to arsenal**) switches to its own tab.
    1. **Rifles** — the filter card; the **Comparison** summary and section, only shown once 1–2 configurations are queued for it (§7); the **Active rifle**, the one rifle currently under your hand, with its cartridges; then **Other rifles**.
-   2. **Bullets** — the filter card; **Your Bullets**, and the bullet form.
-   3. **Scopes** — **Save scopes and reticles** / **Load from file**; **Your Scopes** and the scope form; **Your Reticles** (§5.8–5.10).
+   2. **Bullets** — the filter card; **Your Bullets**.
+   3. **Scopes** — **Save scopes and reticles** / **Load from file**; **Your Scopes**; **Your Reticles** (§5.8–5.10).
+
+Adding or editing a rifle, cartridge, bullet or scope opens its form on the whole page, under a header saying what you are adding or editing. The navigation bar then holds just **Confirm**, which saves and closes the form, and **Cancel**, which closes it without saving and asks first if you changed anything; your browser's or phone's Back does the same. A bullet added inside the cartridge form is saved together with the cartridge. Afterwards the page returns to the item you were working on.
 
 ### 6.2 The active rifle and activation
 
@@ -356,7 +358,7 @@ Windage/spin-drift zeroing (§9.3) is untouched by a donor: it always solves fro
 
 The Rifle Precision Calculator measures your rifle's actual, confidence-bounded dispersion from real shot groups (see that tool's own manual). Once a project there has enough pooled shots to compute a usable figure, its row grows a **Set as cartridge precision…** button.
 
-Pressing it opens a picker listing every Arsenal rifle that has at least one cartridge, each with a cartridge dropdown. Pick the rifle and load you actually shot that project with, and you are taken straight to Arsenal, with that exact rifle and cartridge already made active and its **Edit cartridge** form already open — pre-filled with **"Own (bench) rifle precision"** checked and the project's aggregate R50, converted to mrad, sat in the value field. Nothing is written until you press **Save cartridge** — this is a hand-off into a form you review, not a silent background write.
+Pressing it opens a picker listing every Arsenal rifle that has at least one cartridge, each with a cartridge dropdown. Pick the rifle and load you actually shot that project with, and you are taken straight to Arsenal, with that exact rifle and cartridge already made active and its editing form already open — pre-filled with **"Own (bench) rifle precision"** checked and the project's aggregate R50, converted to mrad, sat in the value field. Nothing is written until you press **Confirm** — this is a hand-off into a form you review, not a silent background write.
 
 This is the single most important workflow this tool supports, because it is the one that makes the rest of the suite honest: a Hit Probability figure computed from a bench-precision value you actually measured, with its own known confidence interval, is worth categorically more than one computed from a number you remembered off a five-shot group. Do this every time you finish a load-development project in Rifle Precision, not just once when you first set a rifle up — your precision estimate only gets better as that project accumulates more shots, and the cartridge record does not update itself.
 

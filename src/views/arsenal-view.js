@@ -12,6 +12,7 @@ import { displayChoice } from '../display-units.js';
 import { takePendingBulletPrefill, takePendingRiflePrefill, takePendingCartridgeActivation } from '../arsenal-prefill.js';
 import { loadRifleState, saveRifleState } from '../shot-state.js';
 import { registerArsenalDoneHandler } from '../guns-nav.js';
+import { openEditForm, closeEditForm } from '../edit-form-nav.js';
 import { bulletForm } from '../ui/arsenal/bullet-form.js';
 import { rifleForm } from '../ui/arsenal/rifle-form.js';
 import { cartridgeForm } from '../ui/arsenal/cartridge-form.js';
@@ -104,55 +105,13 @@ export function resetArsenalTabForTests() {
 export function mount(container) {
   clear(container);
 
-  // Consumed exactly once, right here — see arsenal-prefill.js. Read into
-  // a local rather than re-calling takePendingXPrefill() from inside the
-  // render functions below, which would otherwise find it already
-  // cleared by the very check that decided to open the form.
-  let pendingBulletPrefill = takePendingBulletPrefill();
-  let pendingRiflePrefill = takePendingRiflePrefill();
+  // Consumed exactly once, right here — see arsenal-prefill.js.
+  const pendingBulletPrefill = takePendingBulletPrefill();
+  const pendingRiflePrefill = takePendingRiflePrefill();
   const pendingCartridgeActivation = takePendingCartridgeActivation();
-  // { cartridgeId, precision } once the pending activation below actually
-  // resolves to a real rifle+cartridge — see there — so a stale/dangling
-  // reference (the cartridge got deleted since the Rifle Precision picker
-  // ran) never lingers to misapply itself to some unrelated cartridge form
-  // opened later in this same session. Kept (not one-shot) for as long as
-  // that same cartridge's own form stays open — see
-  // renderCartridgesSection()'s own comment for why a plain one-shot
-  // consumption doesn't survive this view's routine incidental refreshes —
-  // and cleared once that edit actually ends (its own onSave/onCancel).
-  let pendingPrecisionOverride = null;
-
-  // { id: null } while adding a brand new entry (not yet persisted),
-  // { id: <string> } while editing an existing one — null (no value at
-  // all) means the list is showing with no form open. A rifle's own
-  // rifleFormState.id is only ever null (adding, rendered near "+ Add
-  // Rifle") or activeRifleId (editing, rendered inside the "Active
-  // rifle" pane — see renderActiveRifle()) since Edit is only offered
-  // there now.
-  let bulletFormState = null;
-  let rifleFormState = null;
-  let scopeFormState = null;
-  // Cartridge management only ever applies to the *active* rifle (see
-  // renderActiveRifle()) — { id: null } = adding a new cartridge to it,
-  // { id: <string> } = editing one of its existing ones.
-  let cartridgeFormState = null;
-
-  // Only one add/edit form — bullet, rifle, or cartridge — is ever open
-  // across the whole page. Every "open" action below calls this first
-  // (before setting its own state), so opening one always closes and
-  // discards whichever other was left open, rather than letting a second
-  // one silently keep existing (and holding onto whatever was typed into
-  // it) in the background. Doesn't itself re-render anything — callers
-  // still call renderBulletForm()/renderRifleForm() afterward the same
-  // way they always did, which is what actually clears the closed one's
-  // own area from the page (see those functions' own "clear, then only
-  // repopulate if still open" shape).
-  function closeOtherForms(keep) {
-    if (keep !== 'bullet') bulletFormState = null;
-    if (keep !== 'rifle') rifleFormState = null;
-    if (keep !== 'cartridge') cartridgeFormState = null;
-    if (keep !== 'scope') scopeFormState = null;
-  }
+  // The one add/edit form — bullet, rifle, cartridge or scope — that is
+  // open, or null while the lists are showing. See openForm().
+  let openedForm = null;
 
   // The rifle currently shown in the "Active rifle" pane, and which of
   // its cartridges is currently pointed at — page-local (not persisted)
@@ -197,69 +156,74 @@ export function mount(container) {
   let designations = [];
 
   const bulletsListEl = el('div');
-  const bulletFormArea = el('div');
   const activeRifleListEl = el('div');
   // The whole "Active rifle" card, heading included — activating a rifle
   // scrolls to *this*, not just activeRifleListEl's own first child, so
   // the heading itself is what lands at the top of the viewport (see
   // scrollActiveRifleIntoView()), not scrolled just out of view above it.
-  const activeRifleCard = el('div', { class: 'card' }, [
+  const activeRifleCard = el('div', { class: 'card arsenal-active-rifle' }, [
     el('h2', { i18n: 'arsenal.activeRifleHeading' }),
     activeRifleListEl
   ]);
   const riflesListEl = el('div');
-  // Stable, reused nodes (never recreated — only cleared/refilled by
-  // renderRifleForm() below) so they can be re-parented by
-  // renderActiveRifle()/renderRifles() into whichever spot the currently
-  // open rifle/cartridge form belongs in: nested under the active
-  // rifle's own row (rifleFormArea) or its Cartridges section
-  // (cartridgeFormArea) when editing/adding there, or down by "+ Add
-  // Rifle" (rifleFormArea only — a brand-new rifle has no cartridges to
-  // manage yet) when adding a new one. Same convention
-  // locations-view.js's own locationFormArea/targetFormArea use.
-  const rifleFormArea = el('div');
-  const cartridgeFormArea = el('div');
+  // Where the page scrolls back to once an item's form closes (see
+  // openForm()): its row, as last rendered, by id.
+  const bulletRows = new Map();
+  const cartridgeRows = new Map();
+  const scopeRows = new Map();
+  let cartridgeAddButton = null;
 
-  // Single stable instances (re-appended, never recreated, by
-  // renderBullets()/renderRifles() below) — their visibility is toggled
-  // by refreshAddButtonVisibility() instead, so opening/closing a form
-  // doesn't need to rebuild either list just to hide/reveal these.
-  // Each is hidden while a form on its own tab is open (the bullet form on
-  // Bullets; the rifle or cartridge form on Rifles), so there's never a
-  // second entry point competing with the form in view. A form left open
-  // on the other tab doesn't hide it — that one isn't visible from here,
-  // and clicking Add still discards it through closeOtherForms(), the
-  // same as opening any other form does.
+  // Single stable instances, re-appended (never recreated) by
+  // renderBullets()/renderRifles()/renderScopes() below.
   const bulletAddButton = el('button', { id: 'arsenal-add-bullet', i18n: 'arsenal.addBulletButton' });
-  bulletAddButton.addEventListener('click', () => {
-    closeOtherForms('bullet');
-    bulletFormState = { id: null };
-    renderBulletForm();
-    renderRifleForm();
-    scrollBulletFormIntoView();
-  });
+  bulletAddButton.addEventListener('click', () => openBulletForm(null));
   const rifleAddButton = el('button', { id: 'arsenal-add-rifle', i18n: 'arsenal.addRifleButton' });
-  rifleAddButton.addEventListener('click', () => {
-    closeOtherForms('rifle');
-    rifleFormState = { id: null };
-    renderRifleForm();
-    renderBulletForm();
-    scrollRifleFormIntoView();
-  });
+  rifleAddButton.addEventListener('click', () => openRifleForm(null));
   const scopeAddButton = el('button', { id: 'arsenal-add-scope', i18n: 'arsenal.addScopeButton' });
-  scopeAddButton.addEventListener('click', () => {
-    closeOtherForms('scope');
-    scopeFormState = { id: null };
-    renderScopeForm();
-    renderBulletForm();
-    renderRifleForm();
-    scrollScopeFormIntoView();
-  });
-  function refreshAddButtonVisibility() {
-    bulletAddButton.style.display = bulletFormState ? 'none' : '';
-    rifleAddButton.style.display = (rifleFormState || cartridgeFormState) ? 'none' : '';
-    scopeAddButton.style.display = scopeFormState ? 'none' : '';
+  scopeAddButton.addEventListener('click', () => openScopeForm(null));
+
+  // The view is two pages, one of them hidden: the lists, and the form
+  // open over them. The lists stay rendered underneath, so closing a form
+  // brings them back as they were. (listPage itself is built at the end of
+  // mount(), from everything in it.)
+  const formPage = el('div', { id: 'arsenal-form-page' });
+  formPage.style.display = 'none';
+
+  // Shows `form` (one of ui/arsenal/*-form.js) alone on the page under
+  // `heading`, with Confirm/Cancel in the navigation bar (edit-form-nav.js).
+  // `prefilled`: it opens holding values that aren't stored yet, so it has
+  // something to lose from the start. `cancelTarget()`: what to scroll to
+  // when it is cancelled. A form's own onSave closes it, through
+  // closeForm().
+  function openForm(form, { heading, prefilled = false, cancelTarget }) {
+    openedForm = form;
+    clear(formPage);
+    formPage.appendChild(el('div', { class: 'edit-form-header' }, [el('h1', { text: heading })]));
+    formPage.appendChild(form.node);
+    listPage.style.display = 'none';
+    formPage.style.display = '';
+    openEditForm({
+      onConfirm: () => form.trySave(),
+      onCancel: () => {
+        if ((prefilled || form.isDirty()) && !confirm(t('arsenal.confirmDiscardChanges'))) return;
+        closeForm(cancelTarget());
+      }
+    });
+    globalThis.window?.scrollTo?.(0, 0);
   }
+
+  // Back to the lists, at `target`. At once rather than smoothly: they
+  // were not on screen, so there is nowhere to scroll from.
+  function closeForm(target) {
+    openedForm = null;
+    closeEditForm();
+    clear(formPage);
+    formPage.style.display = 'none';
+    listPage.style.display = '';
+    if (redrawComparisonChart) redrawComparisonChart();
+    if (target) target.scrollIntoView({ block: target === activeRifleCard ? 'start' : 'center' });
+  }
+
   const exportDialogArea = el('div');
   const importArea = el('div');
   const importErrorArea = el('p', { class: 'hint warning' });
@@ -316,11 +280,12 @@ export function mount(container) {
   manufacturerFilter.addEventListener('change', refreshLibraryView);
 
   const resetFiltersButton = el('button', { class: 'secondary', id: 'arsenal-reset-filters', i18n: 'arsenal.resetFiltersButton' });
-  resetFiltersButton.addEventListener('click', () => {
+  function resetFilters() {
     caliberFilter.value = ALL_VALUE;
     manufacturerFilter.value = ALL_VALUE;
     refreshLibraryView();
-  });
+  }
+  resetFiltersButton.addEventListener('click', resetFilters);
 
   const filterCard = el('div', { class: 'card', id: 'arsenal-filter-card' }, [
     el('div', { class: 'arsenal-filter-row' }, [
@@ -639,8 +604,12 @@ export function mount(container) {
   // (an empty comparisonSectionEl) unless exactly two configs are
   // currently selected — appearing/disappearing is purely a function of
   // selection size, not its own open/closed state.
+  // Redraws the Comparison chart, when there is one: drawn while the lists
+  // are hidden behind a form, it comes out with no size.
+  let redrawComparisonChart = null;
   function renderComparisonSection() {
     clear(comparisonSectionEl);
+    redrawComparisonChart = null;
     const selection = getComparisonSelection();
     if (selection.length !== 2) return;
 
@@ -788,6 +757,8 @@ export function mount(container) {
 
     columnSelect.addEventListener('change', renderChart);
 
+    redrawComparisonChart = () => { if (chart) renderChart(); };
+
     let latestRequestId = 0;
     async function recomputeComparisonChart() {
       const id = ++latestRequestId;
@@ -850,6 +821,7 @@ export function mount(container) {
 
   function renderBullets() {
     clear(bulletsListEl);
+    bulletRows.clear();
     const allBullets = loadUserBullets();
     // Two independently-created bullets (e.g. merged in from another
     // device) can coincidentally share a name. This is a pure, unstored display
@@ -872,13 +844,7 @@ export function mount(container) {
       const grains = Math.round(kgToGrain(bullet.massKg));
       const modifiedLabel = lastModifiedLabel(bullet);
       const editButton = el('button', { class: 'secondary', i18n: 'arsenal.editButton' });
-      editButton.addEventListener('click', () => {
-        closeOtherForms('bullet');
-        bulletFormState = { id: bullet.id };
-        renderBulletForm();
-        renderRifleForm();
-        scrollBulletFormIntoView();
-      });
+      editButton.addEventListener('click', () => openBulletForm(bullet.id));
       const deleteButton = el('button', { class: 'secondary', i18n: 'arsenal.deleteButton' });
       deleteButton.addEventListener('click', () => {
         // A cartridge whose bulletId points at this bullet is meaningless
@@ -905,20 +871,16 @@ export function mount(container) {
             const remaining = loadUserRifles().find((r) => r.id === rifle.id).cartridges;
             activeCartridgeId = remaining[0] ? remaining[0].id : null;
           }
-          if (cartridgeFormState && removedIds.includes(cartridgeFormState.id)) cartridgeFormState = null;
         }
 
         deleteUserBullet(bullet.id);
-        if (bulletFormState && bulletFormState.id === bullet.id) bulletFormState = null;
         refreshLibraryView();
-        renderBulletForm();
-        renderRifleForm();
         renderComparisonSummary();
         renderComparisonSection();
       });
       const saveToFileButton = el('button', { class: 'secondary', i18n: 'arsenal.saveToFileButton' });
       saveToFileButton.addEventListener('click', () => exportSingleBullet(bullet));
-      bulletsListEl.appendChild(el('div', { class: 'arsenal-row' }, [
+      const row = el('div', { class: 'arsenal-row' }, [
         el('div', { class: 'arsenal-row-info' }, [
           el('strong', { text: bulletLabels.get(bullet.id) || bullet.name }),
           unsavedBadge(bullet),
@@ -926,63 +888,37 @@ export function mount(container) {
           modifiedLabel ? el('div', { class: 'hint' }, [modifiedLabel]) : null
         ]),
         el('div', { class: 'arsenal-row-actions' }, [saveToFileButton, editButton, deleteButton])
-      ]));
+      ]);
+      bulletRows.set(bullet.id, row);
+      bulletsListEl.appendChild(row);
     }
 
-    // A single stable instance (see bulletAddButton's own declaration),
-    // just re-appended here on every render — its visibility is managed
-    // separately by refreshAddButtonVisibility(), not by whether it gets
-    // appended, so re-appending it never disturbs that state.
     bulletsListEl.appendChild(bulletAddButton);
   }
 
-  function renderBulletForm() {
-    clear(bulletFormArea);
-    refreshAddButtonVisibility();
-    if (!bulletFormState) return;
-    const editing = bulletFormState.id ? loadUserBullets().find((b) => b.id === bulletFormState.id) : null;
-    // pendingBulletPrefill is one-shot: consumed (and nulled) the first time
-    // any form opens after it's set, whether that's a brand-new entry or an
-    // existing one matched by name (see the mount()-time check below) —
-    // either way it must win over `editing`'s stored values, since the
-    // whole point is to bring the form up to date with what's currently in
-    // the Trajectory Table.
-    const prefill = pendingBulletPrefill;
-    pendingBulletPrefill = null;
+  // Add (id null) or edit one of the user's bullets. `prefill`: values from
+  // a tool's "Add to arsenal", shown instead of the stored ones — the point
+  // being to bring the entry up to date with what the tool holds.
+  function openBulletForm(id, { prefill } = {}) {
+    const editing = id ? loadUserBullets().find((b) => b.id === id) : null;
     const form = bulletForm({
       initialValues: prefill || editing || {},
-      excludeId: bulletFormState.id || undefined,
+      excludeId: id || undefined,
       onSave: (data) => {
-        const collision = findUserBulletByName(data.name, { excludeId: bulletFormState.id || undefined });
-        if (collision) {
-          if (bulletFormState.id && bulletFormState.id !== collision.id) deleteUserBullet(bulletFormState.id);
-          saveUserBullet({ ...collision, ...data, id: collision.id });
-        } else {
-          saveUserBullet({ ...data, id: bulletFormState.id || generateUserId('user-bullet') });
-        }
-        bulletFormState = null;
+        const collision = findUserBulletByName(data.name, { excludeId: id || undefined });
+        if (collision && id) deleteUserBullet(id);
+        const savedId = collision ? collision.id : (id || generateUserId('user-bullet'));
+        saveUserBullet({ ...collision, ...data, id: savedId });
         refreshLibraryView();
-        renderBulletForm();
-      },
-      onCancel: () => {
-        bulletFormState = null;
-        renderBulletForm();
+        if (!bulletRows.has(savedId)) resetFilters();
+        closeForm(bulletRows.get(savedId));
       }
     });
-    bulletFormArea.appendChild(el('div', { class: 'card' }, [
-      el('h2', { i18n: bulletFormState.id ? 'arsenal.editBulletHeading' : 'arsenal.addBulletHeading' }),
-      form.node
-    ]));
-  }
-
-  // Scrolls the (already rendered) bullet form's card to the top of the
-  // viewport — called only from the two "open" actions (edit/add), not
-  // from inside renderBulletForm() itself, since that function also
-  // re-runs on save/cancel/an unrelated row's delete while this form
-  // stays open, where re-scrolling would be an unwanted jump rather than
-  // bringing a newly-opened form into view.
-  function scrollBulletFormIntoView() {
-    if (bulletFormArea.firstChild) bulletFormArea.firstChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    openForm(form, {
+      heading: editing ? t('arsenal.editingBullet', { name: editing.name }) : t('arsenal.addingBullet'),
+      prefilled: Boolean(prefill),
+      cancelTarget: () => (id ? bulletRows.get(id) : bulletAddButton)
+    });
   }
 
   // Shared by both the active rifle's own row (renderActiveRifle()) and
@@ -1052,16 +988,14 @@ export function mount(container) {
   // other row.
   function renderCartridgesSection(rifle) {
     const cartridgesListEl = el('div');
+    cartridgeRows.clear();
     const userBullets = loadUserBullets();
     const velocityChoice = unitChoice('velocity', getUnit('velocity'));
     for (const cartridge of rifle.cartridges) {
       const editButton = el('button', { class: 'secondary', i18n: 'arsenal.editButton' });
       editButton.addEventListener('click', (e) => {
         e.stopPropagation?.();
-        closeOtherForms('cartridge');
-        cartridgeFormState = { id: cartridge.id };
-        renderRifleForm();
-        renderBulletForm();
+        openCartridgeForm(rifle.id, cartridge.id);
       });
       const deleteButton = el('button', { class: 'secondary', i18n: 'arsenal.deleteButton' });
       deleteButton.addEventListener('click', (e) => {
@@ -1074,14 +1008,12 @@ export function mount(container) {
           .filter((c) => c.id !== cartridge.id)
           .map((c) => (c.zeroedWithCartridgeId === cartridge.id ? { ...c, zeroedWithCartridgeId: null } : c));
         saveUserRifle({ ...rifle, cartridges: remaining });
-        if (cartridgeFormState && cartridgeFormState.id === cartridge.id) cartridgeFormState = null;
         if (activeCartridgeId === cartridge.id) activeCartridgeId = remaining[0] ? remaining[0].id : null;
         removeFromComparison(rifle.id, cartridge.id);
         // Removing a cartridge can change which caliber(s)/manufacturer(s)
         // this rifle has (see rifleDesignations()/rifleManufacturers()) —
-        // refresh the filters and both rifle lists, not just this open form.
+        // refresh the filters and both rifle lists.
         refreshLibraryView();
-        renderRifleForm();
         renderComparisonSummary();
         renderComparisonSection();
       });
@@ -1124,102 +1056,77 @@ export function mount(container) {
         activeCartridgeId = cartridge.id;
         renderActiveRifle();
       });
+      cartridgeRows.set(cartridge.id, row);
       cartridgesListEl.appendChild(row);
     }
     if (rifle.cartridges.length === 0) {
       cartridgesListEl.appendChild(el('p', { class: 'hint warning', i18n: 'arsenal.noCartridgesWarning' }));
     }
 
-    const addButton = el('button', { class: 'secondary', id: 'arsenal-add-cartridge', i18n: 'arsenal.addCartridgeButton' });
-    addButton.addEventListener('click', () => {
-      closeOtherForms('cartridge');
-      cartridgeFormState = { id: null };
-      renderRifleForm();
-      renderBulletForm();
-    });
-    cartridgesListEl.appendChild(addButton);
-
-    // Unlike rifleFormArea/bulletFormArea (each cleared once at the very
-    // top of their own dedicated render function, right before their own
-    // conditional rebuild), cartridgeFormArea is a persistent element
-    // whose only populate site is right here — but this function itself
-    // can run from more than one path (a click routed through
-    // renderRifleForm(), which does clear it first, but also directly via
-    // refreshLibraryView() → renderActiveRifle(), e.g. once this view's
-    // own mount-time caliber-designations fetch resolves). Clearing it
-    // unconditionally here, regardless of which path got us here, is what
-    // actually guarantees at most one cartridge form ever lives inside it.
-    clear(cartridgeFormArea);
-    if (cartridgeFormState) {
-      const editingCartridge = cartridgeFormState.id ? rifle.cartridges.find((c) => c.id === cartridgeFormState.id) : null;
-      // pendingPrecisionOverride is keyed by cartridge id rather than
-      // consumed on first use: renderCartridgesSection() (unlike
-      // renderBulletForm()/renderRifleForm(), whose own form areas are
-      // never touched by a plain refreshLibraryView() refresh) is also
-      // rebuilt by routine, incidental refreshes with nothing to do with
-      // this edit at all (e.g. the caliber-designations fetch resolving
-      // at the bottom of mount()) — a one-shot "consumed on first render"
-      // override would silently vanish the moment one of those fires
-      // before the user has done anything. Staying keyed instead makes it
-      // survive exactly as long as every *other* field here already does
-      // (reconstructed from the stored record on every such refresh) —
-      // cleared below once the edit actually ends (save or cancel), so it
-      // never leaks into some later, unrelated edit of this same cartridge.
-      const precisionOverride = pendingPrecisionOverride && editingCartridge && pendingPrecisionOverride.cartridgeId === editingCartridge.id
-        ? pendingPrecisionOverride.precision
-        : null;
-      const form = cartridgeForm({
-        initialValues: editingCartridge ? { ...editingCartridge, ...(precisionOverride ? { precision: precisionOverride } : {}) } : {},
-        riflingTwistM: rifleTwistM(rifle),
-        lockedCaliberM: lockedCaliberMForRifle(rifle, userBullets, cartridgeFormState.id),
-        siblingNames: rifle.cartridges.filter((c) => c.id !== cartridgeFormState.id).map((c) => c.name),
-        // "Zeroed with a different cartridge" (zero-donor.js) — every other
-        // cartridge on this rifle, to populate the "Zeroed with" picker
-        // (which excludes any sibling that's itself already a recipient —
-        // no chaining), and whether this cartridge is currently a donor for
-        // one of them (a brand-new cartridge, cartridgeFormState.id === null,
-        // can never be — nothing yet points at it).
-        siblingCartridges: rifle.cartridges.filter((c) => c.id !== cartridgeFormState.id),
-        isZeroDonorForOthers: !!cartridgeFormState.id && rifle.cartridges.some((c) => c.zeroedWithCartridgeId === cartridgeFormState.id),
-        onSave: (data) => {
-          const id = cartridgeFormState.id || generateUserId('user-cartridge');
-          const cartridges = cartridgeFormState.id
-            ? rifle.cartridges.map((c) => (c.id === id ? { ...data, id } : c))
-            : [...rifle.cartridges, { ...data, id }];
-          saveUserRifle({ ...rifle, cartridges });
-          cartridgeFormState = null;
-          pendingPrecisionOverride = null;
-          // A brand-new cartridge is a reasonable default active one for
-          // a rifle that previously had none (or none active yet).
-          if (!activeCartridgeId) activeCartridgeId = id;
-          // A new/edited cartridge can add a caliber/manufacturer to this
-          // rifle (and, via the cartridge form's own built-in-bullet-copy
-          // behavior, add a bullet to the library too) — refresh both
-          // lists and the filters, not just this open form.
-          refreshLibraryView();
-          renderRifleForm();
-        },
-        onCancel: () => {
-          cartridgeFormState = null;
-          pendingPrecisionOverride = null;
-          renderRifleForm();
-        }
-      });
-      cartridgeFormArea.appendChild(form.node);
-    }
+    cartridgeAddButton = el('button', { class: 'secondary', id: 'arsenal-add-cartridge', i18n: 'arsenal.addCartridgeButton' });
+    cartridgeAddButton.addEventListener('click', () => openCartridgeForm(rifle.id, null));
+    cartridgesListEl.appendChild(cartridgeAddButton);
 
     return el('div', { class: 'input-section nested' }, [
       el('h4', { i18n: 'arsenal.cartridgesHeading' }),
-      cartridgesListEl,
-      cartridgeFormArea
+      cartridgesListEl
     ]);
+  }
+
+  // Add (id null) or edit a cartridge of the active rifle. `precision`: a
+  // value for its precision field that isn't stored yet (the Rifle
+  // Precision tool's "Set as cartridge precision…").
+  function openCartridgeForm(rifleId, id, { precision } = {}) {
+    const rifle = loadUserRifles().find((r) => r.id === rifleId);
+    const editing = id ? rifle.cartridges.find((c) => c.id === id) : null;
+    const siblings = rifle.cartridges.filter((c) => c.id !== id);
+    const form = cartridgeForm({
+      initialValues: { ...editing, ...(precision ? { precision } : {}) },
+      riflingTwistM: rifleTwistM(rifle),
+      lockedCaliberM: lockedCaliberMForRifle(rifle, loadUserBullets(), id),
+      siblingNames: siblings.map((c) => c.name),
+      // "Zeroed with a different cartridge" (zero-donor.js) — every other
+      // cartridge on this rifle, to populate the "Zeroed with" picker
+      // (which excludes any sibling that's itself already a recipient —
+      // no chaining), and whether this cartridge is currently a donor for
+      // one of them (a brand-new cartridge can never be — nothing yet
+      // points at it).
+      siblingCartridges: siblings,
+      isZeroDonorForOthers: Boolean(id) && rifle.cartridges.some((c) => c.zeroedWithCartridgeId === id),
+      onSave: (data) => {
+        // The rifle as stored now, not as it was when the form opened: a
+        // sync may have changed it since.
+        const current = loadUserRifles().find((r) => r.id === rifleId) || rifle;
+        const savedId = id || generateUserId('user-cartridge');
+        const saved = { ...data, id: savedId };
+        const cartridges = current.cartridges.some((c) => c.id === savedId)
+          ? current.cartridges.map((c) => (c.id === savedId ? saved : c))
+          : [...current.cartridges, saved];
+        saveUserRifle({ ...current, cartridges });
+        // A brand-new cartridge is a reasonable default active one for
+        // a rifle that previously had none (or none active yet).
+        if (!activeCartridgeId) activeCartridgeId = savedId;
+        // A new/edited cartridge can add a caliber/manufacturer to this
+        // rifle (and, via the cartridge form's own built-in-bullet-copy
+        // behavior, add a bullet to the library too) — refresh both
+        // lists and the filters.
+        refreshLibraryView();
+        closeForm(cartridgeRows.get(savedId));
+      }
+    });
+    openForm(form, {
+      heading: editing
+        ? t('arsenal.editingCartridge', { name: editing.name, rifle: rifle.name })
+        : t('arsenal.addingCartridge', { rifle: rifle.name }),
+      prefilled: Boolean(precision),
+      cancelTarget: () => (id ? cartridgeRows.get(id) : cartridgeAddButton)
+    });
   }
 
   // "Clone cartridge": a copy of the active cartridge, added to the same
   // rifle under the name picked in the Clone modal, and made the active
   // cartridge — the copy is what the user goes on to change. Copied from
-  // the record as stored when Clone is pressed, so a cartridge form still
-  // open with unsaved edits does not leak into it.
+  // the record as stored when Clone is pressed.
   function cloneCartridge(rifle, cartridge) {
     const takenNames = rifle.cartridges.map((c) => c.name);
     showCloneDialog({
@@ -1258,7 +1165,6 @@ export function mount(container) {
         }));
         const activeIndex = current.cartridges.findIndex((c) => c.id === activeCartridgeId);
         activateRifle(saved, activeIndex === -1 ? undefined : saved.cartridges[activeIndex].id);
-        renderRifleForm();
       }
     });
   }
@@ -1271,14 +1177,17 @@ export function mount(container) {
   // "no active rifle" reset used by Delete. Allowed even for a rifle
   // with zero cartridges — see commitActiveRifleOnDone()'s own comment
   // for why activation itself is never blocked.
-  function activateRifle(rifle, preferredCartridgeId) {
+  function stageRifle(rifle, preferredCartridgeId) {
     activeRifleId = rifle ? rifle.id : null;
     activeCartridgeId = rifle
       ? (preferredCartridgeId || (rifle.cartridges[0] ? rifle.cartridges[0].id : null))
       : null;
-    rifleFormState = null;
-    cartridgeFormState = null;
     refreshLibraryView();
+  }
+
+  // The same, as the user's own click on it: brings the pane into view.
+  function activateRifle(rifle, preferredCartridgeId) {
+    stageRifle(rifle, preferredCartridgeId);
     scrollActiveRifleIntoView();
   }
 
@@ -1313,13 +1222,7 @@ export function mount(container) {
     const modifiedLabel = lastModifiedLabel(rifle);
 
     const editButton = el('button', { class: 'secondary', i18n: 'arsenal.editButton' });
-    editButton.addEventListener('click', () => {
-      closeOtherForms('rifle');
-      rifleFormState = { id: rifle.id };
-      renderRifleForm();
-      renderBulletForm();
-      scrollRifleFormIntoView();
-    });
+    editButton.addEventListener('click', () => openRifleForm(rifle.id));
     const deleteButton = el('button', { class: 'secondary', i18n: 'arsenal.deleteButton' });
     deleteButton.addEventListener('click', () => {
       if (!confirm(t('arsenal.confirmDeleteRifle', { name: rifle.name }))) return;
@@ -1359,8 +1262,6 @@ export function mount(container) {
       ]),
       el('div', { class: 'arsenal-row-actions' }, actionChildren)
     ]));
-
-    if (rifleFormState && rifleFormState.id === rifle.id) activeRifleListEl.appendChild(rifleFormArea);
 
     activeRifleListEl.appendChild(renderCartridgesSection(rifle));
   }
@@ -1437,12 +1338,7 @@ export function mount(container) {
       riflesListEl.appendChild(row);
     }
 
-    // A single stable instance — see bulletsListEl's matching
-    // bulletAddButton append above for why. Only shown near this list
-    // when adding a brand new rifle — an edit of the active one renders
-    // inside the "Active rifle" pane instead (see renderActiveRifle()).
     riflesListEl.appendChild(rifleAddButton);
-    if (rifleFormState && rifleFormState.id === null) riflesListEl.appendChild(rifleFormArea);
   }
 
   function renderExportDialog() {
@@ -1615,21 +1511,17 @@ export function mount(container) {
             });
             importSummaryText = t('arsenal.legacyAdded', { name: reticle.name });
             selectTab('scopes');
+            renderImportArea();
+            refreshLibraryView();
             if (values.createScope) {
               const ref = values.referenceScope;
-              closeOtherForms('scope');
-              scopeFormState = {
-                id: null,
+              openScopeForm(null, {
                 prefill: scopeRecordFromLegacy(doc.legacyScope, {
                   manufacturer: values.manufacturer, model: '', reticleIds: [reticle.id],
                   magnificationMin: ref.zoomMin, magnificationMax: ref.zoomMax
                 })
-              };
+              });
             }
-            renderImportArea();
-            refreshLibraryView();
-            renderScopeForm();
-            scrollScopeFormIntoView();
           }
         },
         { label: t('arsenal.cancelButton') }
@@ -1667,87 +1559,39 @@ export function mount(container) {
     fileInput.click();
   });
 
-  // Populates rifleFormArea/cartridgeFormArea from current form state —
-  // called after every mutation that could affect either (not just their
-  // own open/close), exactly like locations-view.js's own
-  // renderLocationForm(). Repositions both stable nodes first (via
-  // renderActiveRifle()/renderRifles(), which append them into whichever
-  // spot their own open state calls for — or nowhere at all, once
-  // cleared, if closed) before filling in real content, so "where does
-  // the form go" and "what's inside it" stay decoupled the same way.
-  function renderRifleForm() {
-    clear(rifleFormArea);
-    openRifleForm = null;
-    clear(cartridgeFormArea);
-    refreshAddButtonVisibility();
-    renderActiveRifle();
-    renderRifles();
-
-    if (!rifleFormState) return;
-    const editing = rifleFormState.id ? loadUserRifles().find((r) => r.id === rifleFormState.id) : null;
-    // See the matching comment in renderBulletForm() — one-shot, and wins
-    // over `editing`'s stored values whether this is a brand-new entry or
-    // one matched by name (see the mount()-time check below).
-    const prefill = pendingRiflePrefill;
-    pendingRiflePrefill = null;
+  // Add (id null) or edit one of the user's rifles; `prefill` as for a
+  // bullet's form above.
+  function openRifleForm(id, { prefill } = {}) {
+    const editing = id ? loadUserRifles().find((r) => r.id === id) : null;
     const form = rifleForm({
       initialValues: prefill || editing || {},
-      excludeId: rifleFormState.id || undefined,
+      excludeId: id || undefined,
       scopeChoices: () => ({ arsenal: loadUserScopes(), builtIn: builtInScopes }),
       reticleName,
       onSave: (data) => {
-        // Adding a brand-new rifle (not editing an existing one) makes it
-        // the active rifle right away — there's nothing useful to leave
-        // it as one of several "Other rifles" for, since it has no
-        // cartridges yet and the very next thing to do is add one, which
-        // only the active rifle's own pane offers.
-        const wasAdding = !rifleFormState.id;
-        const collision = findUserRifleByName(data.name, { excludeId: rifleFormState.id || undefined });
-        const existingRecord = rifleFormState.id ? loadUserRifles().find((r) => r.id === rifleFormState.id) : null;
-        let savedId;
+        const collision = findUserRifleByName(data.name, { excludeId: id || undefined });
+        const existingRecord = id ? loadUserRifles().find((r) => r.id === id) : null;
+        let saved;
         if (collision) {
-          if (rifleFormState.id && rifleFormState.id !== collision.id) deleteUserRifle(rifleFormState.id);
-          saveUserRifle({ ...collision, ...data, id: collision.id });
-          savedId = collision.id;
+          if (id) deleteUserRifle(id);
+          saved = saveUserRifle({ ...collision, ...data, id: collision.id });
         } else {
-          savedId = rifleFormState.id || generateUserId('user-rifle');
-          saveUserRifle({ cartridges: [], ...existingRecord, ...data, id: savedId });
+          saved = saveUserRifle({ cartridges: [], ...existingRecord, ...data, id: id || generateUserId('user-rifle') });
         }
-        if (wasAdding) {
-          // activateRifle() resets rifleFormState/cartridgeFormState,
-          // refreshes both rifle lists, and scrolls the Active-rifle
-          // pane into view on its own — see its own comment.
-          activateRifle(loadUserRifles().find((r) => r.id === savedId));
-        } else {
-          rifleFormState = null;
-          cartridgeFormState = null;
-          refreshLibraryView();
-        }
-        renderRifleForm();
-      },
-      onCancel: () => {
-        rifleFormState = null;
-        cartridgeFormState = null;
-        renderRifleForm();
+        // The saved rifle is the active one from here on: a brand-new one
+        // has no cartridges yet, and the very next thing to do is add one,
+        // which only the active rifle's own pane offers. An edited one was
+        // active already, unless it was saved over another.
+        if (saved.id === activeRifleId) refreshLibraryView();
+        else stageRifle(saved);
+        closeForm(activeRifleCard);
       }
     });
-
-    openRifleForm = form;
-    rifleFormArea.appendChild(el('div', { class: 'card' }, [
-      el('h2', { i18n: rifleFormState.id ? 'arsenal.editRifleHeading' : 'arsenal.addRifleHeading' }),
-      form.node
-    ]));
-  }
-
-  // Scrolls the (already rendered) rifle form's card to the top of the
-  // viewport — called only from the two rifle-level "open" actions
-  // (Edit/Add), not from renderRifleForm() itself, since that function
-  // also re-runs for unrelated mutations (a cartridge add/edit/delete,
-  // any comparison toggle) while the rifle form stays open, where
-  // re-scrolling back up would fight the user right back down to
-  // whatever they were just looking at.
-  function scrollRifleFormIntoView() {
-    if (rifleFormArea.firstChild) rifleFormArea.firstChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    openForm(form, {
+      heading: editing ? t('arsenal.editingRifle', { name: editing.name }) : t('arsenal.addingRifle'),
+      prefilled: Boolean(prefill),
+      cancelTarget: () => (id ? activeRifleCard : rifleAddButton)
+    });
   }
 
   // === Scopes tab: the user's scopes, and the reticles they come with ===
@@ -1757,11 +1601,9 @@ export function mount(container) {
   // this tab. A scope's reticles can be the user's own or built-in ones;
   // the built-in reticles load once, in the background, for its form.
   const scopesListEl = el('div');
-  const scopeFormArea = el('div');
   const reticlesListEl = el('div');
   let builtInReticles = [];
   let builtInScopes = [];
-  let openRifleForm = null;
 
   function scopeById(id) {
     return loadUserScopes().find((scope) => scope.id === id) || builtInScopes.find((scope) => scope.id === id) || null;
@@ -1813,20 +1655,14 @@ export function mount(container) {
 
   function renderScopes() {
     clear(scopesListEl);
+    scopeRows.clear();
     const scopes = loadUserScopes();
     if (scopes.length === 0) scopesListEl.appendChild(el('p', { class: 'hint', i18n: 'arsenal.noScopes' }));
     const labels = disambiguateByName(scopes);
     for (const scope of scopes) {
       const modifiedLabel = lastModifiedLabel(scope);
       const editButton = el('button', { class: 'secondary', i18n: 'arsenal.editButton' });
-      editButton.addEventListener('click', () => {
-        closeOtherForms('scope');
-        scopeFormState = { id: scope.id };
-        renderScopeForm();
-        renderBulletForm();
-        renderRifleForm();
-        scrollScopeFormIntoView();
-      });
+      editButton.addEventListener('click', () => openScopeForm(scope.id));
       const deleteButton = el('button', { class: 'secondary', i18n: 'arsenal.deleteButton' });
       deleteButton.addEventListener('click', () => {
         const rifleCount = loadUserRifles().filter((rifle) => rifle.scopeId === scope.id).length;
@@ -1837,16 +1673,12 @@ export function mount(container) {
         relinkRifles(scope.id, null);
         deleteUserScope(scope.id);
         refreshLibraryView();
-        if (scopeFormState && scopeFormState.id === scope.id) scopeFormState = null;
-        renderScopes();
-        renderReticles();
-        renderScopeForm();
       });
       const saveToFileButton = el('button', { class: 'secondary', i18n: 'arsenal.saveToFileButton' });
       saveToFileButton.addEventListener('click', () => exportSingleScope(scope));
       const unusable = isUsableScope(scope) ? null
         : el('span', { class: 'unusable-badge', title: t('arsenal.scopeUnusableBadgeTitle'), text: t('arsenal.unusableBadge') });
-      scopesListEl.appendChild(el('div', { class: 'arsenal-row' }, [
+      const row = el('div', { class: 'arsenal-row' }, [
         el('div', { class: 'arsenal-row-info' }, [
           el('strong', { text: labels.get(scope.id) || scope.name }),
           unsavedBadge(scope),
@@ -1855,60 +1687,48 @@ export function mount(container) {
           modifiedLabel ? el('div', { class: 'hint' }, [modifiedLabel]) : null
         ]),
         el('div', { class: 'arsenal-row-actions' }, [saveToFileButton, editButton, deleteButton])
-      ]));
-      if (scopeFormState && scopeFormState.id === scope.id) scopesListEl.appendChild(scopeFormArea);
+      ]);
+      scopeRows.set(scope.id, row);
+      scopesListEl.appendChild(row);
     }
     scopesListEl.appendChild(scopeAddButton);
-    if (scopeFormState && scopeFormState.id === null) scopesListEl.appendChild(scopeFormArea);
   }
 
-  let openScopeForm = null;
-  function renderScopeForm() {
-    clear(scopeFormArea);
-    openScopeForm = null;
-    refreshAddButtonVisibility();
-    renderScopes();
-    if (!scopeFormState) return;
-    const editing = scopeFormState.id ? loadUserScopes().find((s) => s.id === scopeFormState.id) : null;
+  // Add (id null) or edit one of the user's scopes. `prefill`: values for a
+  // new one (from a reticle file of 4.3.x).
+  function openScopeForm(id, { prefill } = {}) {
+    const editing = id ? loadUserScopes().find((s) => s.id === id) : null;
     const form = scopeForm({
-      initialValues: editing || scopeFormState.prefill || {},
-      excludeId: scopeFormState.id || undefined,
+      initialValues: prefill || editing || {},
+      excludeId: id || undefined,
       reticleChoices: () => ({ arsenal: loadUserReticles(), builtIn: builtInReticles }),
       // Same rule as a rifle's: a name already in the Arsenal is
       // overwritten (the warning says so), and the entry being edited
       // under another name goes.
       onSave: (data) => {
-        const collision = findUserScopeByName(opticLabel(data), { excludeId: scopeFormState.id || undefined });
+        const collision = findUserScopeByName(opticLabel(data), { excludeId: id || undefined });
+        let saved;
         if (collision) {
-          const saved = saveUserScope({ ...collision, ...data, id: collision.id });
+          saved = saveUserScope({ ...collision, ...data, id: collision.id });
           relinkRifles(collision.id, saved);
-          if (scopeFormState.id && scopeFormState.id !== collision.id) {
+          if (id) {
             // The rifles on the scope saved over another go along with it.
-            relinkRifles(scopeFormState.id, saved);
-            deleteUserScope(scopeFormState.id);
+            relinkRifles(id, saved);
+            deleteUserScope(id);
           }
         } else {
-          const saved = saveUserScope({ ...editing, ...data, id: scopeFormState.id || generateUserId('user-scope') });
+          saved = saveUserScope({ ...editing, ...data, id: id || generateUserId('user-scope') });
           relinkRifles(saved.id, saved);
         }
-        scopeFormState = null;
-        renderScopeForm();
         refreshLibraryView();
-      },
-      onCancel: () => {
-        scopeFormState = null;
-        renderScopeForm();
+        closeForm(scopeRows.get(saved.id));
       }
     });
-    openScopeForm = form;
-    scopeFormArea.appendChild(el('div', { class: 'card' }, [
-      el('h2', { i18n: scopeFormState.id ? 'arsenal.editScopeHeading' : 'arsenal.addScopeHeading' }),
-      form.node
-    ]));
-  }
-
-  function scrollScopeFormIntoView() {
-    if (scopeFormArea.firstChild) scopeFormArea.firstChild.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    openForm(form, {
+      heading: editing ? t('arsenal.editingScope', { name: editing.name }) : t('arsenal.addingScope'),
+      prefilled: Boolean(prefill),
+      cancelTarget: () => (id ? scopeRows.get(id) : scopeAddButton)
+    });
   }
 
   // Opens a reticle in the Reticle Designer — an Arsenal one to edit, or a
@@ -1998,7 +1818,6 @@ export function mount(container) {
           relinkRifles(scope.id, saved);
         }
         deleteUserReticle(reticle.id);
-        renderScopeForm();
         refreshLibraryView();
       });
       actions.push(deleteButton);
@@ -2029,8 +1848,7 @@ export function mount(container) {
   // Bullets, and Scopes — plain in-page panels under one tab bar, the same
   // hand-rolled section-tabs pattern bc-tools-view.js and
   // hit-probability-view.js use. Save/Load Library and its dialogs stay
-  // above the tabs: they cover the whole library, not one tab. Every panel stays mounted while hidden, so
-  // switching tabs never discards a form or its typed values.
+  // above the tabs: they cover the whole library, not one tab.
   const tabPanels = {
     rifles: el('div', { id: 'arsenal-tab-rifles' }, [
       comparisonSummaryEl,
@@ -2045,8 +1863,7 @@ export function mount(container) {
       el('div', { class: 'card' }, [
         el('h2', { i18n: 'arsenal.bulletsHeading' }),
         bulletsListEl
-      ]),
-      bulletFormArea
+      ])
     ]),
     scopes: el('div', { id: 'arsenal-tab-scopes' }, [
       el('div', { class: 'card' }, [
@@ -2089,7 +1906,7 @@ export function mount(container) {
   }
   selectTab(takePendingArsenalTab() || lastArsenalTab);
 
-  container.appendChild(el('div', {}, [
+  const listPage = el('div', { id: 'arsenal-list-page' }, [
     el('h1', { i18n: 'arsenal.title' }),
     el('p', { i18n: 'arsenal.intro' }),
     el('div', { class: 'card' }, [
@@ -2104,7 +1921,8 @@ export function mount(container) {
     tabPanels.rifles,
     tabPanels.bullets,
     tabPanels.scopes
-  ]));
+  ]);
+  container.appendChild(el('div', {}, [listPage, formPage]));
 
   refreshLibraryView();
   renderExportDialog();
@@ -2122,33 +1940,22 @@ export function mount(container) {
   // opens as a new entry.
   if (pendingBulletPrefill) {
     const existing = pendingBulletPrefill.name ? findUserBulletByName(pendingBulletPrefill.name) : null;
-    closeOtherForms('bullet');
-    bulletFormState = { id: existing ? existing.id : null };
     selectTab('bullets');
-    renderBulletForm();
-    renderRifleForm();
-    scrollBulletFormIntoView();
+    openBulletForm(existing ? existing.id : null, { prefill: pendingBulletPrefill });
   }
   if (pendingRiflePrefill) {
     const existing = pendingRiflePrefill.name ? findUserRifleByName(pendingRiflePrefill.name) : null;
-    // Edit only ever renders for the active rifle now (see
-    // renderActiveRifle()) — a prefill matching an existing *other* rifle
-    // has to activate it first so its Edit form has somewhere to go.
-    if (existing && existing.id !== activeRifleId) activateRifle(existing);
-    closeOtherForms('rifle');
-    rifleFormState = { id: existing ? existing.id : null };
+    // Only the active rifle is ever edited (see renderActiveRifle()), so a
+    // prefill matching an existing *other* rifle activates it first.
+    if (existing && existing.id !== activeRifleId) stageRifle(existing);
     selectTab('rifles');
-    renderRifleForm();
-    renderBulletForm();
-    scrollRifleFormIntoView();
+    openRifleForm(existing ? existing.id : null, { prefill: pendingRiflePrefill });
   }
   // Rifle Precision's own "Set as cartridge precision…" picker (see
   // rifle-cartridge-picker.js) names an *existing* rifle+cartridge —
   // unlike the two prefills above, there's no "brand new or matched by
   // name" ambiguity to resolve, just activate it and open its edit form,
-  // with pendingPrecisionOverride (consumed inside
-  // renderCartridgesSection()) supplying the one field this trip is
-  // actually about. A cartridge (or its whole rifle) deleted between the
+  // with the one field this trip is actually about filled in. A cartridge (or its whole rifle) deleted between the
   // picker and landing here is simply not found — nothing to activate,
   // same silent no-op every other stale-reference case in this view gets.
   if (pendingCartridgeActivation) {
@@ -2156,23 +1963,18 @@ export function mount(container) {
     const cartridgeExists = rifle && rifle.cartridges.some((c) => c.id === pendingCartridgeActivation.cartridgeId);
     if (cartridgeExists) {
       selectTab('rifles');
-      activateRifle(rifle, pendingCartridgeActivation.cartridgeId);
-      closeOtherForms('cartridge');
-      cartridgeFormState = { id: pendingCartridgeActivation.cartridgeId };
-      pendingPrecisionOverride = {
-        cartridgeId: pendingCartridgeActivation.cartridgeId,
+      stageRifle(rifle, pendingCartridgeActivation.cartridgeId);
+      openCartridgeForm(rifle.id, pendingCartridgeActivation.cartridgeId, {
         precision: { mode: 'own', r50Rad: pendingCartridgeActivation.precisionR50Rad }
-      };
-      renderRifleForm();
-      renderBulletForm();
+      });
     }
   }
 
   Promise.all([loadBuiltInReticles(), loadBuiltInScopes()]).then(([reticles, scopes]) => {
     builtInReticles = reticles;
     builtInScopes = scopes;
-    if (openScopeForm) openScopeForm.refreshReticles();
-    if (openRifleForm) openRifleForm.refreshScopes();
+    openedForm?.refreshReticles?.();
+    openedForm?.refreshScopes?.();
     renderActiveRifle();
     renderRifles();
   }).catch(() => {
@@ -2202,5 +2004,8 @@ export function mount(container) {
   }
   const unregisterArsenalDoneHandler = registerArsenalDoneHandler(commitActiveRifleOnDone);
 
-  return () => unregisterArsenalDoneHandler();
+  return () => {
+    unregisterArsenalDoneHandler();
+    closeEditForm();
+  };
 }

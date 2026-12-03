@@ -103,6 +103,11 @@ export function checkIcon(size = 18) {
   return icon(size, '0 0 20 20', [svgEl('path', { d: 'M4 10.5 8 14.5 16 5.5' })]);
 }
 
+// "Cancel" — leaves an editing form without saving it.
+export function cancelIcon(size = 18) {
+  return icon(size, '0 0 20 20', [svgEl('path', { d: 'M5 5 15 15M15 5 5 15' })]);
+}
+
 export function chevronIcon(size = 9) {
   return icon(size, '0 0 12 12', [svgEl('path', { d: 'M3 4.5 6 7.5 9 4.5' })]);
 }

@@ -35,7 +35,7 @@ const DEFAULT_VALUES = { name: '', manufacturer: '', caliberM: null, lengthM: nu
 // cartridge-form.js's own `lockedCaliberM`), so a bullet created from
 // there can't drift into a caliber the parent cartridge could never
 // actually use.
-export function bulletForm({ initialValues = {}, excludeId, caliberLocked = false, onSave, onCancel } = {}) {
+export function bulletForm({ initialValues = {}, excludeId, caliberLocked = false, onSave } = {}) {
   // initialValues is either a full stored record (drag data nested under
   // `.profile` — see user-library.js) or a flat prefill object (bc/
   // dragModel/cdTable already at the top level — see bullet-section.js's
@@ -142,9 +142,6 @@ export function bulletForm({ initialValues = {}, excludeId, caliberLocked = fals
 
   const sourceInput = el('input', { type: 'text', id: 'arsenalBulletSource', value: values.source });
 
-  const saveButton = el('button', { i18n: 'arsenal.saveBulletButton' });
-  const cancelButton = el('button', { class: 'secondary', i18n: 'arsenal.cancelButton' });
-
   function readValues(profileValue) {
     const lengthM = length.getLengthM();
     return {
@@ -160,18 +157,16 @@ export function bulletForm({ initialValues = {}, excludeId, caliberLocked = fals
 
   // Every field's own live validation (red border + inline hint, already
   // visible as the user types — see each field's own wiring above) is
-  // also the Save gate: attemptSave() forces every field dirty via its
-  // own validate(), and only proceeds once all of them pass. No separate
-  // shared error banner anymore — whichever field is wrong already shows
-  // exactly why right underneath it; Save just scrolls to the first one.
+  // also the Save gate: validate() forces every field dirty via its own
+  // validate(), and trySave() only proceeds once all of them pass. No
+  // separate shared error banner — whichever field is wrong already shows
+  // exactly why right underneath it; this just scrolls to the first one.
   //
-  // Exposed as `trySave()` (see the return value below) in addition to
-  // being wired to this form's own Save button — cartridge-form.js calls
-  // it directly from its own Save handler when this form is embedded in
-  // its "Add new bullet" flow, so submitting the cartridge form with a
-  // new bullet still filled in creates that bullet too, in one click,
-  // without the user having to press this form's own Save button first.
-  function attemptSave() {
+  // The form has no buttons of its own: whoever shows it calls trySave().
+  // cartridge-form.js, which embeds it in its "Add new bullet" flow, calls
+  // validate() on its own first, so a bullet is only created together with
+  // its cartridge.
+  function validate() {
     const isCdTable = profileTypeSelect.value === 'cdTable';
     if (isCdTable) refreshCdTableStatus(); // reflects the border even if the textarea was never touched this session
     const cdTableOk = !isCdTable || !parseCdTable(cdTableInput.value).error;
@@ -189,15 +184,25 @@ export function bulletForm({ initialValues = {}, excludeId, caliberLocked = fals
       firstInvalid.node.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
+    return true;
+  }
 
-    const profileValue = isCdTable
+  function trySave() {
+    if (!validate()) return false;
+    const profileValue = profileTypeSelect.value === 'cdTable'
       ? { type: 'cdTable', table: parseCdTable(cdTableInput.value).table }
       : { type: 'bc', bc: bcField.getEngineValue(), model: dragModelSelect.value };
     if (onSave) onSave(readValues(profileValue));
     return true;
   }
-  saveButton.addEventListener('click', attemptSave);
-  cancelButton.addEventListener('click', () => { if (onCancel) onCancel(); });
+
+  // Everything the form holds, for telling whether the user changed it —
+  // the Cd table as typed, parseable or not.
+  function snapshot() {
+    return JSON.stringify([
+      readValues(null), profileTypeSelect.value, bcField.getEngineValue(), dragModelSelect.value, cdTableInput.value
+    ]);
+  }
 
   refreshDuplicateWarning();
   refreshProfileTypeVisibility();
@@ -215,13 +220,15 @@ export function bulletForm({ initialValues = {}, excludeId, caliberLocked = fals
     el('div', { class: 'field' }, [el('label', { i18n: 'arsenal.bulletProfileType' }), profileTypeSelect]),
     bcFields,
     cdTableFields,
-    el('div', { class: 'field' }, [el('label', { i18n: 'arsenal.sourceLabel' }), sourceInput]),
-    el('div', { class: 'arsenal-form-actions' }, [saveButton, cancelButton])
+    el('div', { class: 'field' }, [el('label', { i18n: 'arsenal.sourceLabel' }), sourceInput])
   ]);
+  const initialSnapshot = snapshot();
 
   return {
     node,
-    trySave: attemptSave,
+    validate,
+    trySave,
+    isDirty: () => snapshot() !== initialSnapshot,
     // Both used by cartridge-form.js's own "Add new bullet" flow to keep
     // this embedded instance's caliber in step with the parent form's own
     // caliber filter — see that file's currentCaliberFilterM()/

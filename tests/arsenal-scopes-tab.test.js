@@ -7,6 +7,7 @@ installFakeIndexedDb();
 
 const { initI18n, t } = await import('../src/i18n.js');
 await initI18n();
+const { formActions } = await import('./helpers/edit-form-actions.js');
 
 const arsenalView = await import('../src/views/arsenal-view.js');
 const { loadUserScopes, saveUserScope } = await import('../src/user-library.js');
@@ -96,7 +97,7 @@ test('adding a scope: every field read in SI, the actual low zoom shown as typed
   const reticle = saveReticle();
   const container = mountOnScopes();
   fireEvent(byId(container, 'arsenal-add-scope'), 'click');
-  assert.equal(byId(container, 'arsenal-add-scope').style.display, 'none');
+  assert.equal(byId(container, 'arsenal-list-page').style.display, 'none');
   type(container, 'arsenalScopeManufacturer', 'Schmidt & Bender');
   type(container, 'arsenalScopeModel', '3-20x50 PM II');
   type(container, 'arsenalScopeMagnificationMin', 3);
@@ -109,7 +110,7 @@ test('adding a scope: every field read in SI, the actual low zoom shown as typed
   check.checked = true;
   fireEvent(check, 'change');
   await settle();
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
 
   const [scope] = loadUserScopes();
   assert.equal(scope.name, 'Schmidt & Bender 3-20x50 PM II');
@@ -136,7 +137,7 @@ test('the scope form refuses what doesn\'t fit, and saves nothing', () => {
   type(container, 'arsenalScopeMagnificationMax', 4);
   type(container, 'arsenalScopeFovMax', 10);
   type(container, 'arsenalScopeFovMin', 12);
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   assert.deepEqual(loadUserScopes(), []);
   assert.ok(container.textContent.includes(t('arsenal.scopeErrorMagnificationOrder')));
   assert.ok(container.textContent.includes(t('reticleDesigner.errors.fovMinBelowMax')));
@@ -157,7 +158,7 @@ test('a fixed scope: one magnification and one field; an SFP adds its calibratio
   type(container, 'arsenalScopeModel', 'ACOG');
   type(container, 'arsenalScopeMagnificationMin', 4);
   type(container, 'arsenalScopeFovMax', 12.2);
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   const [scope] = loadUserScopes();
   assert.deepEqual([scope.type, scope.magnificationMin, scope.magnificationMax, scope.fovMinRad], ['fixed', 4, 4, null]);
 
@@ -178,7 +179,7 @@ test('clicks: switching the unit swaps the usual size, converts any other', () =
   type(container, 'arsenalScopeModel', 'B');
   type(container, 'arsenalScopeFovMax', 10);
   type(container, 'arsenalScopeFovMin', 2);
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   const [scope] = loadUserScopes();
   assert.equal(scope.clickUnit, 'arcmin');
   assert.ok(Math.abs(scope.clickHorizontalRad - moaToRad(0.25)) < 1e-15);
@@ -191,7 +192,7 @@ test('editing a scope and saving it untouched keeps every value exactly; a name 
   const container = mountOnScopes();
   fireEvent(buttons(byId(container, 'arsenal-tab-scopes'), 'arsenal.editButton')[0], 'click');
   assert.equal(byId(container, 'arsenalScopeModel').value, '3-20x50 PM II');
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   const saved = loadUserScopes().find((s) => s.id === stored.id);
   for (const key of ['fovMaxRad', 'fovMinRad', 'fovDistanceM', 'clickHorizontalRad', 'clickVerticalRad', 'magnificationMin']) {
     assert.equal(saved[key], stored[key], key);
@@ -209,7 +210,7 @@ test('the reticle picker offers the user\'s reticles and, once loaded, the built
   fireEvent(byId(container, 'arsenal-add-scope'), 'click');
   await waitFor(() => byId(container, 'arsenalScopeReticle-trijicon-rco-m4-chevron'));      // the built-in library has loaded
   for (const id of ['sb-p4fl', 'sb-tr2id', 'trijicon-rco-m4-chevron']) assert.ok(byId(container, `arsenalScopeReticle-${id}`), id);
-  const thumbs = findAll(byId(container, 'arsenal-tab-scopes'), (n) => classesOf(n).includes('reticle-thumbnail'));
+  const thumbs = findAll(byId(container, 'arsenal-form-page'), (n) => classesOf(n).includes('reticle-thumbnail'));
   assert.ok(thumbs.length >= 4);
   const hint = findAll(container, (n) => n.textContent === t('arsenal.scopeReticleTypeHint'))[0];
   assert.equal(hint.style.display, 'none');
@@ -343,6 +344,6 @@ test('editing a scope shows its source / notes, and an older scope without one g
   assert.equal(byId(container, 'arsenalScopeSource').value, 'Measured at 100 m');
   fireEvent(buttons(container, 'arsenal.editButton')[1], 'click');
   assert.equal(byId(container, 'arsenalScopeSource').value, '');
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   assert.equal(loadUserScopes().find((s) => s.id === 'user-scope-2').source, '');
 });

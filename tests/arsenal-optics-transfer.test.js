@@ -9,6 +9,7 @@ installFakeIndexedDb();
 
 const { initI18n, t } = await import('../src/i18n.js');
 await initI18n();
+const { formActions } = await import('./helpers/edit-form-actions.js');
 
 const arsenalView = await import('../src/views/arsenal-view.js');
 const { mountDialogRoot } = await import('../src/ui/app-dialog.js');
@@ -243,7 +244,7 @@ test('loading a 4.3.x reticle file asks for what it lacks, adds the reticle, the
   assert.equal(byId(container, 'arsenalScopeFovMax').value, '13');
   assert.equal(byId(container, `arsenalScopeReticle-${saved.id}`).checked, true);
   type(container, 'arsenalScopeModel', '3-20x50 PM II');
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   const [newScope] = userLibrary.loadUserScopes();
   assert.equal(newScope.fovMaxRad, legacy.scope.fovMaxRad, 'the file\'s field of view, exactly');
   assert.deepEqual(newScope.reticleIds, [saved.id]);

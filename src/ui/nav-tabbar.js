@@ -43,8 +43,9 @@ import {
   isInMarkingMode, onMarkingModeChange,
   requestZoomIn as requestMarkingZoomIn, requestZoomOut as requestMarkingZoomOut, requestDone as requestMarkingDone
 } from '../rifle-precision-nav.js';
+import { isEditFormOpen, onEditFormChange, requestEditConfirm, requestEditCancel } from '../edit-form-nav.js';
 import {
-  homeIcon, measurementIcon, analysisIcon, utilitiesIcon, arsenalIcon, gunsIcon, editIcon, checkIcon, settingsIcon,
+  homeIcon, measurementIcon, analysisIcon, utilitiesIcon, arsenalIcon, gunsIcon, editIcon, checkIcon, cancelIcon, settingsIcon,
   targetIcon, atmosphereIcon, exitIcon, locationIcon, layoutIcon, zoomInIcon, zoomOutIcon
 } from './nav-icons.js';
 
@@ -82,6 +83,11 @@ function labelSpan(text) {
 export function mountNavTabbar(container) {
   function render() {
     clear(container);
+    if (isEditFormOpen()) {
+      container.className = 'app-tabbar edit-form-mode';
+      for (const item of buildEditFormModeItems()) container.appendChild(item);
+      return;
+    }
     if (isInGunsMode()) {
       container.className = 'app-tabbar guns-mode';
       for (const item of buildGunsModeItems()) container.appendChild(item);
@@ -137,6 +143,16 @@ export function mountNavTabbar(container) {
       }
       container.appendChild(link);
     }
+  }
+
+  // Replaces the whole tab bar — Guns' own included — while a full-page
+  // editing form is open (see edit-form-nav.js).
+  function buildEditFormModeItems() {
+    const confirmBtn = el('button', { type: 'button', class: 'tab-item' }, [checkIcon(19), labelSpan(t('common.confirmButton'))]);
+    confirmBtn.addEventListener('click', () => requestEditConfirm());
+    const cancelBtn = el('button', { type: 'button', class: 'tab-item' }, [cancelIcon(19), labelSpan(t('common.cancelButton'))]);
+    cancelBtn.addEventListener('click', () => requestEditCancel());
+    return [confirmBtn, cancelBtn];
   }
 
   // Replaces the whole tab bar while Guns is open — see nav-rail.js's own
@@ -232,6 +248,7 @@ export function mountNavTabbar(container) {
   onLocationsModeChange(render);
   onPlacementModeChange(render);
   onMarkingModeChange(render);
+  onEditFormChange(render);
   window.addEventListener('hashchange', render);
   return { render };
 }

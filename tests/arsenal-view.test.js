@@ -22,6 +22,8 @@ const { setPendingBulletPrefill, setPendingRiflePrefill, setPendingCartridgeActi
 const { resetShotStateForTests, loadRifleState, saveCartridgeState, saveRifleState } = await import('../src/shot-state.js');
 const { resetComparisonForTests, getComparisonSelection } = await import('../src/comparison-state.js');
 const { requestGunsDone, resetGunsNavForTests } = await import('../src/guns-nav.js');
+const { resetEditFormNavForTests } = await import('../src/edit-form-nav.js');
+const { formActions } = await import('./helpers/edit-form-actions.js');
 const { setUnit, resetUnits } = await import('../src/prefs.js');
 const { isoDateTime } = await import('../src/ui/iso-date.js');
 const { mountDialogRoot, isDialogOpen } = await import('../src/ui/app-dialog.js');
@@ -35,6 +37,7 @@ test.beforeEach(() => {
   resetShotStateForTests();
   resetComparisonForTests();
   resetGunsNavForTests();
+  resetEditFormNavForTests();
   resetArsenalTabForTests();
   resetUnits();
 });
@@ -122,26 +125,6 @@ function findByClass(node, className, out = []) {
   return out;
 }
 
-// Save/Cancel buttons aren't given ids (see bullet-form.js etc.) — they're
-// always the two children of the shared .arsenal-form-actions wrapper.
-function formActions(formNode) {
-  const [actions] = findByClass(formNode, 'arsenal-form-actions');
-  return { saveButton: actions.childNodes[0], cancelButton: actions.childNodes[1] };
-}
-
-// The cartridge form's own outer Save/Cancel, specifically — unlike
-// formActions() above (which takes the *first* '.arsenal-form-actions' it
-// finds, depth-first), this takes the *last* one, since the cartridge
-// form's own action row is always its very last child while an embedded
-// "Add new bullet" form (see cartridge-form.js) — itself carrying an
-// earlier '.arsenal-form-actions' of its own — may or may not currently
-// be showing.
-function outerCartridgeFormActions(container) {
-  const rows = findByClass(container, 'arsenal-form-actions');
-  const outer = rows[rows.length - 1];
-  return { saveButton: outer.childNodes[0], cancelButton: outer.childNodes[1] };
-}
-
 // The bullet select's own "Add new bullet" option (see cartridge-form.js)
 // — found by its translated text rather than the module-private constant
 // backing its value.
@@ -171,58 +154,6 @@ test('an empty Arsenal shows "no bullets"/"no rifles" hints and Add buttons', ()
   assert.ok(findAnyById(container, 'arsenal-add-rifle'));
   const text = container.textContent;
   assert.ok(text.length > 0);
-});
-
-test('"Add Bullet"/"Add Rifle" each hide while a form on their own tab is open, and reappear once it closes', async () => {
-  saveUserRifle({
-    id: 'r1', name: 'My Rifle', defaultSightHeightM: 0.045, defaultZeroRangeM: 100,
-    defaultClickUnit: 'mrad', defaultClickHorizontal: 0.1, defaultClickVertical: 0.1, cartridges: []
-  });
-  const container = makeElement('main');
-  arsenalView.mount(container);
-  await settle();
-
-  const addBullet = findAnyById(container, 'arsenal-add-bullet');
-  const addRifle = findAnyById(container, 'arsenal-add-rifle');
-  // Not asserting an exact '' here — a freshly constructed element's
-  // style.display in this fake DOM starts out `undefined` (a plain object
-  // literal, not a real CSSStyleDeclaration), unlike a real browser's own
-  // default of ''. Either way, "not 'none'" is what "visible" actually means.
-  assert.notEqual(addBullet.style.display, 'none', 'both visible with no form open');
-  assert.notEqual(addRifle.style.display, 'none');
-
-  // The bullet form lives on the Bullets tab — it hides only its own
-  // tab's Add button, not the one on Rifles.
-  fireEvent(addBullet, 'click');
-  await settle();
-  assert.equal(addBullet.style.display, 'none');
-  assert.notEqual(addRifle.style.display, 'none', 'the bullet form is not in view from the Rifles tab');
-
-  const { cancelButton } = formActions(byId(container, 'arsenalBulletName').parentNode.parentNode);
-  fireEvent(cancelButton, 'click');
-  assert.notEqual(addBullet.style.display, 'none', 'both visible once the form closes');
-  assert.notEqual(addRifle.style.display, 'none');
-
-  // Editing the active rifle hides the rifle Add button only.
-  activateRifleRow(container, 'My Rifle');
-  fireEvent(rifleEditButton(container, 'My Rifle'), 'click');
-  await settle();
-  assert.equal(addRifle.style.display, 'none');
-  assert.notEqual(addBullet.style.display, 'none');
-
-  // Opening the cartridge form (which discards the still-open rifle form
-  // — see the mutual-exclusivity tests below) keeps it hidden too.
-  fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
-  await settle();
-  assert.equal(addRifle.style.display, 'none');
-  assert.notEqual(addBullet.style.display, 'none');
-
-  // Add Bullet still opens its form — and discards the cartridge form,
-  // one form open at a time across the whole page.
-  fireEvent(addBullet, 'click');
-  await settle();
-  assert.ok(byId(container, 'arsenalBulletName'));
-  assert.notEqual(addRifle.style.display, 'none', 'the rifle Add button reappears once the cartridge form is discarded');
 });
 
 // ---- Rifles / Bullets / Scopes tabs ----
@@ -324,78 +255,6 @@ test('tabs: a pending bullet prefill opens on Bullets, a rifle prefill on Rifles
   assertActiveTab(second, 'rifles');
 });
 
-// ---- Cross-form mutual exclusivity — only one add/edit form (bullet,
-// rifle, or cartridge) is ever open across the whole page at once. ----
-
-test('opening the bullet Edit form closes an already-open rifle Edit form', async () => {
-  saveUserRifle({
-    id: 'r1', name: 'My Rifle', defaultSightHeightM: 0.045, defaultZeroRangeM: 100,
-    defaultClickUnit: 'mrad', defaultClickHorizontal: 0.1, defaultClickVertical: 0.1, cartridges: []
-  });
-  saveUserBullet({ id: 'b1', name: 'My Bullet', manufacturer: 'Acme', caliberM: 0.0078232, massKg: 0.01, profile: { type: 'bc', bc: 0.4, model: 'G1' } });
-
-  const container = makeElement('main');
-  arsenalView.mount(container);
-  activateRifleRow(container, 'My Rifle');
-  fireEvent(rifleEditButton(container, 'My Rifle'), 'click');
-  await settle();
-  assert.ok(byId(container, 'arsenalRifleName'), 'expected the rifle Edit form to be open');
-
-  fireEvent(rifleEditButton(container, 'My Bullet'), 'click');
-  await settle();
-
-  assert.ok(byId(container, 'arsenalBulletName'), 'expected the bullet Edit form to be open');
-  assert.equal(byId(container, 'arsenalRifleName'), undefined, 'the rifle Edit form should have been discarded');
-});
-
-test('opening the active rifle\'s Edit form closes an already-open bullet Edit form', async () => {
-  saveUserRifle({
-    id: 'r1', name: 'My Rifle', defaultSightHeightM: 0.045, defaultZeroRangeM: 100,
-    defaultClickUnit: 'mrad', defaultClickHorizontal: 0.1, defaultClickVertical: 0.1, cartridges: []
-  });
-  saveUserBullet({ id: 'b1', name: 'My Bullet', manufacturer: 'Acme', caliberM: 0.0078232, massKg: 0.01, profile: { type: 'bc', bc: 0.4, model: 'G1' } });
-
-  const container = makeElement('main');
-  arsenalView.mount(container);
-  fireEvent(rifleEditButton(container, 'My Bullet'), 'click');
-  await settle();
-  assert.ok(byId(container, 'arsenalBulletName'), 'expected the bullet Edit form to be open');
-
-  activateRifleRow(container, 'My Rifle');
-  fireEvent(rifleEditButton(container, 'My Rifle'), 'click');
-  await settle();
-
-  assert.ok(byId(container, 'arsenalRifleName'), 'expected the rifle Edit form to be open');
-  assert.equal(byId(container, 'arsenalBulletName'), undefined, 'the bullet Edit form should have been discarded');
-});
-
-test('opening Add Cartridge on the active rifle closes an already-open bullet Edit form', async () => {
-  saveUserRifle({
-    id: 'r1', name: 'My Rifle', defaultSightHeightM: 0.045, defaultZeroRangeM: 100,
-    defaultClickUnit: 'mrad', defaultClickHorizontal: 0.1, defaultClickVertical: 0.1, cartridges: []
-  });
-  saveUserBullet({ id: 'b1', name: 'My Bullet', manufacturer: 'Acme', caliberM: 0.0078232, massKg: 0.01, profile: { type: 'bc', bc: 0.4, model: 'G1' } });
-
-  const container = makeElement('main');
-  arsenalView.mount(container);
-  activateRifleRow(container, 'My Rifle');
-  fireEvent(rifleEditButton(container, 'My Bullet'), 'click');
-  await settle();
-  assert.ok(byId(container, 'arsenalBulletName'), 'expected the bullet Edit form to be open');
-
-  fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
-  await settle();
-
-  assert.ok(byId(container, 'arsenalCartridgeName'), 'expected the cartridge Add form to be open');
-  // Not byId(container, 'arsenalBulletName') === undefined — the cartridge
-  // form's own "Add new bullet" default (see cartridge-form.js) now opens
-  // an *embedded* bullet form reusing that very id, so its mere presence
-  // no longer distinguishes "the old top-level Edit form is gone." The
-  // top-level Edit form's own heading does, though — only it renders one.
-  const editHeading = findByTag(container, 'H2').find((h) => h.getAttribute && h.getAttribute('data-i18n') === 'arsenal.editBulletHeading');
-  assert.equal(editHeading, undefined, 'the top-level bullet Edit form should have been discarded');
-});
-
 test('adding a bullet persists it and shows it in the list', async () => {
   const container = makeElement('main');
   arsenalView.mount(container);
@@ -411,8 +270,7 @@ test('adding a bullet persists it and shows it in the list', async () => {
   fireEvent(byId(container, 'massGrams'), 'input');
   selectCaliber(container, '6.5 / .264');
 
-  const form = byId(container, 'arsenalBulletName').parentNode.parentNode; // .field -> input-section
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -459,8 +317,7 @@ test('the bullet form\'s caliber and length inputs follow the smallLength unit p
   const caliberSelect = byId(container, 'bulletCaliber');
   assert.equal(caliberSelect.value, '7.62 / .308 / .30', 'typing a diameter in inches should still snap to the matching designation');
 
-  const form = byId(container, 'arsenalBulletName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -500,8 +357,7 @@ test('a bullet whose stored caliberM is a near-but-not-exact match still resolve
 
   assert.equal(byId(container, 'bulletCaliber').value, '6.5 / .264', 'the near-exact stored value should still match the "6.5 / .264" designation');
 
-  const form = byId(container, 'arsenalBulletName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -526,7 +382,7 @@ test('saving the bullet form without choosing a caliber is blocked, with a speci
   fireEvent(byId(container, 'arsenalBulletName'), 'input');
 
   const form = byId(container, 'arsenalBulletName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.deepEqual(loadUserBullets(), [], 'nothing should be saved without an explicit caliber choice');
@@ -591,8 +447,7 @@ test('editing an existing bullet pre-fills the form and updates it in place', as
   nameInput.value = 'Renamed';
   fireEvent(nameInput, 'input');
 
-  const form = nameInput.parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -708,8 +563,7 @@ test('saving a new bullet with a name that already exists overwrites it (no dupl
 
   byId(container, 'arsenalBulletManufacturer').value = 'New Mfr';
   selectCaliber(container, '7.62 / .308 / .30');
-  const form = nameInput.parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -740,8 +594,7 @@ test('adding a bullet with a pasted Cd-Mach table saves it with a cdTable profil
   cdTableInput.value = '0.85 0.230\n0.95 0.310\n1.00 0.380';
   fireEvent(cdTableInput, 'input');
 
-  const form = byId(container, 'arsenalBulletName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -768,7 +621,7 @@ test('saving a Cd-Mach table with invalid input is blocked, with a specific erro
   fireEvent(cdTableInput, 'input');
 
   const form = byId(container, 'arsenalBulletName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.deepEqual(loadUserBullets(), [], 'nothing should be saved when the table fails to parse');
@@ -817,8 +670,7 @@ test('editing an existing custom-table bullet pre-fills the textarea with its st
   assert.equal(byId(container, 'arsenalBulletProfileType').value, 'cdTable', 'should default to the table it actually has, not BC');
   assert.equal(byId(container, 'arsenalBulletCdTable').value, '0.85 0.23\n0.95 0.31');
 
-  const form = byId(container, 'arsenalBulletName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -865,38 +717,6 @@ test('two independently-created rifles sharing a name get disambiguated in the l
   assert.ok(labels.every((l) => l.startsWith('Same Rifle (')));
 });
 
-test('the bullet, rifle and cartridge forms each show their own explicit Save label, not a generic "Save"', async () => {
-  saveUserBullet({ id: 'my-bullet', name: 'Test Bullet', manufacturer: 'Acme', caliberM: 0.0078232, massKg: 0.01, profile: { type: 'bc', bc: 0.4, model: 'G1' } });
-
-  const container = makeElement('main');
-  arsenalView.mount(container);
-  await settle();
-
-  fireEvent(findAnyById(container, 'arsenal-add-bullet'), 'click');
-  await settle();
-  let { saveButton } = formActions(byId(container, 'arsenalBulletName').parentNode.parentNode);
-  assert.equal(saveButton.textContent, t('arsenal.saveBulletButton'));
-  assert.notEqual(saveButton.textContent, 'Save');
-
-  const { cancelButton } = formActions(byId(container, 'arsenalBulletName').parentNode.parentNode);
-  fireEvent(cancelButton, 'click');
-
-  fireEvent(findAnyById(container, 'arsenal-add-rifle'), 'click');
-  await settle();
-  ({ saveButton } = formActions(byId(container, 'arsenalRifleName').parentNode.parentNode));
-  assert.equal(saveButton.textContent, t('arsenal.saveRifleButton'));
-
-  const rifleNameInput = byId(container, 'arsenalRifleName');
-  rifleNameInput.value = 'Cartridge Test Rifle';
-  fireEvent(rifleNameInput, 'input');
-  fireEvent(saveButton, 'click'); // a newly-added rifle becomes the active one automatically
-
-  fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
-  await settle();
-  ({ saveButton } = outerCartridgeFormActions(container));
-  assert.equal(saveButton.textContent, t('arsenal.saveCartridgeButton'));
-});
-
 test('saving a new rifle closes the form, makes it the active rifle, and reveals cartridge management right away', async () => {
   saveUserBullet({ id: 'my-bullet', name: 'Test Bullet', manufacturer: 'Acme', caliberM: 0.0078232, massKg: 0.01, profile: { type: 'bc', bc: 0.4, model: 'G1' } });
 
@@ -908,7 +728,7 @@ test('saving a new rifle closes the form, makes it the active rifle, and reveals
   rifleNameInput.value = 'My Rifle';
   fireEvent(rifleNameInput, 'input');
 
-  let { saveButton } = formActions(rifleNameInput.parentNode.parentNode);
+  let { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const rifles = loadUserRifles();
@@ -932,7 +752,7 @@ test('saving a new rifle closes the form, makes it the active rifle, and reveals
   bulletSelect.value = 'my-bullet';
   fireEvent(bulletSelect, 'change'); // closes the default-open "Add new bullet" embedded form
 
-  ({ saveButton } = outerCartridgeFormActions(container));
+  ({ saveButton } = formActions());
   fireEvent(saveButton, 'click');
 
   const updatedRifles = loadUserRifles();
@@ -954,7 +774,7 @@ test('rifling twist is left out of a saved rifle entirely when the field is left
   fireEvent(rifleNameInput, 'input');
   assert.equal(byId(container, 'riflingTwist').value, '', 'expected the twist field to start blank');
 
-  const { saveButton } = formActions(rifleNameInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.equal('defaultRiflingTwistM' in loadUserRifles()[0], false);
@@ -977,7 +797,7 @@ test('Save on the rifle form is blocked while a field is out of range, and unblo
   fireEvent(sightHeightInput, 'input');
   assert.equal(sightHeightInput.classList.contains('field-invalid'), true, 'expected live red-border feedback while typing');
 
-  const { saveButton } = formActions(rifleNameInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
   assert.deepEqual(loadUserRifles(), [], 'Save must be blocked while a field is invalid');
 
@@ -1000,7 +820,7 @@ test('Save is also blocked by a field that was never touched, once Save itself i
   const nameInput = byId(container, 'arsenalBulletName');
   assert.equal(nameInput.classList.contains('field-invalid'), false, 'pristine on open');
 
-  const { saveButton } = formActions(nameInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
   assert.equal(nameInput.classList.contains('field-invalid'), true, 'Save reveals the never-touched violation');
   assert.deepEqual(loadUserBullets(), []);
@@ -1034,7 +854,7 @@ test('a typed rifling twist value is saved in meters, and pre-fills correctly wh
   twistInput.value = '178';
   fireEvent(twistInput, 'input');
 
-  const { saveButton } = formActions(rifleNameInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const saved = loadUserRifles()[0];
@@ -1062,7 +882,7 @@ test('editing a rifle without touching its twist field never clobbers the stored
   const sourceInput = byId(container, 'arsenalRifleSource');
   sourceInput.value = 'edited notes';
   fireEvent(sourceInput, 'input');
-  const { saveButton } = formActions(sourceInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.ok(Math.abs(loadUserRifles()[0].defaultRiflingTwistM - 0.24) < 1e-9);
@@ -1080,7 +900,7 @@ test('a new rifle saves "right" as its twist direction without the field being t
   rifleNameInput.value = 'Righty Rifle';
   fireEvent(rifleNameInput, 'input');
 
-  const { saveButton } = formActions(rifleNameInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.equal(loadUserRifles()[0].defaultTwistDirection, 'right');
@@ -1098,7 +918,7 @@ test('picking "Left" saves and pre-fills correctly when editing again', () => {
   directionSelect.value = 'left';
   fireEvent(directionSelect, 'change');
 
-  const { saveButton } = formActions(rifleNameInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.equal(loadUserRifles()[0].defaultTwistDirection, 'left');
@@ -1115,7 +935,7 @@ async function openNewCartridgeForm(container) {
   const rifleNameInput = byId(container, 'arsenalRifleName');
   rifleNameInput.value = 'My Rifle';
   fireEvent(rifleNameInput, 'input');
-  const { saveButton } = formActions(rifleNameInput.parentNode.parentNode);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click'); // a newly-added rifle becomes the active one automatically
 
   fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
@@ -1186,7 +1006,7 @@ test('once a rifle\'s cartridge has a resolvable bullet, adding another cartridg
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  let { saveButton } = outerCartridgeFormActions(container);
+  let { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
@@ -1213,7 +1033,7 @@ test('naming a new cartridge the same as an existing sibling shows a live, non-b
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  const { saveButton } = outerCartridgeFormActions(container);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
@@ -1242,7 +1062,7 @@ test('editing a rifle\'s only cartridge leaves the caliber filter open, even tho
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  const { saveButton } = outerCartridgeFormActions(container);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const cartridgesList = findAnyById(container, 'arsenal-add-cartridge').parentNode;
@@ -1265,7 +1085,7 @@ test('adding a second cartridge still locks the caliber filter to the first one\
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  const { saveButton } = outerCartridgeFormActions(container);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
@@ -1285,7 +1105,7 @@ test('editing one of two cartridges keeps the caliber filter locked (a sibling s
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  let { saveButton } = outerCartridgeFormActions(container);
+  let { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
@@ -1294,7 +1114,7 @@ test('editing one of two cartridges keeps the caliber filter locked (a sibling s
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  ({ saveButton } = outerCartridgeFormActions(container));
+  ({ saveButton } = formActions());
   fireEvent(saveButton, 'click');
 
   const cartridgesList = findAnyById(container, 'arsenal-add-cartridge').parentNode;
@@ -1358,8 +1178,7 @@ test('saving a cartridge with a built-in bullet copies its full record (drag mod
   bulletSelect.value = 'swiss-gp11';
   fireEvent(bulletSelect, 'change');
 
-  const form = byId(container, 'arsenalCartridgeName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const rifles = loadUserRifles();
@@ -1384,8 +1203,7 @@ test('saving a cartridge with a built-in Cd-table bullet copies the table itself
   bulletSelect.value = 'hrr-30-eldm-208';
   fireEvent(bulletSelect, 'change');
 
-  const form = byId(container, 'arsenalCartridgeName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const savedBulletId = loadUserRifles()[0].cartridges[0].bulletId;
@@ -1415,8 +1233,7 @@ test('a same-named existing user bullet triggers a live overwrite warning, and s
 
   byId(container, 'arsenalCartridgeName').value = 'Built-in Load';
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
-  const form = byId(container, 'arsenalCartridgeName').parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -1435,7 +1252,7 @@ test('re-saving a cartridge that already points at a previously-copied user bull
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  let { saveButton } = outerCartridgeFormActions(container);
+  let { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const copiedId = loadUserRifles()[0].cartridges[0].bulletId;
@@ -1450,7 +1267,7 @@ test('re-saving a cartridge that already points at a previously-copied user bull
   const cartridgeEditButton = findByTag(cartridgesList, 'BUTTON').find((b) => b.getAttribute && b.getAttribute('data-i18n') === 'arsenal.editButton');
   fireEvent(cartridgeEditButton, 'click');
   await settle();
-  ({ saveButton } = outerCartridgeFormActions(container));
+  ({ saveButton } = formActions());
   fireEvent(saveButton, 'click');
 
   assert.equal(loadUserBullets().length, 1, 'must not create a second copy');
@@ -1516,7 +1333,7 @@ test('the embedded Add Bullet form\'s caliber is locked (picker and manual entry
   fireEvent(byId(container, 'arsenalCartridgeName'), 'input');
   byId(container, 'arsenalCartridgeBullet').value = 'swiss-gp11';
   fireEvent(byId(container, 'arsenalCartridgeBullet'), 'change');
-  const { saveButton } = outerCartridgeFormActions(container);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   fireEvent(findAnyById(container, 'arsenal-add-cartridge'), 'click');
@@ -1531,7 +1348,7 @@ test('the embedded Add Bullet form\'s caliber is locked (picker and manual entry
   assert.equal(byId(container, 'bulletCaliberMm').value, '7.78', 'pre-filled to the rifle\'s established caliber');
 });
 
-test('saving the embedded Add Bullet form\'s own Save button adds the bullet to the Arsenal, selects it, and hides the embedded form', async () => {
+test('a new bullet in the cartridge form is not saved while the cartridge itself is incomplete', async () => {
   const container = makeElement('main');
   arsenalView.mount(container);
   await openNewCartridgeForm(container);
@@ -1545,17 +1362,18 @@ test('saving the embedded Add Bullet form\'s own Save button adds the bullet to 
   fireEvent(byId(container, 'arsenalBulletName'), 'input');
   selectCaliber(container, '7.62 / .308 / .30');
 
-  const { saveButton } = formActions(byId(container, 'arsenalBulletName').parentNode.parentNode);
-  fireEvent(saveButton, 'click');
+  fireEvent(formActions().saveButton, 'click'); // no cartridge name yet
+  assert.equal(loadUserBullets().length, 0);
+  assert.ok(byId(container, 'arsenalBulletName'), 'the form stays open');
 
-  const bullets = loadUserBullets();
-  assert.equal(bullets.length, 1);
-  assert.equal(bullets[0].name, 'Handloaded Match');
-  assert.equal(bulletSelect.value, bullets[0].id, 'the new bullet should now be selected');
-  assert.ok(!byId(container, 'arsenalBulletName'), 'the embedded form should be gone once its own Save succeeds');
+  byId(container, 'arsenalCartridgeName').value = 'Load';
+  fireEvent(formActions().saveButton, 'click');
+  const [bullet] = loadUserBullets();
+  assert.equal(bullet.name, 'Handloaded Match');
+  assert.equal(loadUserRifles()[0].cartridges[0].bulletId, bullet.id);
 });
 
-test('submitting the cartridge form\'s own Save while a new bullet is still filled in (its own Save button never clicked) creates that bullet too, in one step', async () => {
+test('confirming the cartridge form with a new bullet filled in creates that bullet too, in one step', async () => {
   const container = makeElement('main');
   arsenalView.mount(container);
   await openNewCartridgeForm(container);
@@ -1572,7 +1390,7 @@ test('submitting the cartridge form\'s own Save while a new bullet is still fill
   fireEvent(byId(container, 'arsenalBulletName'), 'input');
   selectCaliber(container, '7.62 / .308 / .30');
 
-  const { saveButton } = outerCartridgeFormActions(container);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -1598,32 +1416,12 @@ test('submitting the cartridge form\'s own Save while "Add new bullet" is active
   fireEvent(bulletSelect, 'change');
   // Deliberately leave the embedded bullet's own name/caliber blank.
 
-  const { saveButton } = outerCartridgeFormActions(container);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.equal(loadUserBullets().length, 0, 'nothing should be saved yet');
   assert.equal(loadUserRifles()[0].cartridges.length, 0, 'the cartridge itself must not save either');
   assert.ok(byId(container, 'arsenalBulletName'), 'the embedded form should still be open, showing its own violation');
-});
-
-test('cancelling the embedded Add Bullet form discards it and reverts the bullet selector to what was chosen before', async () => {
-  const container = makeElement('main');
-  arsenalView.mount(container);
-  await openNewCartridgeForm(container);
-
-  const bulletSelect = byId(container, 'arsenalCartridgeBullet');
-  bulletSelect.value = 'swiss-gp11';
-  fireEvent(bulletSelect, 'change');
-
-  bulletSelect.value = newBulletOption(container).value;
-  fireEvent(bulletSelect, 'change');
-  assert.ok(byId(container, 'arsenalBulletName'));
-
-  const { cancelButton } = formActions(byId(container, 'arsenalBulletName').parentNode.parentNode);
-  fireEvent(cancelButton, 'click');
-
-  assert.ok(!byId(container, 'arsenalBulletName'), 'the embedded form should be gone');
-  assert.equal(bulletSelect.value, 'swiss-gp11', 'reverted to the bullet chosen before "Add new bullet"');
 });
 
 test('deleting a cartridge removes only that cartridge from its rifle', async () => {
@@ -1955,16 +1753,14 @@ test('a bullet prefill matching an existing Arsenal bullet by name opens it in E
   arsenalView.mount(container);
   await settle();
 
-  const heading = findByTag(container, 'H2').find((h) => h.getAttribute && h.getAttribute('data-i18n') === 'arsenal.editBulletHeading');
-  assert.ok(heading, 'expected the "Edit Bullet" heading, not "Add Bullet" — a same-named entry already exists');
+  assert.equal(findByTag(container, 'H1').at(-1).textContent, t('arsenal.editingBullet', { name: 'My Bullet' }), 'a same-named entry already exists: edits it');
 
   const nameInput = byId(container, 'arsenalBulletName');
   assert.equal(nameInput.value, 'My Bullet');
   assert.equal(byId(container, 'arsenalBulletManufacturer').value, 'New Mfr', 'the form should show the fresh prefill values, not the stored ones');
   assert.equal(byId(container, 'bc').value, '0.55');
 
-  const form = nameInput.parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const bullets = loadUserBullets();
@@ -1987,8 +1783,7 @@ test('a rifle prefill matching an existing Arsenal rifle by name opens it in Edi
   const container = makeElement('main');
   arsenalView.mount(container);
 
-  const heading = findByTag(container, 'H2').find((h) => h.getAttribute && h.getAttribute('data-i18n') === 'arsenal.editRifleHeading');
-  assert.ok(heading, 'expected the "Edit Rifle" heading, not "Add Rifle" — a same-named entry already exists');
+  assert.equal(findByTag(container, 'H1').at(-1).textContent, t('arsenal.editingRifle', { name: 'My Rifle' }), 'a same-named entry already exists: edits it');
 
   const nameInput = byId(container, 'arsenalRifleName');
   assert.equal(nameInput.value, 'My Rifle');
@@ -1999,8 +1794,7 @@ test('a rifle prefill matching an existing Arsenal rifle by name opens it in Edi
   // persisted rifle (matched by name), not a brand-new unsaved one.
   assert.ok(findAnyById(container, 'arsenal-add-cartridge'));
 
-  const form = nameInput.parentNode.parentNode;
-  const { saveButton } = formActions(form);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const rifles = loadUserRifles();
@@ -2038,7 +1832,7 @@ test('a pending cartridge activation from Rifle Precision opens that exact cartr
   assert.equal(byId(container, 'cartridgePrecisionMode').value, 'own');
   assert.equal(byId(container, 'cartridgePrecisionValue').value, '0.21');
 
-  const { saveButton } = outerCartridgeFormActions(container);
+  const { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   const saved = loadUserRifles()[0].cartridges.find((c) => c.id === 'c2');
@@ -2082,7 +1876,7 @@ test('a freshly saved bullet/rifle shows the "Unsaved" badge; a per-row "Save to
   byId(container, 'arsenalBulletName').value = 'New Bullet';
   fireEvent(byId(container, 'arsenalBulletName'), 'input');
   selectCaliber(container, '7.62 / .308 / .30');
-  let { saveButton } = formActions(byId(container, 'arsenalBulletName').parentNode.parentNode);
+  let { saveButton } = formActions();
   fireEvent(saveButton, 'click');
 
   assert.equal(loadUserBullets()[0].unsaved, true);
@@ -2878,7 +2672,7 @@ test('a cartridge that is not a zero recipient offers "Specify zero atmosphere",
   assert.equal(zeroAtmosphereFieldNode(container).style.display, '');
   assert.equal(byId(container, 'cartridgeZeroAtmosphereEnabled').checked, false);
 
-  fireEvent(outerCartridgeFormActions(container).saveButton, 'click');
+  fireEvent(formActions().saveButton, 'click');
   const saved = loadUserRifles()[0].cartridges.find((c) => c.id === 'c1');
   assert.equal(saved.zeroAtmosphere, null);
 });
@@ -2904,7 +2698,7 @@ test('ticking "Specify zero atmosphere" reveals the atmosphere inputs (no wind, 
   temp.value = '-5';
   fireEvent(temp, 'input');
 
-  fireEvent(outerCartridgeFormActions(container).saveButton, 'click');
+  fireEvent(formActions().saveButton, 'click');
   const saved = loadUserRifles()[0].cartridges.find((c) => c.id === 'c1');
   assert.equal(saved.zeroAtmosphere.tempC, -5);
   assert.deepEqual(Object.keys(saved.zeroAtmosphere).sort(), ['altitudeM', 'humidity', 'pressurePa', 'tempC']);
@@ -2922,7 +2716,7 @@ test('a stored zero atmosphere reopens checked with its saved values, and is kep
   assert.equal(byId(container, 'tempC').value, '4');
   assert.equal(byId(container, 'pressure').value, '845');
 
-  fireEvent(outerCartridgeFormActions(container).saveButton, 'click');
+  fireEvent(formActions().saveButton, 'click');
   const saved = loadUserRifles()[0].cartridges.find((c) => c.id === 'c3');
   const { altitudeM, ...rest } = saved.zeroAtmosphere;
   assert.deepEqual(rest, { tempC: 4, pressurePa: 84500, humidity: 0.3 });
@@ -2949,7 +2743,7 @@ test('a zero recipient is not offered "Specify zero atmosphere"; picking a donor
   fireEvent(donorSelect, 'change');
   assert.equal(zeroAtmosphereFieldNode(container).style.display, 'none');
 
-  fireEvent(outerCartridgeFormActions(container).saveButton, 'click');
+  fireEvent(formActions().saveButton, 'click');
   const saved = loadUserRifles()[0].cartridges.find((c) => c.id === 'c3');
   assert.equal(saved.zeroedWithCartridgeId, 'c1');
   assert.equal(saved.zeroAtmosphere, null);
@@ -2966,7 +2760,7 @@ test('Save is blocked while the zero atmosphere has an out-of-range value', asyn
   const temp = byId(container, 'tempC');
   temp.value = '900';
   fireEvent(temp, 'input');
-  fireEvent(outerCartridgeFormActions(container).saveButton, 'click');
+  fireEvent(formActions().saveButton, 'click');
   assert.equal(loadUserRifles()[0].cartridges.find((c) => c.id === 'c3').zeroAtmosphere.tempC, 4, 'nothing saved');
 });
 

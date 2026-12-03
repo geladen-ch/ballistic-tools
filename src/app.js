@@ -10,6 +10,7 @@ import { onRangeSolverModeChange, onRangeSolverTabChange, isInRangeSolverMode, g
 import { onGunsModeChange } from './guns-nav.js';
 import { onPlacementModeChange } from './location-placement-nav.js';
 import { onMarkingModeChange } from './rifle-precision-nav.js';
+import { onEditFormChange } from './edit-form-nav.js';
 import { getTheme, onThemeChange } from './range-solver-prefs.js';
 import { getUiScale, onUiScaleChange } from './ui-scale-prefs.js';
 import { suppressIOSFocusZoom } from './platform.js';
@@ -111,6 +112,12 @@ onPlacementModeChange((on) => {
 // rifle-precision-nav.js / rifle-precision-marking-view.js).
 onMarkingModeChange((on) => {
   document.documentElement.classList.toggle('rifle-precision-marking-mode', on);
+});
+
+// `edit-form-mode` hides the top bar behind a full-page editing form (see
+// edit-form-nav.js), leaving only the form, its header and the nav bar.
+onEditFormChange((on) => {
+  document.documentElement.classList.toggle('edit-form-mode', on);
 });
 
 // Theme (see base.css's .theme-dark/.theme-high-contrast-light/.theme-

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installFakeDom, fireEvent } from './helpers/fake-dom.js';
+import { installFakeDom } from './helpers/fake-dom.js';
 
 installFakeDom();
 
@@ -25,8 +25,7 @@ test('a 1/16 MOA click shows with all four decimals, and is saved back exactly',
   });
   assert.equal(byId(form.node, 'arsenalRifleClickHorizontal').value, '0.0625');
   assert.equal(byId(form.node, 'arsenalRifleClickVertical').value, '0.0625');
-  const save = findAll(form.node, (n) => n.tagName === 'BUTTON')[0];
-  fireEvent(save, 'click');
+  form.trySave();
   assert.equal(saved.defaultClickHorizontalRad, clickRad);
   assert.equal(saved.defaultClickVerticalRad, clickRad);
 });

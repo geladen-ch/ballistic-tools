@@ -7,6 +7,7 @@ installFakeIndexedDb();
 
 const { initI18n, t } = await import('../src/i18n.js');
 await initI18n();
+const { formActions } = await import('./helpers/edit-form-actions.js');
 
 const arsenalView = await import('../src/views/arsenal-view.js');
 const { loadUserScopes, saveUserScope, loadUserRifles, saveUserRifle } = await import('../src/user-library.js');
@@ -91,7 +92,7 @@ async function mountWithActive(rifleId) {
 function editActiveRifle(container) {
   fireEvent(buttons(byId(container, 'arsenal-tab-rifles'), 'arsenal.editButton')[0], 'click');
 }
-const saveRifle = (container) => fireEvent(buttons(container, 'arsenal.saveRifleButton')[0], 'click');
+const saveRifle = () => fireEvent(formActions().saveButton, 'click');
 
 test('the rifle\'s scope: none by default; the user\'s scopes, then the built-in ones; a scope without a reticle can\'t be picked', async () => {
   reticle('user-reticle-1', 'Dot');
@@ -117,7 +118,7 @@ test('linking a scope copies its click unit and values into the rifle, kept exac
   choose(container, 'arsenalRifleScope', 'user-scope-1');
   assert.equal(byId(container, 'arsenalRifleClickUnit').value, 'arcmin');
   assert.equal(byId(container, 'arsenalRifleClickHorizontal').value, '0.25');
-  saveRifle(container);
+  saveRifle();
   let saved = loadUserRifles()[0];
   assert.deepEqual([saved.scopeId, saved.reticleId], ['user-scope-1', 'user-reticle-1']);
   assert.equal(saved.defaultClickUnit, 'arcmin');
@@ -127,7 +128,7 @@ test('linking a scope copies its click unit and values into the rifle, kept exac
   // The rifle's clicks are its own from here on.
   editActiveRifle(container);
   type(container, 'arsenalRifleClickVertical', 0.5);
-  saveRifle(container);
+  saveRifle();
   saved = loadUserRifles()[0];
   assert.ok(Math.abs(saved.defaultClickVerticalRad - 2 * DEFAULT_CLICK_RAD.arcmin) < 1e-15);
   assert.equal(loadUserScopes()[0].clickVerticalRad, DEFAULT_CLICK_RAD.arcmin, 'never written back');
@@ -136,7 +137,7 @@ test('linking a scope copies its click unit and values into the rifle, kept exac
   // None unlinks it, the clicks staying.
   editActiveRifle(container);
   choose(container, 'arsenalRifleScope', '');
-  saveRifle(container);
+  saveRifle();
   saved = loadUserRifles()[0];
   assert.deepEqual([saved.scopeId, saved.reticleId], [null, null]);
   assert.equal(saved.defaultClickUnit, 'arcmin');
@@ -147,7 +148,7 @@ test('a built-in scope is linked by its id, never copied into the Arsenal', asyn
   const container = await mountWithActive('user-rifle-1');
   editActiveRifle(container);
   choose(container, 'arsenalRifleScope', 'trijicon-acog-4x32-rco-m4');
-  saveRifle(container);
+  saveRifle();
   const saved = loadUserRifles()[0];
   assert.deepEqual([saved.scopeId, saved.reticleId], ['trijicon-acog-4x32-rco-m4', 'trijicon-rco-m4-chevron']);
   assert.equal(saved.defaultClickUnit, 'arcmin');
@@ -167,7 +168,7 @@ test('a scope with several reticles asks which one; the choice is saved and show
   assert.equal(reticles.parentNode.style.display, '');
   assert.deepEqual(optionValues(reticles), ['user-reticle-1', 'user-reticle-2']);
   choose(container, 'arsenalRifleReticle', 'user-reticle-2');
-  saveRifle(container);
+  saveRifle();
   assert.equal(loadUserRifles()[0].reticleId, 'user-reticle-2');
   assert.ok(byId(container, 'arsenal-tab-rifles').textContent.includes(t('arsenal.rifleScopeLine', { name: 'Acme 5-25x56 — Acme Tree' })));
 });
@@ -178,7 +179,7 @@ test('a scope the rifle names but this device doesn\'t have stays named, and sav
   assert.ok(byId(container, 'arsenal-tab-rifles').textContent.includes(t('arsenal.rifleScopeLine', { name: t('arsenal.scopeMissing') })));
   editActiveRifle(container);
   assert.equal(byId(container, 'arsenalRifleScope').value, 'user-scope-elsewhere');
-  saveRifle(container);
+  saveRifle();
   assert.deepEqual([loadUserRifles()[0].scopeId, loadUserRifles()[0].reticleId], ['user-scope-elsewhere', 'user-reticle-elsewhere']);
 });
 
@@ -222,7 +223,7 @@ test('a scope saved over another\'s name takes the rifles of the one it replaced
   const otherRow = findAll(tab, (n) => (n.className || '').split(' ').includes('arsenal-row') && n.textContent.includes('Acme Other'))[0];
   fireEvent(buttons(otherRow, 'arsenal.editButton')[0], 'click');
   type(container, 'arsenalScopeModel', '5-25x56');
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   assert.deepEqual(loadUserScopes().map((s) => s.id), ['user-scope-1']);
   assert.equal(loadUserRifles()[0].scopeId, 'user-scope-1');
 });
@@ -238,6 +239,6 @@ test('taking a reticle off a scope moves its rifles off it too', async () => {
   const box = byId(container, 'arsenalScopeReticle-user-reticle-2');
   box.checked = false;
   fireEvent(box, 'change');
-  fireEvent(buttons(container, 'arsenal.saveScopeButton')[0], 'click');
+  fireEvent(formActions().saveButton, 'click');
   assert.equal(loadUserRifles()[0].reticleId, 'user-reticle-1');
 });
