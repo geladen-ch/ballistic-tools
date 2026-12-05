@@ -877,6 +877,7 @@
     "spinDriftOff": "Off",
     "spinDriftLitz": "Simple (Litz)",
     "spinDriftMccoy4dof": "Advanced (McCoy 4-DOF)",
+    "spinDriftHint": "Both methods need the bullet's mass, diameter and length, the muzzle velocity, and the rifle's rifling twist rate. The twist direction decides which side the bullet drifts to. The advanced method also uses the air temperature, pressure and humidity. If any of the required values is missing, windage is shown without spin drift.",
     "zeroForSpinDriftLabel": "Account for spin drift when zeroing",
     "updateNotificationsLabel": "Notify me about application updates",
     "backupRemindersLabel": "Remind me to back up my data",

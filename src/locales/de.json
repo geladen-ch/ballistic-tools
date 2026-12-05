@@ -877,6 +877,7 @@
     "spinDriftOff": "Aus",
     "spinDriftLitz": "Einfach (Litz)",
     "spinDriftMccoy4dof": "Erweitert (McCoy 4-DOF)",
+    "spinDriftHint": "Beide Methoden benötigen Masse, Durchmesser und Länge des Geschosses, die Mündungsgeschwindigkeit sowie die Drallänge des Laufs. Die Drallrichtung bestimmt, zu welcher Seite das Geschoss abweicht. Die erweiterte Methode berücksichtigt zusätzlich Lufttemperatur, Luftdruck und Luftfeuchtigkeit. Fehlt einer der benötigten Werte, wird die Seitenabweichung ohne Drallabweichung angezeigt.",
     "zeroForSpinDriftLabel": "Beim Einschießen Drallabweichung berücksichtigen",
     "updateNotificationsLabel": "Über App-Updates benachrichtigen",
     "backupRemindersLabel": "An Backups meiner Daten erinnern",

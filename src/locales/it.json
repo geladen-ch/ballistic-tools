@@ -877,6 +877,7 @@
     "spinDriftOff": "Disattivato",
     "spinDriftLitz": "Semplice (Litz)",
     "spinDriftMccoy4dof": "Avanzato (McCoy 4-DOF)",
+    "spinDriftHint": "Entrambi i metodi richiedono massa, diametro e lunghezza del proiettile, la velocità alla volata e il passo di rigatura dell'arma. La direzione di rigatura determina da quale lato deriva il proiettile. Il metodo avanzato considera anche temperatura, pressione e umidità dell'aria. Se manca uno dei valori richiesti, la correzione laterale viene mostrata senza la deriva giroscopica.",
     "zeroForSpinDriftLabel": "Compensa la deriva giroscopica nell'azzeramento",
     "updateNotificationsLabel": "Notificami gli aggiornamenti dell'app",
     "backupRemindersLabel": "Ricordami di fare il backup dei miei dati",

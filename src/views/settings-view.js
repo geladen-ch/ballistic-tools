@@ -344,7 +344,8 @@ export function mount(container, tabKey = null) {
   const spinDriftSection = sectionGroup('settings.spinDriftHeading', [
     el('div', { class: 'field' }, [
       el('label', { i18n: 'settings.spinDriftLabel' }),
-      spinDriftModeSelect
+      spinDriftModeSelect,
+      el('p', { class: 'hint', i18n: 'settings.spinDriftHint' })
     ]),
     zeroForSpinDriftField
   ]);

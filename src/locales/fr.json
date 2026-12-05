@@ -877,6 +877,7 @@
     "spinDriftOff": "Désactivée",
     "spinDriftLitz": "Simple (Litz)",
     "spinDriftMccoy4dof": "Avancée (McCoy 4-DOF)",
+    "spinDriftHint": "Les deux méthodes nécessitent la masse, le diamètre et la longueur de la balle, la vitesse initiale et le pas de rayure de l'arme. Le sens de rayure détermine de quel côté la balle dérive. La méthode avancée tient aussi compte de la température, de la pression et de l'humidité de l'air. Si l'une des valeurs requises manque, la correction latérale est affichée sans la dérive gyroscopique.",
     "zeroForSpinDriftLabel": "Compenser la dérive gyroscopique lors du réglage du zéro",
     "updateNotificationsLabel": "Me notifier des mises à jour de l'application",
     "backupRemindersLabel": "Me rappeler de sauvegarder mes données",
