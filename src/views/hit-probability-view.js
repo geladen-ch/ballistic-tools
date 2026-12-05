@@ -24,59 +24,26 @@ import {
   IMPACT_EDGE_WHITE_RATIO, IMPACT_EDGE_DARK_RATIO, IMPACT_EDGE_WHITE_COLOR, IMPACT_EDGE_DARK_COLOR
 } from '../hit-probability-prefs.js';
 import { loadHitProbabilityState, saveHitProbabilityState } from '../hit-probability-state.js';
-import {
-  presetUnitField as sharedPresetUnitField,
-  MUZZLE_VELOCITY_SD_PRESETS, DEFAULT_MUZZLE_VELOCITY_SD_PRESET_KEY
-} from '../ui/precision-preset-field.js';
+import { getTypicalConditionErrors, setTypicalConditionErrors } from '../typical-condition-errors.js';
+import { presetUnitField as sharedPresetUnitField } from '../ui/precision-preset-field.js';
+import { HIT_PROBABILITY_PRESETS, HIT_PROBABILITY_DEFAULT_PRESET_KEY } from '../hit-probability-presets.js';
+import { ELLIPSE_95_FACTOR } from '../engine/dispersion-sources.js';
 import { riflePrecisionInputs } from '../ui/rifle-precision-inputs.js';
-import { mToMm, fractionToPercent, percentToFraction, hpaToPa, mradToRad } from '../quantity.js';
+import { mToMm, fractionToPercent, mradToRad } from '../quantity.js';
 
-// Real preset value tables — see the plan for provenance. Each preset's
-// `key` is also its translation key under hitProbability.presetLabels.
-// muzzleVelocitySD lives in ui/precision-preset-field.js — shared with the
-// Truing Session tool, as are the rifle-precision ladders (bench precision,
-// shooter skill; see ui/rifle-precision-inputs.js);
-// every other field below is specific to this page and stays here.
-const PRESETS = {
-  muzzleVelocitySD: MUZZLE_VELOCITY_SD_PRESETS,
-  distanceMedianError: [
-    { key: 'ideal', value: 0 }, { key: 'laser', value: percentToFraction(0.14) }, { key: 'expertReticle', value: percentToFraction(4) },
-    { key: 'lowTech', value: percentToFraction(8) }, { key: 'nakedEyeTrained', value: percentToFraction(12.5) }, { key: 'nakedEyeAverage', value: percentToFraction(15) }
-  ],
-  tempMedianError: [
-    { key: 'ideal', value: 0 }, { key: 'pocketThermometer', value: 0.5 }, { key: 'average', value: 5 }, { key: 'poor', value: 8 }
-  ],
-  pressureMedianError: [
-    { key: 'ideal', value: 0 }, { key: 'pocketBarometer', value: hpaToPa(2) }, { key: 'byAltitude', value: hpaToPa(7) }, { key: 'approximate', value: hpaToPa(14) }
-  ],
-  windMedianError: [
-    { key: 'ideal', value: 0 }, { key: 'excellent', value: 0.25 }, { key: 'good', value: 0.5 }, { key: 'average', value: 1 }, { key: 'poor', value: 2 }
-  ],
-  movingTargetSpeed: [
-    { key: 'static', value: 0 }, { key: 'walking', value: 1.5 }, { key: 'running', value: 3 }, { key: 'landVehicle', value: 12 }
-  ],
-  movingTargetSpeedError: [
-    { key: 'excellent', value: percentToFraction(5) }, { key: 'good', value: percentToFraction(10) }, { key: 'average', value: percentToFraction(20) }, { key: 'poor', value: percentToFraction(30) }
-  ],
-  spotterMeasure: [
-    { key: 'perfect', value: 0 }, { key: 'master', value: mradToRad(0.05) }, { key: 'typical', value: mradToRad(0.1) }, { key: 'novice', value: mradToRad(0.15) }
-  ]
-};
+// The preset ladders (hit-probability-presets.js): the tool's own fields,
+// plus muzzle velocity SD, shared with the Truing Session like the
+// rifle-precision ladders (bench precision, shooter skill; see
+// ui/rifle-precision-inputs.js).
+const PRESETS = HIT_PROBABILITY_PRESETS;
+const DEFAULT_PRESET_KEY = HIT_PROBABILITY_DEFAULT_PRESET_KEY;
 
-const DEFAULT_PRESET_KEY = {
-  muzzleVelocitySD: DEFAULT_MUZZLE_VELOCITY_SD_PRESET_KEY,
-  distanceMedianError: 'laser', tempMedianError: 'pocketThermometer', pressureMedianError: 'pocketBarometer',
-  windMedianError: 'good', movingTargetSpeed: 'static', movingTargetSpeedError: 'good',
-  spotterMeasure: 'master'
-};
+// How long the "Saved" / "Loaded" note beside the typical buttons stays.
+const TYPICAL_STATUS_MS = 2500;
 
 const SCENARIOS = ['singleShot', 'spotterCorrected'];
 const DEFAULT_SCENARIO = 'singleShot';
 
-// Chi-square 95th percentile at 2 degrees of freedom — the standard
-// scaling from per-axis SD to a 95% confidence ellipse for an independent
-// (uncorrelated) 2D Gaussian: sqrt(5.991).
-const ELLIPSE_95_FACTOR = 2.4477;
 const SAMPLE_IMPACT_COUNT = 200;
 
 // SVG presentation attributes (fill="...", stroke="...") can't embed
@@ -298,8 +265,65 @@ export function mount(container) {
     pressureMedianErrorField.node,
     windMedianErrorField.node,
     movingTargetToggleRow,
-    movingTargetSpeedErrorRow
+    movingTargetSpeedErrorRow,
+    typicalActions()
   ]);
+
+  // "Save typical" / "Load typical": the condition errors above, with the
+  // moving target's toggle and speed (on the Simulation tab), as the
+  // typical set the Range Solver's scope view computes its hit
+  // probability with (typical-condition-errors.js).
+  let typicalStatusTimer = null;
+  function typicalActions() {
+    const saveButton = el('button', { type: 'button', class: 'secondary', id: 'saveTypicalConditionErrors', i18n: 'hitProbability.saveTypical' });
+    const loadButton = el('button', { type: 'button', class: 'secondary', id: 'loadTypicalConditionErrors', i18n: 'hitProbability.loadTypical' });
+    const status = el('span', { class: 'hp-typical-status', role: 'status' });
+    const showStatus = (key) => {
+      applyI18nText(status, key);
+      if (typicalStatusTimer !== null) clearTimeout(typicalStatusTimer);
+      typicalStatusTimer = setTimeout(() => {
+        typicalStatusTimer = null;
+        status.removeAttribute('data-i18n');
+        status.textContent = '';
+      }, TYPICAL_STATUS_MS);
+    };
+    saveButton.addEventListener('click', () => {
+      if (setTypicalConditionErrors(currentTypicalConditionErrors())) showStatus('hitProbability.typicalSaved');
+      else showStatus('hitProbability.typicalInvalid');
+    });
+    loadButton.addEventListener('click', () => {
+      applyTypicalConditionErrors(getTypicalConditionErrors());
+      showStatus('hitProbability.typicalLoaded');
+    });
+    return el('div', { class: 'hp-typical-actions' }, [saveButton, loadButton, status]);
+  }
+
+  function currentTypicalConditionErrors() {
+    return {
+      distanceMedianError: distanceMedianErrorField.getEngineValue(),
+      tempMedianErrorC: tempMedianErrorField.getEngineValue(),
+      pressureMedianErrorPa: pressureMedianErrorField.getEngineValue(),
+      windMedianErrorMs: windMedianErrorField.getEngineValue(),
+      movingTarget: {
+        enabled: movingTargetToggle.checked,
+        speedMs: movingTargetSpeedField.getEngineValue(),
+        speedMedianError: movingTargetSpeedErrorField.getEngineValue()
+      }
+    };
+  }
+
+  function applyTypicalConditionErrors(set) {
+    distanceMedianErrorField.setValue(set.distanceMedianError);
+    tempMedianErrorField.setValue(set.tempMedianErrorC);
+    pressureMedianErrorField.setValue(set.pressureMedianErrorPa);
+    windMedianErrorField.setValue(set.windMedianErrorMs);
+    movingTargetSpeedField.setValue(set.movingTarget.speedMs);
+    movingTargetSpeedErrorField.setValue(set.movingTarget.speedMedianError);
+    movingTargetToggle.checked = set.movingTarget.enabled;
+    setPanelState({ movingTargetEnabled: set.movingTarget.enabled });
+    applyMovingTargetVisibility();
+    recompute();
+  }
 
   const parametersPanel = el('div', { class: 'card input-panel' }, [guns.node, ownErrorsSection, conditionErrorsSection]);
 
@@ -1067,6 +1091,7 @@ export function mount(container) {
 
   return () => {
     disposed = true;
+    if (typicalStatusTimer !== null) clearTimeout(typicalStatusTimer);
     unsubscribeImpactColor();
   };
 }

@@ -453,3 +453,56 @@ test('every preset of the estimation-error fields shows its own value, not one r
   assert.equal(input.value, '0.14');
   if (typeof unmount === 'function') unmount();
 });
+
+test('Save typical stores the condition errors with the moving target; Load typical puts them back, each select on its preset or Custom', async () => {
+  const { getTypicalConditionErrors, builtInTypicalConditionErrors } = await import('../src/typical-condition-errors.js');
+  removeCookie('ballistics_typical_condition_errors_v1');
+  const container = makeElement('main');
+  const unmount = hitProbabilityView.mount(container);
+  const input = (id) => findById(container, id);
+  const select = (id) => input(id).parentNode.childNodes.find((n) => n.tagName === 'SELECT');
+  const pick = (id, key) => { select(id).value = key; fireEvent(select(id), 'change'); };
+  const status = () => findByTag(container, 'SPAN').find((n) => n.className === 'hp-typical-status');
+
+  // Nothing saved yet: Load typical gives the built-in set.
+  pick('windMedianError', 'poor');
+  fireEvent(input('loadTypicalConditionErrors'), 'click');
+  assert.equal(select('windMedianError').value, 'good');
+  assert.equal(select('distanceMedianError').value, 'laser');
+  assert.equal(select('tempMedianError').value, 'pocketThermometer');
+  assert.equal(select('pressureMedianError').value, 'pocketBarometer');
+  assert.equal(input('movingTargetEnabled').checked, false);
+  assert.equal(status().textContent, t('hitProbability.typicalLoaded'));
+
+  pick('windMedianError', 'poor');
+  input('distanceMedianError').value = '5';
+  fireEvent(input('distanceMedianError'), 'input');
+  input('movingTargetEnabled').checked = true;
+  fireEvent(input('movingTargetEnabled'), 'change');
+  pick('movingTargetSpeed', 'walking');
+  fireEvent(input('saveTypicalConditionErrors'), 'click');
+  assert.equal(status().textContent, t('hitProbability.typicalSaved'));
+  const saved = getTypicalConditionErrors();
+  assert.notDeepEqual(saved, builtInTypicalConditionErrors());
+  assert.equal(saved.windMedianErrorMs, 2);
+  assert.ok(Math.abs(saved.distanceMedianError - 0.05) < 1e-12);
+  assert.deepEqual(saved.movingTarget, { enabled: true, speedMs: 1.5, speedMedianError: 0.1 });
+
+  pick('windMedianError', 'ideal');
+  pick('movingTargetSpeed', 'static');
+  input('movingTargetEnabled').checked = false;
+  fireEvent(input('movingTargetEnabled'), 'change');
+  fireEvent(input('loadTypicalConditionErrors'), 'click');
+  assert.equal(select('windMedianError').value, 'poor');
+  assert.equal(select('distanceMedianError').value, '__custom__');
+  assert.equal(input('distanceMedianError').value, '5');
+  assert.equal(select('movingTargetSpeed').value, 'walking');
+  assert.equal(input('movingTargetEnabled').checked, true);
+  assert.equal(isHidden(input('movingTargetSpeedError')), false, 'the moving target\'s fields shown again');
+  unmount();
+
+  // Loaded values are the panel's own again: they survive a remount.
+  hitProbabilityView.mount(container);
+  assert.equal(select('windMedianError').value, 'poor');
+  assert.equal(input('movingTargetEnabled').checked, true);
+});

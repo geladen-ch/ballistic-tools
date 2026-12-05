@@ -386,6 +386,11 @@
     "syncHint": "Stessa selezione della pagina Traiettoria — scegliere un'arma o un proiettile qui aggiorna anche quella pagina.",
     "ownErrorsHeading": "Errori propri del sistema",
     "conditionErrorsHeading": "Errori di condizione",
+    "saveTypical": "Salva come tipici",
+    "loadTypical": "Carica tipici",
+    "typicalSaved": "Salvati come tipici. Il Calcolatore per il poligono li usa.",
+    "typicalLoaded": "Errori di condizione tipici caricati.",
+    "typicalInvalid": "Non salvato: correggi prima i campi segnalati.",
     "simplifiedToggleLabel": "Usa l'inserimento semplificato della precisione combinata",
     "simplifiedHint": "Questo valore rappresenta la precisione combinata di arma, munizione e tiratore nella vostra posizione di tiro abituale.",
     "movingTargetToggleLabel": "Bersaglio in movimento",
@@ -519,6 +524,11 @@
     "energyLabel": "Energia",
     "secondsUnit": "s",
     "rangeCardRangeHeader": "Distanza",
+    "hitProbability": {
+      "firstShot": "Primo colpo",
+      "correctedShot": "Dopo la correzione dell’osservatore",
+      "viewLabel": "Bersaglio con le ellissi di dispersione al 95 % degli errori propri e degli errori di condizione, sotto una griglia nell’unità di clic del cannocchiale"
+    },
     "scopeView": {
       "canvasLabel": "Reticolo con il punto di mira",
       "zoomLabel": "Ingrandimento",
@@ -536,6 +546,8 @@
       "reticleZoomOut": "Riduci",
       "reticleZoomIn": "Ingrandisci",
       "target": "Bersaglio",
+      "ellipses": "Zoom sulle ellissi di dispersione",
+      "hitProbabilityLabel": "Probabilità di colpire {{first}} %, secondo colpo dopo la correzione dell’osservatore {{corrected}} %",
       "holdoverMark": "Punto di mira",
       "bdcOverlay": "Distanze BDC",
       "windHolds": "Correzioni per il vento",
@@ -549,6 +561,7 @@
         "context": "Postazione · meteo",
         "scope": "Vista cannocchiale",
         "readout": "Correzioni",
+        "hitProbability": "Probabilità di colpire",
         "flight": "Dati di volo",
         "manual": "Distanza · sito",
         "manualWithPicture": "Distanza · sito · icona foto",
@@ -562,6 +575,7 @@
       "screenBottom": "Fondo dello schermo",
       "hints": {
         "noOptic": "L’arma attiva non ha un cannocchiale con reticolo.",
+        "noHitProbabilityData": "La cartuccia attiva non ha nell’Arsenale deviazione standard della velocità alla volata e precisione.",
         "noLocation": "Nessuna postazione con bersagli è attiva.",
         "noPhoto": "La postazione attiva non ha una foto.",
         "readoutOff": "Spento: solo la riga scelta nell’elenco mostra le correzioni; un bersaglio inserito a mano non ne mostra."

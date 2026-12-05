@@ -56,3 +56,16 @@ test('Ignore LoS is blocked at 5° either way, not at 4.99°, and only by the ac
   assert.equal(resolveFireElements({ config: { ignoreLos: false }, location: null, hasOptic: false }).ignoreLos.effective, false);
   assert.equal(LOS_IGNORE_LIMIT_RAD, degToRad(5));
 });
+
+test('the hit probability shows only when switched on and the cartridge has its data; it says why otherwise', () => {
+  const config = { scope: false, readout: true, hitProbability: true, list: false, picker: false };
+  const on = resolveFireElements({ config, location: null, hasOptic: false, hasHitProbabilityData: true });
+  assert.deepEqual(on.hitProbability, { enabled: true, effective: true, reason: null });
+  assert.ok(effectiveElementIds(on).includes('hitProbability'));
+  const noData = resolveFireElements({ config, location: null, hasOptic: false });
+  assert.deepEqual(noData.hitProbability, { enabled: true, effective: false, reason: 'noHitProbabilityData' });
+  assert.ok(!effectiveElementIds(noData).includes('hitProbability'));
+  const off = resolveFireElements({ config: { ...config, hitProbability: false }, location: null, hasOptic: false, hasHitProbabilityData: true });
+  assert.equal(off.hitProbability.effective, false);
+  assert.equal(off.hitProbability.reason, null);
+});

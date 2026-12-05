@@ -44,6 +44,7 @@ test.beforeEach(async () => {
   prefs.setBdcRangeDisplay('callout');
   prefs.setReticleOverlayColor('auto');
   prefs.setReticleOverlayShape('dots');
+  prefs.setScopeEllipsesOn(false);
   await reticleLibrary.resetReticleLibraryForTests();
 });
 
@@ -1092,4 +1093,254 @@ test('the Range Solver draws the selected target\'s own shape, else the default'
   await waitFor(() => href().endsWith('/ch-campagne-g-result.svg'), 'the default once the range is edited by hand');
   cleanup();
   deleteUserLocation('loc');
+});
+
+// ---- Hit probability and zoom to ellipses ----
+
+const hpResult = { firstShot: 0.584, correctedShot: 0.913, own: { sdX: 0.02, sdY: 0.03 }, condition: { sdX: 0.15, sdY: 0.01 } };
+const variableScope = (id) => fixedScope({ id, type: 'ffp', magnificationMin: 2, fovMinRad: 0.06 });
+const ELLIPSE_95 = 2.4477;
+const parseEllipseView = (transform) => {
+  const m = /^translate\(500 500\) scale\(([-\d.e+]+)\) translate\(([-\d.]+) ([-\d.]+)\)$/.exec(transform || '');
+  return m ? { m: Number(m[1]), cx: -Number(m[2]), cy: -Number(m[3]) } : null;
+};
+
+test('hit probability: first/corrected % over the reticle\'s top-right quadrant, mirroring the magnification; only with the target and a result', async () => {
+  prefs.setScopeTargetOn(true);
+  const view = scopeView({ target: true, ringPosition: 'hidden' });
+  view.setOptic({ scope: variableScope('ffp-hp'), reticle: smallReticle });
+  view.setTarget(plate);
+  view.setShot({ elevationRad: 0.002, windageRad: 0.001, rangeM: 100 });
+  await settle();
+  const text = byClass(view.node, 'scope-view-hit-probability')[0];
+  const zoomLabel = byClass(view.node, 'scope-view-zoom-label').find((n) => n !== text);
+  const ellipsesButton = byClass(view.node, 'scope-view-ellipses-toggle')[0];
+  const targetButton = byClass(view.node, 'scope-view-target-toggle')[0];
+  assert.equal(view.wantsHitProbability(), true);
+  assert.equal(text.style.display, 'none', 'no result yet');
+  assert.equal(ellipsesButton.style.display, 'none');
+
+  view.setHitProbability(hpResult);
+  await settle();
+  assert.equal(text.style.display, '');
+  assert.equal(text.textContent, '58/91 %');
+  near(Number(text.getAttribute('x')) + Number(zoomLabel.getAttribute('x')), 1000, 'mirrored across the vertical axis');
+  assert.equal(text.getAttribute('y'), zoomLabel.getAttribute('y'));
+  const canvas = byClass(view.node, 'scope-view-canvas')[0];
+  assert.ok(canvas.getAttribute('aria-label').includes(t('rangeSolver.scopeView.hitProbabilityLabel', { first: '58', corrected: '91' })));
+  assert.equal(ellipsesButton.style.display, '');
+  const corner = ellipsesButton.parentNode;
+  assert.equal(corner.className, 'scope-view-corner');
+  assert.ok(corner.childNodes.indexOf(ellipsesButton) < corner.childNodes.indexOf(targetButton), 'beside the target\'s, inward');
+
+  fireEvent(targetButton, 'click');
+  await settle();
+  assert.equal(view.wantsHitProbability(), false);
+  assert.equal(text.style.display, 'none', 'not without the target');
+  assert.equal(ellipsesButton.style.display, 'none');
+  fireEvent(targetButton, 'click');
+  await settle();
+  assert.equal(text.style.display, '');
+  view.setShot(null);
+  await settle();
+  assert.equal(text.style.display, 'none', 'not without a solution');
+
+  const other = scopeView();
+  other.setOptic({ scope: fixedScope(), reticle: smallReticle });
+  other.setHitProbability(hpResult);
+  other.setShot({ elevationRad: 0.002, windageRad: 0, rangeM: 100 });
+  await settle();
+  assert.equal(other.wantsHitProbability(), false);
+  assert.equal(byClass(other.node, 'scope-view-hit-probability')[0].style.display, 'none');
+  assert.equal(byClass(other.node, 'scope-view-ellipses-toggle').length, 0);
+});
+
+test('zoom to ellipses: both ellipses round the aiming point, the box with the target spanning 90 % of the square; the zoom frozen; remembered', async () => {
+  const view = await withTarget(variableScope('ffp-ellipses'));
+  view.setHitProbability(hpResult);
+  await settle();
+  const rect = targetRect(view);
+  const unit = rect.width / plate.widthM;
+  const field = byClass(view.node, 'scope-view-field')[0];
+  const ring = byClass(view.node, 'zoom-ring')[0];
+  const zoomValue = byClass(view.node, 'scope-view-zoom-value')[0];
+  const before = field.getAttribute('transform');
+  assert.equal(byClass(view.node, 'scope-view-ellipse').length, 0, 'no ellipses until switched on');
+  assert.equal(byClass(view.node, 'scope-view-mark-ring').length, 1);
+
+  fireEvent(byClass(view.node, 'scope-view-ellipses-toggle')[0], 'click');
+  await settle();
+  assert.equal(prefs.isScopeEllipsesOn(), true);
+  const ellipses = byClass(view.node, 'scope-view-ellipse');
+  assert.equal(ellipses.length, 2);
+  const [conditions, own] = ellipses;
+  for (const e of ellipses) {
+    near(Number(e.getAttribute('cx')), rect.aimX, 'on the aiming point (x)');
+    near(Number(e.getAttribute('cy')), rect.aimY, 'on the aiming point (y)');
+  }
+  near(Number(conditions.getAttribute('rx')), ELLIPSE_95 * hpResult.condition.sdX * unit, 'condition rx');
+  near(Number(conditions.getAttribute('ry')), ELLIPSE_95 * hpResult.condition.sdY * unit, 'condition ry');
+  near(Number(own.getAttribute('rx')), ELLIPSE_95 * hpResult.own.sdX * unit, 'own rx');
+  near(Number(own.getAttribute('ry')), ELLIPSE_95 * hpResult.own.sdY * unit, 'own ry');
+
+  const boxes = [[rect.x, rect.y, rect.x + rect.width, rect.y + rect.height], ...ellipses.map((e) => {
+    const [cx, cy, rx, ry] = ['cx', 'cy', 'rx', 'ry'].map((k) => Number(e.getAttribute(k)));
+    return [cx - rx, cy - ry, cx + rx, cy + ry];
+  })];
+  const x0 = Math.min(...boxes.map((b) => b[0])), x1 = Math.max(...boxes.map((b) => b[2]));
+  const y0 = Math.min(...boxes.map((b) => b[1])), y1 = Math.max(...boxes.map((b) => b[3]));
+  const framing = parseEllipseView(field.getAttribute('transform'));
+  assert.ok(framing, field.getAttribute('transform'));
+  assert.ok(Math.abs(framing.m * Math.max(x1 - x0, y1 - y0) / 900 - 1) < 1e-3, 'the larger side spans 90 % of the square');
+  near(framing.cx, (x0 + x1) / 2, 'centred (x)');
+  near(framing.cy, (y0 + y1) / 2, 'centred (y)');
+
+  const glass = byClass(view.node, 'reticle-glass')[0];
+  const rim = byClass(view.node, 'reticle-rim')[0];
+  assert.equal(rim.style.display, 'none', 'no rim');
+  const reach = Number(glass.getAttribute('r')) * framing.m;
+  for (const [x, y] of [[0, 0], [1000, 0], [0, 1000], [1000, 1000]]) {
+    const local = Math.hypot(framing.cx + (x - 500) / framing.m - 500, framing.cy + (y - 500) / framing.m - 500) * framing.m;
+    assert.ok(local <= reach, 'glass over the whole square, not bounded by the field of view');
+  }
+  assert.ok(ring.className.includes('disabled'), 'the ring is frozen');
+  const zoom = view.getZoom();
+  fireEvent(ring, 'keydown', { key: 'ArrowUp' });
+  await settle();
+  assert.equal(view.getZoom(), zoom);
+  assert.equal(zoomValue.style.visibility, 'hidden', 'no magnification readout');
+  assert.equal(byClass(view.node, 'scope-view-mark-ring').length + byClass(view.node, 'scope-view-arrow-head').length, 0, 'no aiming mark');
+  assert.equal(byClass(view.node, 'scope-view-holdover-toggle')[0].style.display, 'none');
+  assert.equal(byClass(view.node, 'scope-view-bdc-toggle')[0].style.display, 'none');
+  assert.equal(byClass(view.node, 'scope-view-wind-toggle')[0].style.display, '', 'the wind holds stay offered');
+  assert.equal(byClass(view.node, 'scope-view-hit-probability')[0].style.display, '', 'the numbers stay');
+
+  fireEvent(byClass(view.node, 'scope-view-ellipses-toggle')[0], 'click');
+  await settle();
+  assert.equal(prefs.isScopeEllipsesOn(), false);
+  assert.equal(field.getAttribute('transform'), before);
+  assert.equal(glass.getAttribute('r'), '490');
+  assert.equal(rim.style.display, '');
+  assert.equal(byClass(view.node, 'scope-view-ellipse').length, 0);
+  assert.ok(!ring.className.includes('disabled'));
+  assert.equal(zoomValue.style.visibility, '');
+  assert.equal(byClass(view.node, 'scope-view-mark-ring').length, 1);
+
+  // Remembered: a new view opens zoomed to ellipses once it has a result.
+  prefs.setScopeEllipsesOn(true);
+  const again = await withTarget(variableScope('ffp-ellipses'));
+  assert.equal(parseEllipseView(byClass(again.node, 'scope-view-field')[0].getAttribute('transform')), null, 'not before a result');
+  again.setHitProbability(hpResult);
+  await settle();
+  assert.ok(parseEllipseView(byClass(again.node, 'scope-view-field')[0].getAttribute('transform')));
+});
+
+test('zoom to ellipses: the wind holds move with the field, on the aiming point\'s level; zoom to reticle steps aside and comes back', async () => {
+  const { integrate } = await import('../src/engine/trajectory.js');
+  const { holdTable, withReferenceWind } = await import('../src/reticle/bdc-overlay.js');
+  const state = { muzzleVelocity: 840, bc: 0.475, dragModel: 'G1', zeroRange: 100, sightHeightM: 0.05, maxRange: 1500, rangeStep: 5 };
+  const still = holdTable(integrate({ ...state, windSpeed: 0, windAngleRad: 0 }).points);
+  const reference = holdTable(integrate({ ...state, windSpeed: 4, windAngleRad: Math.PI / 2 }).points);
+  const view = await withTarget(fixedScope({ id: 'fixed-ellipses' }), { elevationRad: 0.002, windageRad: 0, rangeM: 300 });
+  view.setBdcTables({ still: withReferenceWind(still, reference, 4), referenceSpeed: 4 });
+  view.setHitProbability(hpResult);
+  const bottomRight = byClass(view.node, 'scope-view-corner-bottom-right')[0];
+  const reticleZoomButton = byClass(view.node, 'scope-view-reticle-zoom-toggle')[0];
+  fireEvent(reticleZoomButton, 'click');
+  await settle();
+  assert.equal(bottomRight.style.display, '');
+  assert.equal(reticleZoomButton.getAttribute('aria-pressed'), 'true');
+  const zoomedToReticle = byClass(view.node, 'scope-view-field')[0].getAttribute('transform');
+
+  fireEvent(byClass(view.node, 'scope-view-ellipses-toggle')[0], 'click');
+  await settle();
+  assert.equal(bottomRight.style.display, 'none', 'zoom to reticle steps aside');
+  const framing = parseEllipseView(byClass(view.node, 'scope-view-field')[0].getAttribute('transform'));
+  assert.ok(framing);
+  const aim = byClass(view.node, 'scope-view-ellipse')[0];
+  const aimScreenX = 500 + framing.m * (Number(aim.getAttribute('cx')) - framing.cx);
+  const aimScreenY = 500 + framing.m * (Number(aim.getAttribute('cy')) - framing.cy);
+  const layer = byClass(view.node, 'scope-view-bdc')[0];
+  const shift = /^translate\(([-\d.]+) ([-\d.]+)\)$/.exec(layer.getAttribute('transform'));
+  assert.ok(shift, layer.getAttribute('transform'));
+  const dots = byClass(view.node, 'scope-view-bdc-dot');
+  const winds = byClass(view.node, 'scope-view-bdc-wind');
+  assert.equal(dots.length, 1, 'the hold with no crosswind');
+  assert.equal(winds.length, 12);
+  // Drawn coordinates are rounded to 0.01 before the magnification.
+  const close = (a, b, what) => assert.ok(Math.abs(a - b) < 0.02 * framing.m, `${what}: ${a} vs ${b} (×${framing.m})`);
+  close(Number(dots[0].getAttribute('cx')) + Number(shift[1]), aimScreenX, 'no-crosswind hold on the aiming point (x)');
+  for (const n of [...dots, ...winds]) close(Number(n.getAttribute('cy')) + Number(shift[2]), aimScreenY, 'on the aiming point\'s level');
+
+  fireEvent(byClass(view.node, 'scope-view-wind-toggle')[0], 'click');
+  await settle();
+  assert.equal(byClass(view.node, 'scope-view-bdc-wind').length, 0, 'the wind toggle still works');
+
+  fireEvent(byClass(view.node, 'scope-view-ellipses-toggle')[0], 'click');
+  await settle();
+  assert.equal(bottomRight.style.display, '');
+  assert.equal(reticleZoomButton.getAttribute('aria-pressed'), 'true', 'zoom to reticle as it was');
+  assert.equal(byClass(view.node, 'scope-view-field')[0].getAttribute('transform'), zoomedToReticle);
+  assert.equal(layer.getAttribute('transform'), '');
+});
+
+test('the Range Solver shows the hit probability with the target, only for a cartridge with its muzzle-velocity SD and precision', async () => {
+  const { saveRangeSolverTargetState } = await import('../src/range-solver-state.js');
+  prefs.setScopeTargetOn(true);
+  prefs.setScopeViewOn(true);
+  const load = { id: 'c1', name: 'Load', muzzleVelocity: 850, referenceTempC: 15, velocityTempSensitivity: 0, bulletId: 'nato-m855' };
+  userRifle({ scopeId: 'sb-pm2-3-20x50', reticleId: 'sb-p4fl', cartridges: [{ ...load, muzzleVelocitySD: 5, precision: { mode: 'own', r50Rad: mradToRad(0.1) } }] });
+  saveRifleState({ library: { rifleId: 'user-rifle-1', cartridgeId: 'c1' } });
+  saveRangeSolverTargetState({ rangeM: 300, losAngleRad: 0 });
+  let { container, cleanup } = await mountSolver();
+  const text = () => byClass(container, 'scope-view-hit-probability')[0];
+  await waitFor(() => text() && text().style.display === '' && /^\d+\/\d+ %$/.test(text().textContent), 'the hit probability');
+  assert.equal(byClass(container, 'scope-view-ellipses-toggle')[0].style.display, '');
+  cleanup();
+
+  userRifle({ scopeId: 'sb-pm2-3-20x50', reticleId: 'sb-p4fl', cartridges: [load] });
+  ({ container, cleanup } = await mountSolver());
+  await waitFor(() => byClass(container, 'scope-view-mark-ring').length === 1, 'the solved shot');
+  await settle(150);
+  assert.equal(text().style.display, 'none', 'nothing without the cartridge\'s values');
+  assert.equal(byClass(container, 'scope-view-ellipses-toggle')[0].style.display, 'none');
+  cleanup();
+});
+
+test('the Fire! pane\'s hit probability element: same numbers as the scope view, computed without it too, only with the cartridge\'s data', async () => {
+  const { saveRangeSolverTargetState } = await import('../src/range-solver-state.js');
+  prefs.setScopeTargetOn(true);
+  prefs.setScopeViewOn(true);
+  setFireConfig({ hitProbability: true });
+  const load = { id: 'c1', name: 'Load', muzzleVelocity: 850, referenceTempC: 15, velocityTempSensitivity: 0, bulletId: 'nato-m855' };
+  const withData = { ...load, muzzleVelocitySD: 5, precision: { mode: 'own', r50Rad: mradToRad(0.1) } };
+  userRifle({ scopeId: 'sb-pm2-3-20x50', reticleId: 'sb-p4fl', cartridges: [withData] });
+  saveRifleState({ library: { rifleId: 'user-rifle-1', cartridgeId: 'c1' } });
+  saveRangeSolverTargetState({ rangeM: 400, losAngleRad: 0 });
+  try {
+    let { container, cleanup } = await mountSolver();
+    const values = () => byClass(container, 'fire-hp-value').map((n) => n.textContent);
+    const scopeText = () => byClass(container, 'scope-view-hit-probability')[0]?.textContent || '';
+    await waitFor(() => /^\d+ %$/.test(values()[0] || '') && /\//.test(scopeText()), 'both hit probabilities');
+    const [first, corrected] = values().map((v) => v.replace(' %', ''));
+    assert.equal(scopeText(), `${first}/${corrected} %`, 'one result for both');
+    assert.ok(byClass(container, 'fire-hp-ellipse').length === 2);
+    assert.equal(byClass(container, 'fire-hp-grid-key')[0].textContent, 'mrad', 'the rifle\'s click unit');
+    cleanup();
+
+    setFireConfig({ scope: false });
+    ({ container, cleanup } = await mountSolver());
+    await waitFor(() => /^\d+ %$/.test(values()[0] || ''), 'the element without the scope view');
+    assert.deepEqual(values(), [`${first} %`, `${corrected} %`]);
+    cleanup();
+
+    userRifle({ scopeId: 'sb-pm2-3-20x50', reticleId: 'sb-p4fl', cartridges: [load] });
+    ({ container, cleanup } = await mountSolver());
+    await settle(150);
+    const pane = byClass(container, 'fire-pane')[0];
+    assert.equal(byClass(pane, 'fire-cell-hit-probability').length, 0, 'not laid out without the cartridge\'s data');
+    cleanup();
+  } finally {
+    setFireConfig({ hitProbability: false });
+  }
 });

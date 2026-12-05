@@ -1452,6 +1452,11 @@ canvas { display: block; width: 100%; }
 .legend-swatch-conditions { border-style: dashed; border-color: var(--conditions-error); }
 .legend-swatch-own-precision { border-style: dashed; border-color: var(--own-precision-error); }
 
+/* Hit Probability's "Save typical" / "Load typical" row, with its short
+   confirmation beside the buttons. */
+.hp-typical-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.hp-typical-status { font-size: 12px; color: var(--dim); }
+
 /* Wind direction dial (src/ui/wind-direction-dial.js) — the "clock" vs
    "clean" skin only changes which SVG elements buildFace() draws; both
    are styled by the same classes below. */

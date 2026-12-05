@@ -10,8 +10,12 @@
 // size, on its own line when there is room and beside a narrow range/LoS
 // column otherwise.
 //
+// The hit probability, when shown, always comes right after the flight
+// data, wherever that is.
+//
 // A layout is a tree. A leaf is an element id ('gun', 'context', 'scope',
-// 'readout', 'flight', 'manual', 'list', 'wind', 'picker'); a container is
+// 'readout', 'hitProbability', 'flight', 'manual', 'list', 'wind',
+// 'picker'); a container is
 // { dir, w, items } with dir 'col' or 'row' (a grid along that axis),
 // 'wrap' (columns side by side that wrap below the fold when they don't
 // fit at their floors) or 'pair' (two items side by side when both fit,
@@ -41,6 +45,12 @@ const READOUT_W_FACTOR = 0.39; // font ≤ 39 % of one stat's width
 const LIST = { w: 240, h: 25 + 64 + 2 * 34 + 2 }; // header, selected row, two rows, border
 const WIND = { w: 187, h: 130 }; // dial 130 px; the control is 1.44 × the dial wide
 const PICKER = 160;
+// The hit probability: the target view's side, and one number with its
+// label. Row form: view, first shot and corrected shot side by side;
+// stacked: the two numbers above each other beside the view.
+const HIT_PROBABILITY = { view: 112, stat: 96 };
+const HIT_PROBABILITY_ROW_W = HIT_PROBABILITY.view + 2 * (FIRE_LAYOUT_GAP + HIT_PROBABILITY.stat);
+const HIT_PROBABILITY_STACK_W = HIT_PROBABILITY.view + FIRE_LAYOUT_GAP + HIT_PROBABILITY.stat;
 const WIND_W_PER_D = 1.44;
 // The narrow range/LoS column beside the wind dial (phone portrait): the
 // range field across it; the LoS field, without its angle glyph, and the
@@ -60,7 +70,7 @@ const row = (w, items) => ({ dir: 'row', w, items });
 function tabletPortraitTree() {
   return col(1, [leaf('gun'), leaf('context'), leaf('scope', { w: 10 }),
     row(3.5, [leaf('readout', { mode: 'stack', w: 1 }), leaf('wind', { w: 1.4 })]),
-    leaf('flight'), leaf('manual'), targetsPair()]);
+    leaf('flight'), leaf('hitProbability', { w: 2, minMode: 'row' }), leaf('manual'), targetsPair()]);
 }
 
 const targetsPair = () => ({ dir: 'pair', w: 4.5, items: [leaf('list', { w: 1 }), leaf('picker', { w: 1 })] });
@@ -74,7 +84,8 @@ export function phonePortrait(ctx) {
 
 // Portrait on a phone: gun, location line, scope, the readout side by side
 // across the pane (as tall as the full-size readout even with the scope),
-// flight data, then the wind dial and range/LoS, then list and picker.
+// flight data and the hit probability, then the wind dial and range/LoS,
+// then list and picker.
 // The dial and range/LoS take separate lines when those fit the pane
 // without scrolling, leave the scope its full width, and give the dial at
 // least the size it gets beside range/LoS; otherwise the dial sits beside
@@ -83,7 +94,7 @@ export function phonePortrait(ctx) {
 function phonePortraitTree(effective, ctx) {
   const dial = Math.max(WIND.h, Math.floor((ctx.paneWidth - FIRE_LAYOUT_GAP - MANUAL_NARROW_W) / WIND_W_PER_D));
   const head = [leaf('gun'), leaf('context'), leaf('scope', { w: 10 }),
-    leaf('readout', { w: 1.5, minMode: 'row', strip: true }), leaf('flight')];
+    leaf('readout', { w: 1.5, minMode: 'row', strip: true }), leaf('flight'), leaf('hitProbability', { w: 1.5, minMode: 'row' })];
   const lines = col(1, [...head, leaf('wind', { w: 2.5, dial }), leaf('manual', { oneRow: true }), targetsPair()]);
   if (linesFit(lines, effective, ctx)) return lines;
   return col(1, [...head, row(2.5, [leaf('manual', { narrow: true }), leaf('wind', { w: 1, dial })]), targetsPair()]);
@@ -119,28 +130,29 @@ function landscapeTree(effective, ctx) {
     // The targets join the inputs column, so the scope's column widens.
     fold = wrap([
       col(1.6, [...head(), leaf('scope', { w: 5 }), leaf('readout', { w: 1.5, minMode: 'row' })]),
-      col(1.2, [leaf('manual'), leaf('wind', { w: 1.2 }), leaf('list', { w: 1.5 }), leaf('picker', { w: 1.8 }), leaf('flight')])]);
+      col(1.2, [leaf('manual'), leaf('wind', { w: 1.2 }), leaf('list', { w: 1.5 }), leaf('picker', { w: 1.8 }), leaf('flight'), leaf('hitProbability', { w: 1.5 })])]);
   } else if (!scope && readout && targetCount) {
     // The readout, side by side, joins the inputs column under the gun.
     fold = wrap([
-      col(1.2, [...head(), leaf('readout', { w: 1, minMode: 'row' }), leaf('manual'), leaf('wind', { w: 2 }), leaf('flight')]),
+      col(1.2, [...head(), leaf('readout', { w: 1, minMode: 'row' }), leaf('manual'), leaf('wind', { w: 2 }), leaf('flight'), leaf('hitProbability', { w: 1.2 })]),
       col(1, targets())]);
   } else if (!scope && readout) {
     // Readout alone: its column takes most of the width so the pair fits
     // side by side at a useful size.
     fold = wrap([
-      col(2.4, [...head(), leaf('readout', { w: 1, minMode: 'row' }), leaf('flight')]),
+      col(2.4, [...head(), leaf('readout', { w: 1, minMode: 'row' }), leaf('flight'), leaf('hitProbability', { w: 1, minMode: 'row' })]),
       col(1, [leaf('manual'), leaf('wind', { w: 1.5 })])]);
   }
   if (fold && fitsPane(pruneLayout(fold, effective), ctx)) return fold;
 
   if (scope || readout) {
     return wrap([
-      col(1.6, [...head(), leaf('scope', { w: 5 }), leaf('readout', { w: 1.5, minMode: scope ? 'row' : 'stack' }), ...(scope ? [] : [leaf('flight')])]),
-      col(1.2, [leaf('manual'), leaf('wind', { w: 1.5 }), ...(scope ? [leaf('flight')] : [])]),
+      col(1.6, [...head(), leaf('scope', { w: 5 }), leaf('readout', { w: 1.5, minMode: scope ? 'row' : 'stack' }),
+        ...(scope ? [] : [leaf('flight'), leaf('hitProbability', { w: 1.5 })])]),
+      col(1.2, [leaf('manual'), leaf('wind', { w: 1.5 }), ...(scope ? [leaf('flight'), leaf('hitProbability', { w: 1.5 })] : [])]),
       col(0.8, targets())]);
   }
-  return wrap([col(1, [...head(), leaf('manual'), leaf('wind', { w: 1.5 }), leaf('flight')]), col(1, targets())]);
+  return wrap([col(1, [...head(), leaf('manual'), leaf('wind', { w: 1.5 }), leaf('flight'), leaf('hitProbability', { w: 1 })]), col(1, targets())]);
 }
 
 // True when the columns sit side by side within the pane's width and each
@@ -197,6 +209,12 @@ export function leafFloor(node, ctx) {
       return ctx.scopeFull
         ? { w: ctx.paneWidth, h: ctx.paneWidth - SCOPE_CORNER + SCOPE_RING_BELOW + SCOPE_CORNER }
         : { w: SCOPE_FLOOR + SCOPE_CORNER + SCOPE_RING_BESIDE, h: SCOPE_FLOOR + SCOPE_CORNER };
+    case 'hitProbability': {
+      // Side by side when asked for and the pane is wide enough, else the
+      // numbers stacked beside the view.
+      const rowForm = node.minMode === 'row' && (!ctx.paneWidth || ctx.paneWidth >= HIT_PROBABILITY_ROW_W);
+      return { w: rowForm ? HIT_PROBABILITY_ROW_W : HIT_PROBABILITY_STACK_W, h: HIT_PROBABILITY.view };
+    }
     case 'list': return { ...LIST };
     case 'wind':
       // `dial`: a larger floor diameter, as far as the pane width allows.

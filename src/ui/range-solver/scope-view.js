@@ -20,6 +20,21 @@
 // its true size for its range and the zoom. Offered with the `target`
 // option, with a toggle in the top-right corner.
 //
+// setHitProbability(result | null) — the shot's hit probability
+// (range-solver-hit-probability.js), shown with the target: "first/
+// corrected %" over the reticle in the top-right quadrant, mirroring the
+// magnification's place. With it, a second toggle beside the target's,
+// zoom to ellipses: the two 95% dispersion ellipses (own, condition
+// errors) round the point of aim, and the whole field — glass, target,
+// reticle — panned and magnified so the box holding the target and both
+// ellipses spans ELLIPSE_VIEW_FILL of the square, no longer bounded by the
+// field of view (glass over the whole square, no rim). Meanwhile the zoom
+// is frozen (ring, pinch and wheel, zoom to reticle all off, their
+// magnification readouts hidden) and of the overlays only the wind holds
+// are drawn, on the aiming mark's level. wantsHitProbability() says
+// whether a result would be shown; `onHitProbabilityWanted` is called
+// when that may have changed.
+//
 // The mode switch's buttons say what is held; with neither on, elevation
 // and windage are both dialed and the aiming point is the centre.
 //
@@ -83,7 +98,8 @@ import { el, clear } from '../../dom.js';
 import { svgEl } from '../../svg.js';
 import { t } from '../../i18n.js';
 import {
-  scopeTargetIcon, holdIcon, dialElevationIcon, zoomToReticleIcon, bdcOverlayIcon, holdoverMarkIcon, windHoldsIcon
+  scopeTargetIcon, holdIcon, dialElevationIcon, zoomToReticleIcon, bdcOverlayIcon, holdoverMarkIcon, windHoldsIcon,
+  dispersionEllipsesIcon
 } from '../nav-icons.js';
 import { fmt } from '../../reticle/render.js';
 import { scopeOptics } from '../../scope-record.js';
@@ -91,7 +107,7 @@ import {
   aimAngle, sightPicture, ringRange, settleZoom, initialZoom, zoomLabel, subtensionFactor, toReticleSubtension
 } from '../../reticle/sight-picture.js';
 import {
-  isScopeTargetOn, setScopeTargetOn, getScopeAimMode, setScopeAimMode, isScopeBdcOverlayOn, setScopeBdcOverlayOn,
+  isScopeTargetOn, setScopeTargetOn, isScopeEllipsesOn, setScopeEllipsesOn, getScopeAimMode, setScopeAimMode, isScopeBdcOverlayOn, setScopeBdcOverlayOn,
   isScopeHoldoverOn, setScopeHoldoverOn, isScopeWindHoldsOn, setScopeWindHoldsOn, getReticleOverlayColor, reticleOverlayHex, getReticleOverlayShape, getBdcRangeDisplay
 } from '../../range-solver-prefs.js';
 import { calloutLayout, CAP_HEIGHT, LEADER_STROKE } from './bdc-callouts.js';
@@ -104,7 +120,10 @@ import { zoomGestures, wheelStepZoom } from '../zoom-gestures.js';
 import {
   reticleZoomExtent, reticleZoomFit, stepReticleZoom, RETICLE_ZOOM_MIN, RETICLE_ZOOM_MAX
 } from '../../reticle/reticle-zoom.js';
-import { linearToAngleAtRange } from '../../quantity.js';
+import { linearToAngleAtRange, fractionToPercent } from '../../quantity.js';
+import {
+  ELLIPSE_VIEW_FILL, ELLIPSE_STROKE, ELLIPSE_DASH, dispersionEllipses, ellipseFrameBox
+} from './ellipse-framing.js';
 
 // The aiming modes with a button; 'dial' is neither.
 const BUTTON_MODES = ['hold', 'dialElevation'];
@@ -166,7 +185,7 @@ const BDC_LEADER_HALO = 1.5;
 // otherwise, so a hidden control keeps nothing out.
 const BDC_CONTROL_ZONES_PX = {
   topLeft: { width: 72, height: 40 },
-  topRight: { width: 40, height: 40 },
+  topRight: { width: 74, height: 40 },
   bottomLeft: { width: 98, height: 64 },
   bottomRight: { width: 104, height: 64 }
 };
@@ -224,6 +243,8 @@ export const rangeSolverScopeSettings = {
   setWindOn: setScopeWindHoldsOn,
   targetOn: isScopeTargetOn,
   setTargetOn: setScopeTargetOn,
+  ellipsesOn: isScopeEllipsesOn,
+  setEllipsesOn: setScopeEllipsesOn,
   aimMode: getScopeAimMode,
   setAimMode: setScopeAimMode,
   zoomFor: (scopeId) => zoomByScope.get(scopeId),
@@ -313,12 +334,14 @@ function printLabel(text, ink, fontFamily) {
 // `settings`: see rangeSolverScopeSettings. `aimMode`: a fixed aiming
 // mode ('hold' or 'dialElevation') with its switch left out, or null for
 // the switch. `holdover`: whether the holdover mark is offered at all.
-// `target`: whether drawing the target is.
-// `fitBox`: size the reticle and place the ring from the view's own box.
+// `target`: whether drawing the target is (and with it the hit
+// probability and zoom to ellipses; `settings` then needs ellipsesOn and
+// setEllipsesOn). `fitBox`: size the reticle and place the ring from the view's own box.
 // `ringPosition`: 'auto', 'beside', 'below' or 'hidden' (see the module
 // comment).
 export function scopeView({
-  onBdcChange = () => {}, settings = rangeSolverScopeSettings, aimMode = null, holdover = true, target = false, fitBox = false, ringPosition = 'auto'
+  onBdcChange = () => {}, onHitProbabilityWanted = () => {}, settings = rangeSolverScopeSettings, aimMode = null, holdover = true, target = false,
+  fitBox = false, ringPosition = 'auto'
 } = {}) {
   clipCounter += 1;
   const clipId = `scope-view-clip-${clipCounter}`;
@@ -332,6 +355,11 @@ export function scopeView({
   let targetOn = target && settings.targetOn();
   let targetArtwork = null;
   let targetNode = null;
+  let ellipsesOn = target && settings.ellipsesOn();
+  let hitProbability = null;
+  // Zoom to ellipses' framing as last drawn ({ m, cx, cy }), or null while
+  // the view is not zoomed to ellipses — what the zoom controls check.
+  let ellipseView = null;
   // Settings' reticle overlay colour and shape, read once: Settings is a
   // page of its own, so they can't change under a mounted view.
   const overlayColor = getReticleOverlayColor();
@@ -354,11 +382,17 @@ export function scopeView({
   // user space, so the clip circle scales with it. The mark sits outside
   // it, at screen size, under a clip circle of the magnified radius.
   const targetLayer = svgEl('g', { class: 'scope-view-target', 'clip-path': `url(#${clipId})` });
+  const ellipseLayer = svgEl('g', { class: 'scope-view-ellipses', 'clip-path': `url(#${clipId})` });
+  // The glass, the rim and the field's clip circle — which zoom to
+  // ellipses widens to the whole square.
+  const glassCircle = fieldCircle('reticle-glass');
+  const rimCircle = fieldCircle('reticle-rim');
+  const fieldClipCircle = fieldCircle('');
   const fieldGroup = svgEl('g', { class: 'scope-view-field' }, [
-    fieldCircle('reticle-glass'),
-    ...(target ? [targetLayer] : []),
+    glassCircle,
+    ...(target ? [targetLayer, ellipseLayer] : []),
     svgEl('g', { 'clip-path': `url(#${clipId})` }, [zoomGroup]),
-    fieldCircle('reticle-rim')
+    rimCircle
   ]);
   const markClipCircle = fieldCircle('');
   // The Callout display's numbers and leaders, free to use the square
@@ -371,16 +405,24 @@ export function scopeView({
     'font-size': fmt(ZOOM_LABEL_SIZE), 'stroke-width': fmt(ZOOM_LABEL_OUTLINE), 'text-anchor': 'middle'
   });
   zoomLabelText.style.display = 'none';
+  // The hit probability, mirroring the magnification across the vertical axis.
+  const hitProbabilityText = svgEl('text', {
+    class: 'scope-view-zoom-label scope-view-hit-probability', x: fmt(HALF + ZOOM_LABEL_OFFSET),
+    y: fmt(HALF - ZOOM_LABEL_OFFSET + (CAP_HEIGHT * ZOOM_LABEL_SIZE) / 2),
+    'font-size': fmt(ZOOM_LABEL_SIZE), 'stroke-width': fmt(ZOOM_LABEL_OUTLINE), 'text-anchor': 'middle'
+  });
+  hitProbabilityText.style.display = 'none';
   const svg = svgEl('svg', {
     viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'scope-view-canvas', role: 'img', 'aria-label': t('rangeSolver.scopeView.canvasLabel')
   }, [
     svgEl('defs', {}, [
-      svgEl('clipPath', { id: clipId }, [fieldCircle('')]),
+      svgEl('clipPath', { id: clipId }, [fieldClipCircle]),
       svgEl('clipPath', { id: markClipId }, [markClipCircle])
     ]),
     svgEl('circle', { class: 'reticle-outside', cx: fmt(HALF), cy: fmt(HALF), r: fmt(HALF) }),
     fieldGroup,
     zoomLabelText,
+    hitProbabilityText,
     svgEl('g', { 'clip-path': `url(#${markClipId})` }, [bdcLayer, markLayer]),
     calloutLayer,
     arrowLayer
@@ -402,7 +444,7 @@ export function scopeView({
     scheduleRender();
   }
   reticleZoomButton.addEventListener('click', () => {
-    if (!optic?.reticleZoomFit) return;
+    if (!optic?.reticleZoomFit || ellipseView) return;
     reticleZoomOn = !reticleZoomOn;
     if (reticleZoomOn && !Number.isFinite(reticleZoom)) reticleZoom = optic.reticleZoomFit;
     rememberReticleZoom();
@@ -411,7 +453,7 @@ export function scopeView({
     const name = t(`rangeSolver.scopeView.${key}`);
     const button = el('button', { type: 'button', class: 'scope-view-segment', title: name, 'aria-label': name }, [text]);
     button.addEventListener('click', () => {
-      if (!optic?.reticleZoomFit || !reticleZoomOn) return;
+      if (!optic?.reticleZoomFit || !reticleZoomOn || ellipseView) return;
       reticleZoom = stepReticleZoom(reticleZoom, direction, optic.reticleZoomFit);
       rememberReticleZoom();
     });
@@ -455,8 +497,16 @@ export function scopeView({
   const targetButton = overlayToggle('target', 'scope-view-target-toggle', scopeTargetIcon, () => {
     targetOn = !targetOn;
     settings.setTargetOn(targetOn);
+    onHitProbabilityWanted();
   });
-  if (target) corner.appendChild(targetButton);
+  const ellipsesButton = overlayToggle('ellipses', 'scope-view-ellipses-toggle', dispersionEllipsesIcon, () => {
+    ellipsesOn = !ellipsesOn;
+    settings.setEllipsesOn(ellipsesOn);
+  });
+  if (target) {
+    corner.appendChild(ellipsesButton);
+    corner.appendChild(targetButton);
+  }
   const bdcWindValue = el('span', { class: 'scope-view-bdc-wind-value' });
   const cornerBottomLeft = el('div', { class: 'scope-view-corner-bottom-left' }, [
     bdcWindValue, el('div', { class: 'scope-view-overlay-row' }, [holdoverButton, bdcButton, windButton])
@@ -483,7 +533,7 @@ export function scopeView({
   // Pinch and wheel (see the module comment). What they zoom: its value,
   // its limits, how a candidate settles, how it is applied — or null.
   function gestureTarget() {
-    if (!optic) return null;
+    if (!optic || ellipseView) return null;
     if (optic.range) return { value: zoom, range: optic.range, settle: (z) => settleZoom(optic.optics, z), apply: setZoom };
     if (!optic.reticleZoomFit || !reticleZoomOn) return null;
     return {
@@ -671,6 +721,9 @@ export function scopeView({
   const wantsWind = () => windAvailable() && windOn;
   const wantsHoldoverWind = () => wantsWind() && holdoverOn && !wantsBdc();
   const wantsBdcTables = () => wantsBdc() || wantsHoldoverWind();
+  // Whether a hit probability would be shown (the target on), and is.
+  const wantsHitProbability = () => !!optic && targetOn;
+  const hitProbabilityShown = () => wantsHitProbability() && !!hitProbability && !!shot;
 
   function renderToggle(button, on) {
     button.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -680,10 +733,13 @@ export function scopeView({
   function renderOverlayToggles() {
     targetButton.style.display = optic ? '' : 'none';
     renderToggle(targetButton, targetOn);
+    ellipsesButton.style.display = hitProbabilityShown() ? '' : 'none';
+    renderToggle(ellipsesButton, ellipsesOn);
     cornerBottomLeft.style.display = optic ? '' : 'none';
-    holdoverButton.style.display = holdover ? '' : 'none';
+    // Zoom to ellipses draws only the wind holds of the overlays.
+    holdoverButton.style.display = holdover && !ellipseView ? '' : 'none';
     renderToggle(holdoverButton, holdoverOn);
-    bdcButton.style.display = bdcAvailable() ? '' : 'none';
+    bdcButton.style.display = bdcAvailable() && !ellipseView ? '' : 'none';
     renderToggle(bdcButton, wantsBdc());
     windButton.style.display = windAvailable() ? '' : 'none';
     windButton.disabled = !windAvailable();
@@ -716,6 +772,7 @@ export function scopeView({
   // Upwind: the label beside the mark's hold on the side the wind comes
   // from (`shot.crosswindMs`, positive from the right; the right with
   // none), that side's wind holds left out. Callout: renderCallouts.
+  // Zoom to ellipses: only the wind holds, on the aiming mark's level.
   function renderBdc(scale, fieldRadius) {
     if (!wantsBdcTables() || !bdcTables || !shot) return;
     const { optics } = optic;
@@ -752,9 +809,10 @@ export function scopeView({
       return [halo, cross];
     };
     const windsOf = (row) => (wantsWind() ? row.winds : []);
-    if (!wantsBdc()) {
+    if (!wantsBdc() || ellipseView) {
       // The wind holds on the aiming mark's level, round its hold with no
       // crosswind.
+      if (!wantsWind()) return;
       const holds = windHolds({ still: bdcTables.still, referenceSpeed: bdcTables.referenceSpeed, rangeM: shot.rangeM });
       if (!holds) return;
       const cy = HALF + aimAngle(shot, mode).y / subtensionFactor(optics, zoom) * scale;
@@ -875,22 +933,78 @@ export function scopeView({
     }
   }
 
-  // The target (see setTarget), `k` drawing units per radian of reticle
-  // subtension. Zoom to reticle magnifies it with the rest of the field.
-  function renderTarget(k) {
+  // Where the target's point of aim (the aiming point) is drawn, (ax, ay),
+  // and `unit` drawing units per metre at the target's range, with `k`
+  // drawing units per radian of reticle subtension, before any
+  // magnification of the field — or null without a solved shot.
+  function targetPlacement(k) {
     const size = shot ? linearToAngleAtRange(1, shot.rangeM) : NaN;
     const angle = shot ? aimAngle(shot, mode) : null;
-    const shown = targetOn && targetNode && size > 0 && Number.isFinite(angle.x) && Number.isFinite(angle.y);
-    targetLayer.style.display = shown ? '' : 'none';
-    if (!shown) return;
-    // Drawing units per metre at the target.
+    if (!(size > 0) || !Number.isFinite(angle.x) || !Number.isFinite(angle.y)) return null;
     const unit = toReticleSubtension({ x: size, y: 0 }, optic.optics, zoom).x * k;
     const point = toReticleSubtension(angle, optic.optics, zoom);
-    const x = fmt(HALF + point.x * k - targetArtwork.aimXM * unit);
-    const y = fmt(HALF + point.y * k - targetArtwork.aimYM * unit);
+    const placement = { ax: HALF + point.x * k, ay: HALF + point.y * k, unit };
+    return Object.values(placement).every(Number.isFinite) ? placement : null;
+  }
+
+  // The target (see setTarget). Zoom to reticle and zoom to ellipses
+  // magnify it with the rest of the field.
+  function renderTarget(placement) {
+    const shown = targetOn && targetNode && !!placement;
+    targetLayer.style.display = shown ? '' : 'none';
+    if (!shown) return;
+    const { ax, ay, unit } = placement;
+    const x = fmt(ax - targetArtwork.aimXM * unit);
+    const y = fmt(ay - targetArtwork.aimYM * unit);
     const width = fmt(targetArtwork.widthM * unit);
     const height = fmt(targetArtwork.heightM * unit);
     setAttrs(targetNode, targetArtwork.round ? { x, y, width, height, rx: fmt((targetArtwork.widthM * unit) / 2) } : { x, y, width, height });
+  }
+
+  // Zoom to ellipses' framing (ellipse-framing.js): the box holding the
+  // target and both ellipses, its centre (cx, cy) brought to the square's
+  // centre and its larger side magnified (m) to ELLIPSE_VIEW_FILL of the
+  // square. Null when it is off or can't be framed.
+  function ellipseFraming(placement) {
+    if (!ellipsesOn || !hitProbabilityShown() || !placement) return null;
+    const { ax, ay, unit } = placement;
+    const box = ellipseFrameBox(targetNode ? targetArtwork : null, dispersionEllipses(hitProbability));
+    if (!box) return null;
+    const side = Math.max(box.x1 - box.x0, box.y1 - box.y0) * unit;
+    const m = (ELLIPSE_VIEW_FILL * SIZE) / side;
+    const framing = { m, cx: ax + ((box.x0 + box.x1) / 2) * unit, cy: ay + ((box.y0 + box.y1) / 2) * unit };
+    return side > 0 && Object.values(framing).every(Number.isFinite) ? framing : null;
+  }
+
+  // The ellipses, in zoom to ellipses only, dashed; their strokes keep
+  // their size on screen whatever the magnification.
+  function renderEllipses(placement) {
+    clear(ellipseLayer);
+    if (!ellipseView) return;
+    const { ax, ay, unit } = placement;
+    const width = ELLIPSE_STROKE / ellipseView.m;
+    const dash = ELLIPSE_DASH.map((d) => fmt(d / ellipseView.m)).join(' ');
+    for (const { kind, rxM, ryM, colour } of dispersionEllipses(hitProbability)) {
+      ellipseLayer.appendChild(svgEl('ellipse', {
+        class: `scope-view-ellipse scope-view-ellipse-${kind}`, cx: fmt(ax), cy: fmt(ay), rx: fmt(rxM * unit), ry: fmt(ryM * unit),
+        fill: 'none', stroke: colour, 'stroke-width': fmt(width), 'stroke-dasharray': dash
+      }));
+    }
+  }
+
+  // The hit probability over the reticle, and in the view's accessible name.
+  function renderHitProbability() {
+    if (!hitProbabilityShown()) {
+      hitProbabilityText.style.display = 'none';
+      hitProbabilityText.textContent = '';
+      return;
+    }
+    const percent = (fraction) => String(Math.round(fractionToPercent(fraction)));
+    const first = percent(hitProbability.firstShot);
+    const corrected = percent(hitProbability.correctedShot);
+    hitProbabilityText.textContent = `${first}/${corrected} %`;
+    hitProbabilityText.style.display = '';
+    svg.setAttribute('aria-label', `${svg.getAttribute('aria-label')} — ${t('rangeSolver.scopeView.hitProbabilityLabel', { first, corrected })}`);
   }
 
   const scaleTransform = (s) => (Math.abs(s - 1) < 1e-9
@@ -899,7 +1013,7 @@ export function scopeView({
   // Zoom to reticle's control and label, and the magnification it adds
   // (1 while off or not offered).
   function renderReticleZoom() {
-    const available = !!optic?.reticleZoomFit;
+    const available = !!optic?.reticleZoomFit && !ellipseView;
     const on = available && reticleZoomOn;
     const factor = on ? reticleZoom : 1;
     cornerBottomRight.style.display = available ? '' : 'none';
@@ -909,7 +1023,34 @@ export function scopeView({
     reticleZoomOut.disabled = !(factor > RETICLE_ZOOM_MIN);
     reticleZoomIn.disabled = !(factor < RETICLE_ZOOM_MAX);
     svg.classList.toggle('reticle-zoomed', on);
+    if (ellipseView) {
+      // The field panned and magnified; the overlays at their own size,
+      // moved the same way (renderBdc draws them magnified about the
+      // centre, this group's translation does the rest). The picture is
+      // no longer bounded by the field of view: glass over the whole
+      // square, no rim, nothing clipped but by the square — the aiming
+      // point (and so the target) often lies outside the field at a long
+      // range held on the reticle.
+      const { m, cx, cy } = ellipseView;
+      const shiftX = m * (HALF - cx);
+      const shiftY = m * (HALF - cy);
+      fieldGroup.setAttribute('transform', `translate(${fmt(HALF)} ${fmt(HALF)}) scale(${m.toPrecision(6)}) translate(${fmt(-cx)} ${fmt(-cy)})`);
+      bdcLayer.setAttribute('transform', `translate(${fmt(shiftX)} ${fmt(shiftY)})`);
+      // The square's farthest corner from the field's centre, in the field's units.
+      const reach = Math.max(...[0, SIZE].flatMap((x) => [0, SIZE].map((y) => Math.hypot(cx + (x - HALF) / m - HALF, cy + (y - HALF) / m - HALF))));
+      for (const circle of [glassCircle, fieldClipCircle]) circle.setAttribute('r', fmt(reach * 1.01));
+      rimCircle.style.display = 'none';
+      markClipCircle.setAttribute('cx', fmt(HALF));
+      markClipCircle.setAttribute('cy', fmt(HALF));
+      markClipCircle.setAttribute('r', fmt(SIZE));
+      return m;
+    }
+    for (const circle of [glassCircle, fieldClipCircle]) circle.setAttribute('r', fmt(FIT_RADIUS));
+    rimCircle.style.display = '';
     fieldGroup.setAttribute('transform', scaleTransform(factor));
+    bdcLayer.setAttribute('transform', '');
+    markClipCircle.setAttribute('cx', fmt(HALF));
+    markClipCircle.setAttribute('cy', fmt(HALF));
     markClipCircle.setAttribute('r', fmt(FIT_RADIUS * factor));
     if (on) {
       const values = { nominal: zoomLabel(optic.optics.zoomMax), extra: zoomLabel(factor) };
@@ -928,13 +1069,21 @@ export function scopeView({
     clear(bdcLayer);
     clear(calloutLayer);
     clear(arrowLayer);
+    const placement = optic ? targetPlacement(scaleAt(zoom)) : null;
+    ellipseView = ellipseFraming(placement);
     renderOverlayToggles();
     svg.setAttribute('aria-label', t('rangeSolver.scopeView.canvasLabel'));
     const magnification = renderReticleZoom();
-    zoomLabelText.style.display = ringHidden && optic?.range ? '' : 'none';
+    // Zoom to ellipses freezes the scope's zoom, and the picture's
+    // magnification is no longer the ring's: no readout of it.
+    ring.setDisabled(!!ellipseView);
+    zoomValue.style.visibility = ellipseView ? 'hidden' : '';
+    zoomLabelText.style.display = ringHidden && optic?.range && !ellipseView ? '' : 'none';
     if (!optic) {
       zoomGroup.setAttribute('transform', '');
       targetLayer.style.display = 'none';
+      clear(ellipseLayer);
+      hitProbabilityText.style.display = 'none';
       zoomValue.textContent = '';
       zoomLabelText.textContent = '';
       sfpNote.textContent = '';
@@ -951,9 +1100,11 @@ export function scopeView({
       ? t('rangeSolver.scopeView.sfpScale', { factor: String(Number(factor.toFixed(2))) })
       : '';
 
-    renderTarget(k);
+    renderTarget(placement);
+    renderEllipses(placement);
+    renderHitProbability();
     renderBdc(k * magnification, FIT_RADIUS * magnification);
-    if (!shot || !holdoverOn) return;
+    if (!shot || !holdoverOn || ellipseView) return;
     const angle = aimAngle(shot, mode);
     if (!Number.isFinite(angle.x) || !Number.isFinite(angle.y)) return;
     // Inside: clear of the (magnified) rim and of the square's edges by
@@ -968,7 +1119,7 @@ export function scopeView({
       for (const n of markNodes(HALF + dx, HALF + dy)) markLayer.appendChild(n);
     } else {
       for (const n of arrowNode(picture.direction, fieldRadius)) arrowLayer.appendChild(n);
-      svg.setAttribute('aria-label', `${t('rangeSolver.scopeView.canvasLabel')} — ${t('rangeSolver.scopeView.offField')}`);
+      svg.setAttribute('aria-label', `${svg.getAttribute('aria-label')} — ${t('rangeSolver.scopeView.offField')}`);
     }
   }
 
@@ -1018,6 +1169,11 @@ export function scopeView({
 
   function setShot(next) {
     shot = next;
+    scheduleRender();
+  }
+
+  function setHitProbability(next) {
+    hitProbability = next;
     scheduleRender();
   }
 
@@ -1075,6 +1231,8 @@ export function scopeView({
     setOptic,
     setShot,
     setTarget,
+    setHitProbability,
+    wantsHitProbability,
     setBdcTables,
     wantsBdcTables,
     getZoom: () => zoom,

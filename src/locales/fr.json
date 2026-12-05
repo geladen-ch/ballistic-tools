@@ -386,6 +386,11 @@
     "syncHint": "Même sélection que sur la page Trajectoire — choisir une carabine ou une balle ici la met aussi à jour là-bas.",
     "ownErrorsHeading": "Erreurs propres au système",
     "conditionErrorsHeading": "Erreurs de conditions",
+    "saveTypical": "Enregistrer comme typiques",
+    "loadTypical": "Charger les typiques",
+    "typicalSaved": "Enregistrées comme typiques. Le Calculateur de terrain les utilise.",
+    "typicalLoaded": "Erreurs de conditions typiques chargées.",
+    "typicalInvalid": "Non enregistré : corrigez d’abord les champs signalés.",
     "simplifiedToggleLabel": "Utiliser la saisie simplifiée de précision combinée",
     "simplifiedHint": "Cette valeur représente la précision combinée de la carabine, de la munition et du tireur dans votre position de tir habituelle.",
     "movingTargetToggleLabel": "Cible mobile",
@@ -519,6 +524,11 @@
     "energyLabel": "Énergie",
     "secondsUnit": "s",
     "rangeCardRangeHeader": "Distance",
+    "hitProbability": {
+      "firstShot": "Premier tir",
+      "correctedShot": "Après correction de l’observateur",
+      "viewLabel": "Cible avec les ellipses de dispersion à 95 % de vos erreurs propres et des erreurs de conditions, sous une grille dans l’unité de clic de la lunette"
+    },
     "scopeView": {
       "canvasLabel": "Réticule avec le point de visée",
       "zoomLabel": "Grossissement",
@@ -536,6 +546,8 @@
       "reticleZoomOut": "Dézoomer",
       "reticleZoomIn": "Zoomer",
       "target": "Cible",
+      "ellipses": "Zoomer sur les ellipses de dispersion",
+      "hitProbabilityLabel": "Probabilité de toucher {{first}} %, second tir après correction de l’observateur {{corrected}} %",
       "holdoverMark": "Point de visée",
       "bdcOverlay": "Distances BDC",
       "windHolds": "Corrections de vent",
@@ -549,6 +561,7 @@
         "context": "Emplacement · météo",
         "scope": "Vue lunette",
         "readout": "Corrections",
+        "hitProbability": "Probabilité de toucher",
         "flight": "Données de vol",
         "manual": "Distance · site",
         "manualWithPicture": "Distance · site · icône photo",
@@ -562,6 +575,7 @@
       "screenBottom": "Bas de l’écran",
       "hints": {
         "noOptic": "L’arme active n’a pas de lunette avec réticule.",
+        "noHitProbabilityData": "La cartouche active n’a pas d’écart type de vitesse initiale ni de précision dans l’Arsenal.",
         "noLocation": "Aucun emplacement avec des cibles n’est actif.",
         "noPhoto": "L’emplacement actif n’a pas de photo.",
         "readoutOff": "Désactivé : seules les lignes choisies dans la liste affichent les corrections ; une cible saisie à la main n’en affiche aucune."

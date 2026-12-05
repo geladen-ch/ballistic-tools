@@ -173,6 +173,7 @@ const SCOPE_BDC_OVERLAY_COOKIE_NAME = 'ballistics_range_solver_scope_bdc_overlay
 const SCOPE_HOLDOVER_COOKIE_NAME = 'ballistics_range_solver_scope_holdover_v1';
 const SCOPE_WIND_HOLDS_COOKIE_NAME = 'ballistics_range_solver_scope_wind_holds_v1';
 const SCOPE_TARGET_COOKIE_NAME = 'ballistics_range_solver_scope_target_v1';
+const SCOPE_ELLIPSES_COOKIE_NAME = 'ballistics_range_solver_scope_ellipses_v1';
 
 function setFlagCookie(name, on) {
   try {
@@ -223,6 +224,17 @@ export function isScopeTargetOn() {
 
 export function setScopeTargetOn(on) {
   setFlagCookie(SCOPE_TARGET_COOKIE_NAME, on);
+}
+
+// Whether the scope view zooms onto the target with its 95% dispersion
+// ellipses (offered with the target and its hit probability). Off by
+// default.
+export function isScopeEllipsesOn() {
+  return getCookie(SCOPE_ELLIPSES_COOKIE_NAME) === 'true';
+}
+
+export function setScopeEllipsesOn(on) {
+  setFlagCookie(SCOPE_ELLIPSES_COOKIE_NAME, on);
 }
 
 // What the scope view's aiming mark shows: 'hold' (nothing dialed),

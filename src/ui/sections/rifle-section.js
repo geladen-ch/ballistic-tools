@@ -153,11 +153,11 @@ export function rifleSection({ slider = false, onInput, onLibraryCartridgeChange
         // The air this cartridge's zero was set in, when the cartridge
         // names one (null otherwise) -- see cartridge-zero-atmosphere-field.js.
         zeroAtmosphere: cartridge.zeroAtmosphere ?? null,
-        // Optional, Hit Probability-only — see cartridge-form.js's own
-        // muzzleVelocitySD/precision fields. Every other caller of this
-        // callback (Trajectory, Range Solver) ignores these two extra
-        // keys, same as it already ignores anything else it doesn't
-        // destructure out of this object.
+        // Optional — see cartridge-form.js's own muzzleVelocitySD/
+        // precision fields. Read by Hit Probability and by the Range
+        // Solver (its scope view's hit probability); Trajectory ignores
+        // them, as it ignores anything else it doesn't destructure out of
+        // this object.
         muzzleVelocitySD: cartridge.muzzleVelocitySD ?? null,
         precision: cartridge.precision ?? null
       } : null);

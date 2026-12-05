@@ -24,8 +24,8 @@ const byId = (root, id) => findAll(root, (n) => n.id === id)[0];
 
 const PHOTO = 'data:image/jpeg;base64,AAA';
 const loc = (photo, deg = 1) => ({ id: 'l', name: 'Range', photo, targets: [{ id: 't', rangeM: 300, losAngleRad: degToRad(deg) }] });
-const context = (over = {}) => ({ location: loc(PHOTO), hasOptic: true, orientation: 'portrait', pane: { width: 366, height: 758 }, vmin: 390, ...over });
-const draftAll = () => ({ scope: true, readout: true, list: true, picker: true, listRowsOptimal: true, ignoreLos: false, listRows: 6 });
+const context = (over = {}) => ({ location: loc(PHOTO), hasOptic: true, hasHitProbabilityData: true, orientation: 'portrait', pane: { width: 366, height: 758 }, vmin: 390, ...over });
+const draftAll = () => ({ scope: true, readout: true, hitProbability: true, list: true, picker: true, listRowsOptimal: true, ignoreLos: false, listRows: 6 });
 
 test.beforeEach(() => {
   resetFireConfigForTests();
@@ -36,7 +36,7 @@ test.beforeEach(() => {
 test('optional elements get a switch and an "Optional" tag; fixed ones do not', () => {
   const body = fireConfigBody({ draft: draftAll(), context: context() });
   const optional = byClass(body.node, 'optional');
-  assert.deepEqual(optional.map((b) => b.id).sort(), ['fireConfigBox-list', 'fireConfigBox-picker', 'fireConfigBox-readout', 'fireConfigBox-scope']);
+  assert.deepEqual(optional.map((b) => b.id).sort(), ['fireConfigBox-hitProbability', 'fireConfigBox-list', 'fireConfigBox-picker', 'fireConfigBox-readout', 'fireConfigBox-scope']);
   for (const b of optional) assert.equal(byClass(b, 'fire-config-switch').length, 1);
   const fixed = byClass(body.node, 'fire-config-box').filter((b) => !b.className.includes('optional'));
   assert.equal(fixed.length, 5, 'gun, context, flight, manual, wind');
@@ -124,4 +124,22 @@ test('OK saves the draft and switches to Fire!; Cancel saves nothing', () => {
   assert.equal(getFireConfig().readout, false, 'OK saves');
   assert.equal(getRangeSolverTab(), 'fire');
   assert.ok(okButton);
+});
+
+test('the hit probability: listed right after the corrections, its hint without the cartridge\'s data, switched from the tray', () => {
+  const draft = { ...draftAll(), readout: false, hitProbability: false };
+  const body = fireConfigBody({ draft, context: context({ hasOptic: false }) });
+  const chips = byClass(body.node, 'fire-config-chip').map((c) => c.id);
+  assert.deepEqual(chips, ['fireConfigChip-scope', 'fireConfigChip-readout', 'fireConfigChip-hitProbability']);
+  const chip = byId(body.node, 'fireConfigChip-hitProbability');
+  assert.ok(chip.textContent.includes(t('rangeSolver.fireConfig.elements.hitProbability')));
+  assert.ok(chip.textContent.includes(t('rangeSolver.fireConfig.off')));
+  fireEvent(chip, 'click');
+  assert.equal(draft.hitProbability, true);
+  assert.ok(byId(body.node, 'fireConfigBox-hitProbability'), 'in the preview once on');
+
+  const noData = fireConfigBody({ draft: draftAll(), context: context({ hasHitProbabilityData: false }) }).node;
+  const hint = byId(noData, 'fireConfigChip-hitProbability');
+  assert.ok(hint.textContent.includes(t('rangeSolver.fireConfig.hints.noHitProbabilityData')));
+  assert.equal(hint.getAttribute('aria-pressed'), 'true', 'switched on but without effect: stays on');
 });

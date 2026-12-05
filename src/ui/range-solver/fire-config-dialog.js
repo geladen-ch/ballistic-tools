@@ -1,5 +1,6 @@
 // The Range Solver's Layout dialog: which optional elements the Fire! pane
-// shows (scope view, corrections readout, targets list, photo targets), how
+// shows (scope view, corrections readout, hit probability, targets list,
+// photo targets), how
 // many rows the targets list shows, and whether line-of-sight angles are
 // ignored. Opened from the solver's Layout nav item.
 //
@@ -19,16 +20,17 @@ import { setRangeSolverTab } from '../../range-solver-nav.js';
 import { resolveFireElements, effectiveElementIds } from './fire-elements.js';
 import { fireLayoutFor, buildFireLayout, FIXED_ELEMENTS } from './fire-layout.js';
 
-const OPTIONAL = ['scope', 'readout', 'list', 'picker'];
+const OPTIONAL = ['scope', 'readout', 'hitProbability', 'list', 'picker'];
 const FIXED = new Set(FIXED_ELEMENTS);
 // Preview boxes shorter than this (true pane px) put switch and name on
 // one line and drop the "Optional" tag.
 const SHORT_BOX_PX = 110;
 
 // What the mounted solver view knows and this dialog can't read from
-// storage: whether the active gun has a usable scope, and the Fire! pane's
-// element (for its true size). Published by range-solver-view.js.
-let paneContext = { hasOptic: false, paneNode: null };
+// storage: whether the active gun has a usable scope, whether its cartridge
+// has what the hit probability needs, and the Fire! pane's element (for its
+// true size). Published by range-solver-view.js.
+let paneContext = { hasOptic: false, hasHitProbabilityData: false, paneNode: null };
 export function setFirePaneContext(next) {
   paneContext = { ...paneContext, ...next };
 }
@@ -64,7 +66,7 @@ function switchGlyph(on) {
 }
 
 // The dialog body. `draft`: getFireConfig()'s shape, changed in place; `context`: { location, hasOptic,
-// orientation, pane: { width, height }, vmin }; `onChange()` runs after
+// hasHitProbabilityData, orientation, pane: { width, height }, vmin }; `onChange()` runs after
 // every change. Returns { node, render, layoutPreview }.
 export function fireConfigBody({ draft, context, onChange = () => {} }) {
   const head = el('div', { class: 'fire-config-head' }, [
@@ -84,7 +86,9 @@ export function fireConfigBody({ draft, context, onChange = () => {} }) {
     render();
     onChange();
   };
-  const resolved = () => resolveFireElements({ config: draft, location: context.location, hasOptic: context.hasOptic });
+  const resolved = () => resolveFireElements({
+    config: draft, location: context.location, hasOptic: context.hasOptic, hasHitProbabilityData: context.hasHitProbabilityData
+  });
   const name = (id, r) => t(`rangeSolver.fireConfig.elements.${id === 'manual' && r.pictureIcon ? 'manualWithPicture' : id}`);
 
   function box(id, r) {
@@ -225,6 +229,7 @@ export function openFireConfigDialog() {
   const context = {
     location: activeLocation(),
     hasOptic: !!paneContext.hasOptic,
+    hasHitProbabilityData: !!paneContext.hasHitProbabilityData,
     orientation: isLandscape() ? 'landscape' : 'portrait',
     pane: paneSize(),
     vmin: Math.min(v.width, v.height)

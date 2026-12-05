@@ -39,13 +39,17 @@ export function r50ToSD(r50) {
   return r50 / 1.1774;
 }
 
-// Same Rayleigh-quantile formula as r50ToSD/r99ToSD above, at p=0.95:
-// sqrt(-2*ln(0.05)) = 2.4477. This is also the exact factor Hit
-// Probability's own illustration uses to draw its "95% ellipse" from a
-// per-axis SD (see ELLIPSE_95_FACTOR in hit-probability-view.js) — the two
-// are the same quantity, just consumed in different directions.
+// Chi-square 95th percentile at 2 degrees of freedom — the standard
+// scaling from per-axis SD to a 95% confidence ellipse for an independent
+// (uncorrelated) 2D Gaussian: sqrt(5.991). Equal to the Rayleigh quantile
+// sqrt(-2*ln(0.05)) at p=0.95, so it is also r95ToSD's factor below — the
+// same quantity consumed in the other direction. The 95% ellipses Hit
+// Probability's illustration and the Range Solver's scope view draw use it.
+export const ELLIPSE_95_FACTOR = 2.4477;
+
+// Same Rayleigh-quantile formula as r50ToSD/r99ToSD above, at p=0.95.
 export function r95ToSD(r95) {
-  return r95 / 2.4477;
+  return r95 / ELLIPSE_95_FACTOR;
 }
 
 export function r99ToSD(r99) {

@@ -197,3 +197,13 @@ test('setTargetLabelVisibility ignores an unrecognized value', () => {
   setTargetLabelVisibility('bogus');
   assert.equal(getTargetLabelVisibility(), 'declutter');
 });
+
+test('zoom to ellipses is off until switched on, and remembered', async () => {
+  const { isScopeEllipsesOn, setScopeEllipsesOn } = await import('../src/range-solver-prefs.js');
+  removeCookie('ballistics_range_solver_scope_ellipses_v1');
+  assert.equal(isScopeEllipsesOn(), false);
+  setScopeEllipsesOn(true);
+  assert.equal(isScopeEllipsesOn(), true);
+  setScopeEllipsesOn(false);
+  assert.equal(isScopeEllipsesOn(), false);
+});

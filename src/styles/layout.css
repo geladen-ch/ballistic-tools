@@ -828,6 +828,37 @@ html.range-solver-mode.range-solver-fire-active #view {
 .fire-cell-wind .wind-control-combo { --dial-d: var(--fire-dial-d, 130px); --btn: var(--fire-btn, 44px); min-width: 0; }
 
 .fire-cell-picker .range-card-picker-host { height: 100%; }
+/* The hit probability (src/ui/range-solver/hit-probability-panel.js): the
+   target view as tall as the cell, then the two numbers — side by side
+   where the cell is wide enough, stacked beside the view otherwise. The
+   view is the scope's light glass in every theme (the targets are black
+   artwork); the grid and the ellipses keep their stroke on screen. */
+.fire-cell-hit-probability { min-height: 0; overflow: hidden; container-type: size; container-name: fire-hp; }
+.fire-hit-probability { height: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.fire-hp-view { position: relative; flex: none; aspect-ratio: 1; width: min(100cqh, 100cqw - 104px); }
+.fire-hp-svg { display: block; width: 100%; height: 100%; border-radius: var(--radius); }
+.fire-hp-ground { fill: #f3f3ee; }
+.fire-hp-target { opacity: 0.45; }
+.fire-hp-target rect { fill: #000; }
+.fire-hp-grid-line { stroke: #6f7378; vector-effect: non-scaling-stroke; }
+.fire-hp-grid-line.half { stroke-width: 0.75; stroke-opacity: 0.3; }
+.fire-hp-grid-line.whole { stroke-width: 1.25; stroke-opacity: 0.75; }
+.fire-hp-ellipse { fill: none; stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.fire-hp-grid-key {
+  position: absolute; left: 4px; bottom: 4px; padding: 0 4px; border-radius: 3px; pointer-events: none;
+  font-size: 10.5px; font-weight: 700; color: #3c4045; background: rgba(243, 243, 238, 0.85); font-variant-numeric: tabular-nums;
+}
+.fire-hp-grid-key:empty { display: none; }
+.fire-hp-stats { flex: 0 1 auto; min-width: 96px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.fire-hp-stat { text-align: center; min-width: 0; }
+.fire-hp-value { font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: clamp(22px, min(30cqh, 11cqw), 64px); }
+.fire-hp-label { margin-top: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dim); overflow-wrap: anywhere; }
+@container fire-hp (min-width: 320px) {
+  .fire-hp-view { width: min(100cqh, 100cqw - 232px); }
+  .fire-hp-stats { flex: 1 1 auto; flex-direction: row; justify-content: space-evenly; }
+  .fire-hp-stat { flex: 1 1 0; }
+  .fire-hp-value { font-size: clamp(20px, min(40cqh, 7.5cqw), 80px); }
+}
 
 /* The Atmosphere pane: the plain form, normal page flow. */
 .range-solver-atmosphere-pane { max-width: 760px; }
@@ -845,7 +876,7 @@ html.range-solver-mode.range-solver-fire-active #view {
 .scope-view-frame { position: relative; touch-action: none; }
 .scope-view-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; touch-action: none; }
 /* Clear of the field circle down to a square about 160 px across. */
-.scope-view-corner { position: absolute; top: -6px; right: -6px; }
+.scope-view-corner { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; gap: 4px; }
 .scope-view-corner-left { position: absolute; top: -6px; left: -6px; }
 /* Zoom to reticle (fixed scopes): the toggle in the bottom-right corner,
    framed like the mode switch, and while on, − / + to its left and above
@@ -938,6 +969,7 @@ button.icon-button.scope-view-reticle-zoom-toggle.active { background: var(--acc
 /* The zoom ring (src/ui/zoom-ring-slider.js). */
 .zoom-ring { position: relative; box-sizing: border-box; touch-action: none; cursor: pointer; user-select: none; border-radius: var(--radius); }
 .zoom-ring:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zoom-ring.disabled { opacity: 0.4; cursor: default; }
 .zoom-ring-horizontal { flex: 1; min-width: 0; height: 46px; padding: 0 12px; }
 .zoom-ring-vertical { width: 58px; flex: 1; min-height: 120px; padding: 12px 0; }
 .zoom-ring-track { position: relative; width: 100%; height: 100%; }

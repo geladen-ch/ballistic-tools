@@ -386,6 +386,11 @@
     "syncHint": "Dieselbe Auswahl wie auf der Seite Flugbahn — eine hier gewählte Waffe oder ein Geschoss wird auch dort aktualisiert.",
     "ownErrorsHeading": "Systemeigene Fehler",
     "conditionErrorsHeading": "Bedingungsfehler",
+    "saveTypical": "Als typisch speichern",
+    "loadTypical": "Typische laden",
+    "typicalSaved": "Als typisch gespeichert. Der Feldrechner verwendet diese Werte.",
+    "typicalLoaded": "Typische Bedingungsfehler geladen.",
+    "typicalInvalid": "Nicht gespeichert: Zuerst die markierten Felder korrigieren.",
     "simplifiedToggleLabel": "Vereinfachte Eingabe der kombinierten Präzision verwenden",
     "simplifiedHint": "Dieser Wert steht für die kombinierte Präzision von Waffe, Munition und Schütze in Ihrer üblichen Schießposition.",
     "movingTargetToggleLabel": "Bewegliches Ziel",
@@ -519,6 +524,11 @@
     "energyLabel": "Energie",
     "secondsUnit": "s",
     "rangeCardRangeHeader": "Entfernung",
+    "hitProbability": {
+      "firstShot": "Erster Schuss",
+      "correctedShot": "Nach Beobachterkorrektur",
+      "viewLabel": "Ziel mit den 95-%-Streuungsellipsen der eigenen Fehler und der Bedingungsfehler, unter einem Raster in der Klickeinheit des Zielfernrohrs"
+    },
     "scopeView": {
       "canvasLabel": "Absehen mit Haltepunkt",
       "zoomLabel": "Vergrösserung",
@@ -536,6 +546,8 @@
       "reticleZoomOut": "Verkleinern",
       "reticleZoomIn": "Vergrössern",
       "target": "Ziel",
+      "ellipses": "Auf Streuungsellipsen zoomen",
+      "hitProbabilityLabel": "Trefferwahrscheinlichkeit {{first}} %, zweiter Schuss nach Korrektur durch den Beobachter {{corrected}} %",
       "holdoverMark": "Haltepunkt",
       "bdcOverlay": "BDC-Distanzen",
       "windHolds": "Windhaltepunkte",
@@ -549,6 +561,7 @@
         "context": "Standort · Wetter",
         "scope": "Zielfernrohransicht",
         "readout": "Korrekturen",
+        "hitProbability": "Trefferwahrscheinlichkeit",
         "flight": "Flugdaten",
         "manual": "Distanz · Winkel",
         "manualWithPicture": "Distanz · Winkel · Fotosymbol",
@@ -562,6 +575,7 @@
       "screenBottom": "Bildschirmende",
       "hints": {
         "noOptic": "Die aktive Waffe hat kein Zielfernrohr mit Absehen.",
+        "noHitProbabilityData": "Die aktive Patrone hat im Arsenal keine Streuung der Mündungsgeschwindigkeit und keine Präzision.",
         "noLocation": "Kein Standort mit Zielen ist aktiv.",
         "noPhoto": "Der aktive Standort hat kein Foto.",
         "readoutOff": "Aus: Korrekturen zeigt nur eine gewählte Zeile der Zielliste; ein von Hand eingegebenes Ziel zeigt keine."

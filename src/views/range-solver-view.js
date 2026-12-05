@@ -14,6 +14,10 @@
 //   context  the active location's name and the current atmosphere
 //   scope    the scope view (optional; needs a scope with a reticle)
 //   readout  the large elevation/windage correction (optional)
+//   hitProbability  the target with its 95% ellipses under a grid, and
+//            the first and spotter-corrected shots' hit probability
+//            (optional; needs the cartridge's muzzle-velocity SD and
+//            precision)
 //   flight   time of flight, residual velocity and energy
 //   manual   picture icon, range and line-of-sight fields, angle meter
 //   list     every target at the active location, solved (optional)
@@ -43,7 +47,11 @@ import { getIndicatorStyle, getOutputUnit, getScopeRingPosition } from '../range
 import { getFireConfig, onFireConfigChange } from '../range-solver-fire-config.js';
 import { scopeView as createScopeView } from '../ui/range-solver/scope-view.js';
 import { scopeTargetArtwork } from '../ui/range-solver/scope-target.js';
+import { hitProbabilityPanel } from '../ui/range-solver/hit-probability-panel.js';
 import { targetShapeOf } from '../default-target-prefs.js';
+import { loadTargetFunction } from '../targets.js';
+import { rangeSolverHitProbability, hasHitProbabilityInputs } from '../range-solver-hit-probability.js';
+import { getTypicalConditionErrors, toEngineConditionErrors } from '../typical-condition-errors.js';
 import { bdcTrajectories } from '../ui/range-solver/bdc-trajectories.js';
 import { resolveFireElements, effectiveElementIds } from '../ui/range-solver/fire-elements.js';
 import { fireLayoutFor, buildFireLayout } from '../ui/range-solver/fire-layout.js';
@@ -123,7 +131,20 @@ export function mount(container) {
   // ---- Rifle & Bullet (shared active gun configuration — never rendered
   // here, just read for their engine values; see guns-summary.js for the
   // visible stand-in and guns-view.js for where it's actually edited) ----
-  const rifle = rifleSection({ onInput: () => recompute(), onLibraryCartridgeChange: (c) => cartridge.setLibraryCartridge(c) });
+  // The active cartridge's muzzle-velocity SD and precision (Arsenal),
+  // for the hit probability (scope view and Fire! pane element); null
+  // without a library cartridge. Whether the hit probability can be
+  // computed decides whether its element shows: the layout follows.
+  let cartridgeExtras = null;
+  const rifle = rifleSection({
+    onInput: () => recompute(),
+    onLibraryCartridgeChange: (c) => {
+      const before = hasHitProbabilityInputs(cartridgeExtras);
+      cartridgeExtras = c ? { muzzleVelocitySD: c.muzzleVelocitySD, precision: c.precision } : null;
+      if (!disposed && hasHitProbabilityInputs(cartridgeExtras) !== before) applyFireConfig();
+      cartridge.setLibraryCartridge(c);
+    }
+  });
   const cartridge = cartridgeSection({ onInput: () => recompute() });
   const guns = gunsSummary({ bare: true, onChange: openRangeSolverGunPicker });
 
@@ -317,7 +338,9 @@ export function mount(container) {
   // ---- Scope view — the rifle's reticle with the shot's aiming point.
   // Shown when the configuration asks for it and the active rifle has a
   // scope with a reticle (rifle-optic.js); sized from its cell.
-  const scopeView = createScopeView({ onBdcChange: updateBdc, target: true, fitBox: true, ringPosition: getScopeRingPosition() });
+  const scopeView = createScopeView({
+    onBdcChange: updateBdc, onHitProbabilityWanted: () => updateHitProbability(), target: true, fitBox: true, ringPosition: getScopeRingPosition()
+  });
   // The trajectory the BDC range labels and the wind holds read: flown for
   // the dialed target's conditions (its line-of-sight angle and the wind's
   // head- or tailwind part included) whenever either needs it and they
@@ -340,12 +363,71 @@ export function mount(container) {
     targetShapeKey = key;
     const current = () => !disposed && key === targetShapeKey;
     scopeTargetArtwork(shape).then((artwork) => {
-      if (current()) scopeView.setTarget(artwork);
+      if (!current()) return;
+      scopeView.setTarget(artwork);
+      hitProbabilityView.setTarget(artwork);
     }).catch((err) => {
       if (!current()) return;
       logDiagnostic('warn', `[scope-view] failed to load target "${shape.id}":`, err);
       targetShapeKey = null; // tried again on the next change
       scopeView.setTarget(null);
+      hitProbabilityView.setTarget(null);
+    });
+  }
+
+  // The hit probability (range-solver-hit-probability.js), shown with the
+  // target in the scope view and by the Fire! pane's hit probability
+  // element — one result for both, computed while either wants it — with
+  // the typical condition errors read at mount (they are set on Hit
+  // Probability's own page). Recomputed only when what it depends on
+  // changes: wind is not among it (the engine works from still air), so
+  // the wind dial never triggers it.
+  const hitProbabilityView = hitProbabilityPanel();
+  const typicalConditionErrors = toEngineConditionErrors(getTypicalConditionErrors());
+  let hitProbabilityInputs = null; // { nominalStateBase, rangeM, losAngleRad } of the last solved shot
+  let hitProbabilityKey = null;
+  let hitProbabilityShown = null; // { result, rangeM }, or null
+  let panelShown = { shown: undefined, clickUnit: undefined };
+  function showHitProbability(next) {
+    hitProbabilityShown = next;
+    scopeView.setHitProbability(next ? next.result : null);
+    updateHitProbabilityPanel();
+  }
+  // The element also draws its grid in the rifle's click unit, which can
+  // change without the result changing.
+  function updateHitProbabilityPanel() {
+    const clickUnit = rifle.getClickSettings().unit;
+    if (panelShown.shown === hitProbabilityShown && panelShown.clickUnit === clickUnit) return;
+    panelShown = { shown: hitProbabilityShown, clickUnit };
+    hitProbabilityView.setResult(hitProbabilityShown ? { ...hitProbabilityShown, clickUnit } : null);
+  }
+  function updateHitProbability() {
+    const wanted = scopeView.wantsHitProbability() || !!resolved?.hitProbability.effective;
+    if (!hitProbabilityInputs || !wanted || !hasHitProbabilityInputs(cartridgeExtras)) {
+      hitProbabilityKey = null;
+      showHitProbability(null);
+      return;
+    }
+    const { nominalStateBase, rangeM, losAngleRad } = hitProbabilityInputs;
+    const shape = targetShapeOf(resolvedActiveTarget());
+    const { windSpeed, windAngleRad, spinDriftMode, zeroForSpinDrift, zeroDonorBallistics, ...shotState } = nominalStateBase;
+    const key = JSON.stringify([shotState, rangeM, losAngleRad, shape, cartridgeExtras]);
+    if (key === hitProbabilityKey) {
+      updateHitProbabilityPanel();
+      return;
+    }
+    hitProbabilityKey = key;
+    const current = () => !disposed && key === hitProbabilityKey;
+    loadTargetFunction(shape.id).then((hitProbabilityFn) => {
+      if (!current()) return;
+      const result = rangeSolverHitProbability({
+        nominalStateBase, rangeM, losAngleRad, shape, hitProbabilityFn, cartridgeExtras, conditionErrors: typicalConditionErrors
+      });
+      showHitProbability(result ? { result, rangeM } : null);
+    }).catch(() => {
+      if (!current()) return;
+      hitProbabilityKey = null; // tried again on the next change
+      showHitProbability(null);
     });
   }
 
@@ -392,7 +474,8 @@ export function mount(container) {
     manual: el('div', { class: 'fire-cell fire-cell-manual' }, [manualRow]),
     list: el('div', { class: 'fire-cell fire-cell-list' }, [list.node]),
     wind: el('div', { class: 'fire-cell fire-cell-wind' }, [wind.node]),
-    picker: el('div', { class: 'fire-cell fire-cell-picker' }, [picker.node])
+    picker: el('div', { class: 'fire-cell fire-cell-picker' }, [picker.node]),
+    hitProbability: el('div', { class: 'fire-cell fire-cell-hit-probability' }, [hitProbabilityView.node])
   };
   const firePane = el('div', { class: 'fire-pane' });
   const atmospherePane = el('div', { class: 'range-solver-atmosphere-pane' }, [atmosphere.node]);
@@ -461,8 +544,9 @@ export function mount(container) {
   }
 
   function applyFireConfig() {
-    resolved = resolveFireElements({ config: fireConfig, location: activeLocation, hasOptic: !!rifleOptic });
-    setFirePaneContext({ hasOptic: !!rifleOptic, paneNode: firePane });
+    const hasHitProbabilityData = hasHitProbabilityInputs(cartridgeExtras);
+    resolved = resolveFireElements({ config: fireConfig, location: activeLocation, hasOptic: !!rifleOptic, hasHitProbabilityData });
+    setFirePaneContext({ hasOptic: !!rifleOptic, hasHitProbabilityData, paneNode: firePane });
     locationPart.style.display = resolved.showLocationName ? '' : 'none';
     pictureButton.style.display = resolved.pictureIcon ? '' : 'none';
     losAngleField.node.style.display = resolved.ignoreLos.effective ? 'none' : '';
@@ -471,6 +555,7 @@ export function mount(container) {
     manualRow.classList.toggle('with-picture', resolved.pictureIcon);
     readout.classList.toggle('compact', resolved.scope.effective);
     scopeView.setOptic(resolved.scope.effective ? rifleOptic : null);
+    updateHitProbability();
     list.setRowBudget({ optimal: fireConfig.listRowsOptimal, count: fireConfig.listRows });
     applyLayout(true);
     updateBdc();
@@ -700,6 +785,8 @@ export function mount(container) {
     updateBdc();
     const targetRangeM = targetRangeField.getEngineValue();
     const solved = solveClicks(nominalStateBase, targetRangeM, losAngleRad);
+    hitProbabilityInputs = solved ? { nominalStateBase, rangeM: targetRangeM, losAngleRad } : null;
+    updateHitProbability();
     if (!solved) {
       showPlaceholder();
       refreshTargets(nominalStateBase);
@@ -867,6 +954,7 @@ export function mount(container) {
     if (wrapSyncFrame !== null) cancelAnimationFrame(wrapSyncFrame);
     list.dispose();
     picker.dispose();
+    hitProbabilityView.dispose();
     bdc.dispose();
     scopeView.dispose();
   };

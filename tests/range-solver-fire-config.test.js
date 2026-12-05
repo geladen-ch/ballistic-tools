@@ -19,15 +19,18 @@ test.beforeEach(() => {
   removeCookie(ROWS_COOKIE);
 });
 
-test('defaults: readout, list and picker on, Optimal fit on, LoS not ignored, scope view off', () => {
+test('defaults: readout, list and picker on, Optimal fit on, LoS not ignored, scope view and hit probability off', () => {
   assert.deepEqual(getFireConfig(), { scope: false, ...FIRE_CONFIG_DEFAULTS, listRows: 6 });
-  assert.deepEqual(FIRE_CONFIG_DEFAULTS, { readout: true, list: true, picker: true, listRowsOptimal: true, ignoreLos: false });
+  assert.deepEqual(FIRE_CONFIG_DEFAULTS, { readout: true, hitProbability: false, list: true, picker: true, listRowsOptimal: true, ignoreLos: false });
 });
 
 test('a change survives a round trip through the cookie', () => {
-  setFireConfig({ readout: false, picker: false, listRowsOptimal: false, ignoreLos: true });
-  assert.deepEqual(JSON.parse(getCookie(COOKIE)), { readout: false, list: true, picker: false, listRowsOptimal: false, ignoreLos: true });
-  assert.deepEqual(getFireConfig(), { scope: false, readout: false, list: true, picker: false, listRowsOptimal: false, ignoreLos: true, listRows: 6 });
+  setFireConfig({ readout: false, hitProbability: true, picker: false, listRowsOptimal: false, ignoreLos: true });
+  assert.deepEqual(JSON.parse(getCookie(COOKIE)), { readout: false, hitProbability: true, list: true, picker: false, listRowsOptimal: false, ignoreLos: true });
+  assert.deepEqual(getFireConfig(), { scope: false, readout: false, hitProbability: true, list: true, picker: false, listRowsOptimal: false, ignoreLos: true, listRows: 6 });
+  // A cookie written before the hit probability existed reads it as off.
+  setCookie(COOKIE, JSON.stringify({ readout: true, list: true, picker: true, listRowsOptimal: true, ignoreLos: false }));
+  assert.equal(getFireConfig().hitProbability, false);
 });
 
 test('a malformed cookie, or fields that are not booleans, fall back to the defaults', () => {

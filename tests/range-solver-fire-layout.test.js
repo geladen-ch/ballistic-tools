@@ -8,15 +8,17 @@ const { fireLayoutFor, buildFireLayout, layoutElementIds, layoutFloor, manualRow
 const { makeElement } = await import('./helpers/fake-dom.js');
 
 const OPTIONAL = ['scope', 'readout', 'list', 'picker'];
+// With the hit probability, for the checks that hold for every element.
+const WITH_HIT_PROBABILITY = [...OPTIONAL, 'hitProbability'];
 const ALWAYS = ['gun', 'context', 'flight', 'manual', 'wind'];
 const CTX = {
   portrait: { paneWidth: 366, paneHeight: 758, vmin: 390, pictureIcon: false, ignoreLos: false },
   landscape: { paneWidth: 756, paneHeight: 366, vmin: 390, pictureIcon: false, ignoreLos: false }
 };
 
-function combos() {
+function combos(optional = OPTIONAL) {
   const out = [];
-  for (let mask = 0; mask < 16; mask++) out.push(OPTIONAL.filter((_, i) => mask & (1 << i)));
+  for (let mask = 0; mask < 1 << optional.length; mask++) out.push(optional.filter((_, i) => mask & (1 << i)));
   return out;
 }
 
@@ -27,7 +29,7 @@ function walk(node, fn) {
 
 test('every orientation × combination: each shown element appears exactly once, nothing else does', () => {
   for (const orientation of ['portrait', 'landscape']) {
-    for (const ids of combos()) {
+    for (const ids of combos(WITH_HIT_PROBABILITY)) {
       const { tree } = fireLayoutFor(orientation, ids, CTX[orientation]);
       const leaves = layoutElementIds(tree);
       assert.deepEqual([...leaves].sort(), [...ALWAYS, ...ids].sort(), `${orientation} ${ids}`);
@@ -37,7 +39,7 @@ test('every orientation × combination: each shown element appears exactly once,
 
 test('no container is left with fewer than two items; fixed elements carry no weight, flexible ones do', () => {
   for (const orientation of ['portrait', 'landscape']) {
-    for (const ids of combos()) {
+    for (const ids of combos(WITH_HIT_PROBABILITY)) {
       walk(fireLayoutFor(orientation, ids, CTX[orientation]).tree, (node) => {
         if (node.dir) assert.ok(node.items.length >= 2, `${orientation} ${ids}: ${node.dir} with ${node.items.length}`);
         else if (FIXED_ELEMENTS.includes(node.id)) assert.equal(node.w ?? null, null, `${node.id} must be auto-sized`);
@@ -130,7 +132,7 @@ const columnsOf = (ids, ctx) => {
 
 test('the gun is always first and the location line second, in every orientation, combination and pane size', () => {
   for (const [orientation, ctx] of [['portrait', CTX.portrait], ['landscape', CTX.landscape], ['landscape', TABLET]]) {
-    for (const ids of combos()) {
+    for (const ids of combos(WITH_HIT_PROBABILITY)) {
       const leaves = layoutElementIds(fireLayoutFor(orientation, ids, ctx).tree);
       assert.deepEqual(leaves.slice(0, 2), ['gun', 'context'], `${orientation} ${ctx.paneWidth} ${ids}`);
     }
@@ -207,4 +209,42 @@ test('buildFireLayout places every cell once and writes minmax tracks for flexib
   const visit = (n) => { for (const c of n.childNodes || []) { for (const [id, cell] of Object.entries(cells)) if (cell === c) { assert.ok(!seen.has(id)); seen.add(id); } visit(c); } };
   visit(root);
   assert.equal(seen.size, Object.keys(cells).length);
+});
+
+// ---- The hit probability ----
+
+test('the hit probability comes right after the flight data, in every orientation, combination and pane size', () => {
+  const sizes = [['portrait', CTX.portrait], ['portrait', SMALL_PHONE], ['portrait', BIG_PHONE], ['portrait', TABLET_PORTRAIT],
+    ['landscape', CTX.landscape], ['landscape', TABLET]];
+  for (const [orientation, ctx] of sizes) {
+    for (const ids of combos().map((c) => [...c, 'hitProbability'])) {
+      const leaves = layoutElementIds(fireLayoutFor(orientation, ids, ctx).tree);
+      assert.equal(leaves[leaves.indexOf('flight') + 1], 'hitProbability', `${orientation} ${ctx.paneWidth}×${ctx.paneHeight} ${ids}: ${leaves.join(' ')}`);
+    }
+  }
+  assert.deepEqual(layoutElementIds(fireLayoutFor('portrait', WITH_HIT_PROBABILITY, TABLET_PORTRAIT).tree),
+    ['gun', 'context', 'scope', 'readout', 'wind', 'flight', 'hitProbability', 'manual', 'list', 'picker']);
+  assert.deepEqual(layoutElementIds(fireLayoutFor('portrait', WITH_HIT_PROBABILITY, CTX.portrait).tree).slice(0, 6),
+    ['gun', 'context', 'scope', 'readout', 'flight', 'hitProbability']);
+});
+
+test('without the hit probability every arrangement is as before', () => {
+  for (const [orientation, ctx] of [['portrait', CTX.portrait], ['portrait', TABLET_PORTRAIT], ['landscape', CTX.landscape], ['landscape', TABLET]]) {
+    for (const ids of combos()) {
+      const tree = fireLayoutFor(orientation, ids, ctx).tree;
+      walk(tree, (node) => assert.notEqual(node.id, 'hitProbability'));
+    }
+  }
+});
+
+test('the hit probability\'s floor: view and both numbers in a row where asked and the pane allows, the numbers stacked otherwise', () => {
+  const ctx = { ...CTX.portrait, compact: true };
+  assert.deepEqual(layoutFloor({ id: 'hitProbability', minMode: 'row' }, ctx), { w: 320, h: 112 });
+  assert.deepEqual(layoutFloor({ id: 'hitProbability' }, ctx), { w: 216, h: 112 });
+  assert.deepEqual(layoutFloor({ id: 'hitProbability', minMode: 'row' }, { ...ctx, paneWidth: 300 }), { w: 216, h: 112 }, 'a pane too narrow for the row');
+  // The phone's arrangement asks for the row; landscape columns don't.
+  const phone = fireLayoutFor('portrait', WITH_HIT_PROBABILITY, CTX.portrait);
+  assert.equal(nodeOf(phone.tree, 'hitProbability').minMode, 'row');
+  const landscape = fireLayoutFor('landscape', WITH_HIT_PROBABILITY, TABLET);
+  assert.notEqual(nodeOf(landscape.tree, 'hitProbability').minMode, 'row');
 });

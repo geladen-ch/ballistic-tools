@@ -14,8 +14,15 @@ export function polygonPath(points) {
   return `M${points.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join('L')}Z`;
 }
 
+// Two half-circle arcs. The radius is rounded once and the arcs' ends are
+// placed from that rounded radius, so they are exactly a diameter apart:
+// rounded separately, ends a little closer than the diameter put each
+// arc's centre off the line between them, on opposite sides for the two
+// arcs — two overlapping circles, a vertical slot once magnified.
 export function circlePath(cx, cy, r) {
-  return `M${fmt(cx - r)} ${fmt(cy)}a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(2 * r)} 0a${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-2 * r)} 0Z`;
+  const radius = fmt(r);
+  const diameter = fmt(2 * Number(radius));
+  return `M${fmt(cx - Number(radius))} ${fmt(cy)}a${radius} ${radius} 0 1 0 ${diameter} 0a${radius} ${radius} 0 1 0 -${diameter} 0Z`;
 }
 
 // A polygon, disk, ring or horseshoe primitive as path data (drawn with

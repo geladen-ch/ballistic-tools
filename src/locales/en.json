@@ -386,6 +386,11 @@
     "syncHint": "Same selection as on the Trajectory page — picking a rifle or bullet here updates it there too.",
     "ownErrorsHeading": "Own errors of the system",
     "conditionErrorsHeading": "Condition errors",
+    "saveTypical": "Save typical",
+    "loadTypical": "Load typical",
+    "typicalSaved": "Saved as typical. The Range Solver uses these.",
+    "typicalLoaded": "Typical condition errors loaded.",
+    "typicalInvalid": "Not saved: correct the highlighted fields first.",
     "simplifiedToggleLabel": "Use simplified combined precision entry",
     "simplifiedHint": "This value represents the combined precision of rifle, cartridge, and shooter in your typical shooting position.",
     "movingTargetToggleLabel": "Moving target",
@@ -519,6 +524,11 @@
     "energyLabel": "Energy",
     "secondsUnit": "s",
     "rangeCardRangeHeader": "Range",
+    "hitProbability": {
+      "firstShot": "First shot",
+      "correctedShot": "After spotter correction",
+      "viewLabel": "Target with the 95 % dispersion ellipses of your own errors and the condition errors, under a grid in the scope’s click unit"
+    },
     "scopeView": {
       "canvasLabel": "Reticle with the aiming point",
       "zoomLabel": "Magnification",
@@ -536,6 +546,8 @@
       "reticleZoomOut": "Zoom out",
       "reticleZoomIn": "Zoom in",
       "target": "Target",
+      "ellipses": "Zoom to dispersion ellipses",
+      "hitProbabilityLabel": "Hit probability {{first}} %, second shot after spotter correction {{corrected}} %",
       "holdoverMark": "Holdover mark",
       "bdcOverlay": "BDC range labels",
       "windHolds": "Wind holds",
@@ -549,6 +561,7 @@
         "context": "Location · weather",
         "scope": "Scope view",
         "readout": "Corrections",
+        "hitProbability": "Hit probability",
         "flight": "Flight data",
         "manual": "Range · LoS",
         "manualWithPicture": "Range · LoS · photo icon",
@@ -562,6 +575,7 @@
       "screenBottom": "Screen bottom",
       "hints": {
         "noOptic": "The active gun has no scope with a reticle.",
+        "noHitProbabilityData": "The active cartridge has no muzzle velocity SD and precision in the Arsenal.",
         "noLocation": "No location with targets is active.",
         "noPhoto": "The active location has no photo.",
         "readoutOff": "Off: only a selected list row shows corrections; a manually entered target shows none."

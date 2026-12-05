@@ -137,5 +137,16 @@ export function presetUnitField({ id, presetList, defaultKey, labelPrefix, max, 
     }
   };
 
+  // Sets the field to `value` (engine units) as if the user had chosen it:
+  // the select shows the preset with exactly that value, else Custom, and
+  // both are persisted. Does not call onInput; the caller recomputes once
+  // it has applied everything else.
+  field.setValue = function setValue(value) {
+    const preset = presetList.find((p) => p.value === value);
+    select.value = preset ? preset.key : CUSTOM_PRESET_KEY;
+    field.setEngineValue(value);
+    setPersisted({ [id]: value, [id + 'Preset']: select.value });
+  };
+
   return field;
 }

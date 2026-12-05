@@ -317,6 +317,17 @@ export function scopeTargetIcon(size = 18) {
   ]);
 }
 
+// The scope view's zoom to ellipses: the two 95% dispersion ellipses,
+// one wide (the condition errors, wind first of all) and one upright (the
+// shooter's own), dashed as drawn, about the point of aim.
+export function dispersionEllipsesIcon(size = 18) {
+  return icon(size, '0 0 20 20', [
+    svgEl('ellipse', { cx: '10', cy: '10', rx: '8.2', ry: '3.6', 'stroke-dasharray': '2.6 1.6' }),
+    svgEl('ellipse', { cx: '10', cy: '10', rx: '3.4', ry: '7.6', 'stroke-dasharray': '2.6 1.6' }),
+    filledDot('10', '10', '1.3')
+  ]);
+}
+
 // The scope view's wind holds: a gust over a row of holds either side of
 // the one with no crosswind, the outer ones (the reference wind) larger.
 export function windHoldsIcon(size = 18) {

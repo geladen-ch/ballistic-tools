@@ -58,6 +58,8 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 - Targets listed nearest first or in your own drag-and-drop order, chosen per location
 - ★ Targets picked visually off a photo taken from the firing point — tap a pin on the photo instead of dialing range/angle by hand
 - ★ Scope view shows the target behind your reticle, at the aiming point and to scale for its range and the magnification, with a shape of its own for each saved target
+- ★ Hit probability right in the scope view — first shot and spotter-corrected second shot, from the cartridge's own precision and your typical condition errors — with a zoom onto the target and its 95% dispersion ellipses
+- Optional hit probability element on the Fire! pane: target with its 95% ellipses under a grid in your click unit, first shot and spotter-corrected shot side by side
 - Installable as its own home-screen icon, separate from the main app
 
 ## Online weather (optional, off by default)

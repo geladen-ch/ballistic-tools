@@ -1,4 +1,5 @@
-// Which optional elements the Range Solver's Fire! pane shows, and the
+// Which optional elements the Range Solver's Fire! pane shows (the hit
+// probability off until switched on, the others on), and the
 // pane's two other options (the targets list's Optimal fit, ignoring
 // line-of-sight angles). Edited only through the pane's Layout dialog
 // (ui/range-solver/fire-config-dialog.js).
@@ -16,7 +17,7 @@ import { getRangeCardRowCount, setRangeCardRowCount } from './range-card-row-cou
 const COOKIE_NAME = 'ballistics_range_solver_fire_config_v1';
 
 export const FIRE_CONFIG_DEFAULTS = Object.freeze({
-  readout: true, list: true, picker: true, listRowsOptimal: true, ignoreLos: false
+  readout: true, hitProbability: false, list: true, picker: true, listRowsOptimal: true, ignoreLos: false
 });
 const COOKIE_KEYS = Object.keys(FIRE_CONFIG_DEFAULTS);
 
@@ -30,7 +31,8 @@ function readCookie() {
   return config;
 }
 
-// { scope, readout, list, picker, listRowsOptimal, ignoreLos } (booleans)
+// { scope, readout, hitProbability, list, picker, listRowsOptimal,
+// ignoreLos } (booleans)
 // and listRows (3..12).
 export function getFireConfig() {
   return { scope: isScopeViewOn(), ...readCookie(), listRows: getRangeCardRowCount() };

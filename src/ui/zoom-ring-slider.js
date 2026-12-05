@@ -11,7 +11,9 @@ import { zoomTicks, zoomLabel } from '../reticle/sight-picture.js';
 //
 // `settle(zoom)` clamps and snaps a candidate zoom (sightPicture's
 // settleZoom for the scope); `onInput(zoom)` gets every settled change
-// made on the ring, setValue() shows one made elsewhere.
+// made on the ring, setValue() shows one made elsewhere. setDisabled()
+// greys it out and ignores pointer and keys while the zoom is not the
+// ring's to set (the scope view's zoom to ellipses).
 // Nothing here is rebuilt during a drag — only the thumb and aria values
 // move.
 const KEY_STEP = 0.1;
@@ -26,6 +28,7 @@ export function zoomRingSlider({ orientation = 'horizontal', label = '', onInput
   let range = null;
   let settle = (z) => z;
   let value = NaN;
+  let disabled = false;
 
   const scale = el('div', { class: 'zoom-ring-scale' });
   const thumb = el('div', { class: 'zoom-ring-thumb' });
@@ -76,7 +79,7 @@ export function zoomRingSlider({ orientation = 'horizontal', label = '', onInput
   }
 
   function commit(candidate) {
-    if (!range || !Number.isFinite(candidate)) return;
+    if (!range || disabled || !Number.isFinite(candidate)) return;
     const next = settle(candidate);
     if (next === value) return;
     value = next;
@@ -111,7 +114,7 @@ export function zoomRingSlider({ orientation = 'horizontal', label = '', onInput
 
   let dragging = false;
   node.addEventListener('pointerdown', (event) => {
-    if (!range || event.button > 0) return;
+    if (!range || disabled || event.button > 0) return;
     dragging = true;
     node.classList.add('dragging');
     if (node.setPointerCapture) node.setPointerCapture(event.pointerId);
@@ -130,7 +133,7 @@ export function zoomRingSlider({ orientation = 'horizontal', label = '', onInput
   node.addEventListener('pointercancel', endDrag);
 
   node.addEventListener('keydown', (event) => {
-    if (!range) return;
+    if (!range || disabled) return;
     const keys = {
       ArrowUp: () => step(KEY_STEP), ArrowRight: () => step(KEY_STEP),
       ArrowDown: () => step(-KEY_STEP), ArrowLeft: () => step(-KEY_STEP),
@@ -190,9 +193,18 @@ export function zoomRingSlider({ orientation = 'horizontal', label = '', onInput
     renderValue();
   }
 
+  function setDisabled(on) {
+    disabled = !!on;
+    if (disabled) endDrag();
+    node.classList.toggle('disabled', disabled);
+    node.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+    node.setAttribute('tabindex', disabled ? '-1' : '0');
+  }
+
   return {
     node,
     setRing,
+    setDisabled,
     setValue,
     setOrientation,
     getOrientation: () => orientation,
