@@ -2002,6 +2002,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v262": "Novità: bersagli disegnati in scala nella vista cannocchiale del Calcolatore per il poligono, una modalità di mira con elevazione e deriva in torretta, e la probabilità di colpire (primo colpo / dopo la correzione dell’osservatore) direttamente nel Calcolatore per il poligono, con uno zoom sul bersaglio e sulle sue ellissi di dispersione. Basta inserire nell’Arsenale la deviazione standard della velocità alla volata e la precisione della cartuccia, e salvare i tuoi errori di condizione tipici in Probabilità di colpire.",
       "v261": "Modifica: l'interfaccia di gestione dell'Arsenale è stata sbrogliata alla grande.",
       "v260": "Novità: più reticoli per il dio dei reticoli! Tutta la nostra gratitudine va a Jason G per il contributo di 10 nuovi reticoli, ora disponibili nella libreria integrata per la gioia di tutti. Inclusa anche qualche correzione di bug per iPhone/iPad (quelli di Apple sono patetici fiocchi di neve unici e speciali).",
       "v259": "Novità: inserimento delle coordinate tramite GPS nella gestione delle postazioni. Correzione: interfaccia ritoccata per non sovrapporsi alla barra informativa del dispositivo su iPhone.",
