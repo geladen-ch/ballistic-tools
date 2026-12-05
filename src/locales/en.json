@@ -2003,6 +2003,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v263": "New: Leupold PR2 MIL reticle contributed by Chris S (que grâce Divine lui soit rendue). Also shipping minor UI fixes.",
       "v262": "New: targets drawn to scale in the Range Solver scope view, a dial-everything aiming mode, and hit probability (first shot / after spotter correction) right in Range Solver, with a zoom onto the target and its dispersion ellipses. Feed it your cartridge's SD and precision in the Arsenal, and save your typical condition errors in Hit Probability.",
       "v261": "Change: Arsenal management UI de-confused big time.",
       "v260": "New: more reticles for the god of reticles! All gratitude goes to Jason G, who has contributed 10 new reticles; now available in the built-in library for everyone's enjoyment. Also shipping a few bugfixes for iPhones/iPads (Apple are pathetic unique snowflakes).",

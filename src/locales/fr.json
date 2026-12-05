@@ -2003,6 +2003,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v263": "Nouveau : réticule Leupold PR2 MIL offert par Chris S (que grâce Divine lui soit rendue). Également quelques petites corrections de l'interface.",
       "v262": "Nouveau : cibles dessinées à l’échelle dans la vue lunette du Calculateur de terrain, un mode de visée avec élévation et dérive à la tourelle, et la probabilité de toucher (premier tir / après correction de l’observateur) directement dans le Calculateur de terrain, avec un zoom sur la cible et ses ellipses de dispersion. Il suffit de renseigner l’écart type de vitesse initiale et la précision de la cartouche dans l’Arsenal, et d’enregistrer vos erreurs de conditions typiques dans Probabilité de toucher.",
       "v261": "Modification : l'interface de gestion de l'arsenal a été sérieusement démêlée.",
       "v260": "Nouveau : plus de réticules pour le dieu des réticules ! Toute notre gratitude va à Jason G pour sa contribution de 10 nouveaux réticules, désormais disponibles dans la bibliothèque intégrée pour le plaisir de tous. Également au menu : quelques corrections de bogues pour iPhone/iPad (Apple, ces pathétiques petits flocons de neige uniques).",

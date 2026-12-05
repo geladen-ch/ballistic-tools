@@ -17,6 +17,7 @@ export const RETICLE_IDS = [
   'element-lpr-1d-mrad',
   'element-lpr-1d-bdc',
   'hensoldt-mil-hash',
+  'leupold-pr2-mil',
   'nightforce-mil-r-shv',
   'premier-reticles-gen-2-xr',
   'sig-sauer-dev-l-mrad',

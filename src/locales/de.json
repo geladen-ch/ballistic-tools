@@ -2003,6 +2003,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
+      "v263": "Neu: Absehen Leupold PR2 MIL, beigesteuert von Chris S (que grâce Divine lui soit rendue). Dazu kleinere Korrekturen an der Oberfläche.",
       "v262": "Neu: Ziele maßstabsgetreu in der Zielfernrohransicht des Feldrechners, ein Zielmodus mit Höhe und Seite gedreht, und die Trefferwahrscheinlichkeit (erster Schuss / nach Beobachterkorrektur) direkt im Feldrechner, mit Zoom auf das Ziel und seine Streuungsellipsen. Dafür im Arsenal Mündungsgeschwindigkeitsstreuung (SD) und Präzision der Patrone eintragen und unter Trefferwahrscheinlichkeit die typischen Bedingungsfehler speichern.",
       "v261": "Änderung: Die Bedienung der Arsenal-Verwaltung wurde gewaltig entwirrt.",
       "v260": "Neu: mehr Absehen für den Gott der Absehen! Aller Dank gilt Jason G für 10 neue Absehen, die jetzt in der integrierten Bibliothek zur Freude aller bereitstehen. Ausserdem dabei: ein paar Fehlerbehebungen für iPhones/iPads (Apple: erbärmliche, ach so einzigartige Schneeflöckchen).",

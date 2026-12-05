@@ -15,7 +15,11 @@ reporters, and everyone else who helped shape this suite.
 
 **Thomas** (Red Oak Arms, [https://www.redoakarms.com/balcalc/](https://www.redoakarms.com/balcalc/)) for the extremely generous permission to use the wealth of information he compiled on many thousands of different projectiles from a huge number of sources.
 
-**Jason Grover** for contributing a bunch of highly useful and widely used reticles.
+## Reticles design
+
+**Jason Grover** : Hensoldt Mil Hash, Nightforce MIL-R SHV, Premier Reticles Gen 2 XR, Sig Sauer Dev L MRAD, Sig Sauer MRAD Milling 2.0, Steiner SCR, Steiner SCR2 MIL, Tangent Theta Gen 2 Mil Dot, Tangent Theta Gen 3 XR, Zeiss ZF-MRi -- **WOW!**
+
+**Chris Shea** : Leupold PR2 MIL
 
 ## Original Labrabaco (now known as Labrabaco NG)
 
