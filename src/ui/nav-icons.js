@@ -310,6 +310,13 @@ export function bdcOverlayIcon(size = 18) {
   ]);
 }
 
+// The scope view's target: a torso silhouette.
+export function scopeTargetIcon(size = 18) {
+  return icon(size, '0 0 20 20', [
+    svgEl('path', { d: 'M3.5 18V9H7V2.5h6V9h3.5v9z', fill: 'currentColor', 'fill-opacity': '0.35' })
+  ]);
+}
+
 // The scope view's wind holds: a gust over a row of holds either side of
 // the one with no crosswind, the outer ones (the reference wind) larger.
 export function windHoldsIcon(size = 18) {

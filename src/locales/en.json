@@ -525,7 +525,8 @@
       "modeLabel": "Aiming point",
       "mode": {
         "hold": "Hold",
-        "dialElevation": "Dial elevation"
+        "dialElevation": "Dial elevation",
+        "dial": "Dial elevation and windage"
       },
       "sfpScale": "Subtensions here: ×{{factor}} of nominal",
       "offField": "aiming point outside the field of view",
@@ -534,6 +535,7 @@
       "reticleZoomValueLabel": "{{nominal}} scope, shown {{extra}} larger",
       "reticleZoomOut": "Zoom out",
       "reticleZoomIn": "Zoom in",
+      "target": "Target",
       "holdoverMark": "Holdover mark",
       "bdcOverlay": "BDC range labels",
       "windHolds": "Wind holds",
@@ -846,6 +848,8 @@
     "applicationHeading": "Application",
     "spinDriftHeading": "Spin drift",
     "rangeSolverOutputHeading": "Results and targets",
+    "defaultTargetHeading": "Default target",
+    "defaultTargetHint": "Range Solver's scope view draws this target for a range entered by hand, and for every saved target without a shape of its own (Locations & Targets).",
     "rangeSolverScopeHeading": "Scope view",
     "backupRemindersHeading": "Backup reminder",
     "resetButton": "Reset to metric defaults",
@@ -2141,6 +2145,9 @@
   },
   "features": {
     "loadError": "Could not load the features list."
+  },
+  "targetShape": {
+    "default": "Default"
   },
   "targets": {
     "circleGong": {

@@ -13,7 +13,15 @@
 // crosswindMs, rangeM } | null) — the readout's correction as angles: what
 // to draw; the wind's crosswind part (m/s, positive from the right), for
 // the Upwind BDC range display; and the target's range, for the wind
-// holds on the aiming mark's level.
+// holds on the aiming mark's level and the target's size.
+//
+// setTarget(artwork | null) — the target (scope-target.js), drawn on the
+// glass under the reticle with its point of aim on the aiming point, at
+// its true size for its range and the zoom. Offered with the `target`
+// option, with a toggle in the top-right corner.
+//
+// The mode switch's buttons say what is held; with neither on, elevation
+// and windage are both dialed and the aiming point is the centre.
 //
 // The zoom ring stands beside the reticle, or lies below it so the
 // reticle gets the full width, or is hidden — the caller's `ringPosition`:
@@ -75,15 +83,15 @@ import { el, clear } from '../../dom.js';
 import { svgEl } from '../../svg.js';
 import { t } from '../../i18n.js';
 import {
-  holdIcon, dialElevationIcon, zoomToReticleIcon, bdcOverlayIcon, holdoverMarkIcon, windHoldsIcon
+  scopeTargetIcon, holdIcon, dialElevationIcon, zoomToReticleIcon, bdcOverlayIcon, holdoverMarkIcon, windHoldsIcon
 } from '../nav-icons.js';
 import { fmt } from '../../reticle/render.js';
 import { scopeOptics } from '../../scope-record.js';
 import {
-  AIM_MODES, aimAngle, sightPicture, ringRange, settleZoom, initialZoom, zoomLabel, subtensionFactor, toReticleSubtension
+  aimAngle, sightPicture, ringRange, settleZoom, initialZoom, zoomLabel, subtensionFactor, toReticleSubtension
 } from '../../reticle/sight-picture.js';
 import {
-  getScopeAimMode, setScopeAimMode, isScopeBdcOverlayOn, setScopeBdcOverlayOn,
+  isScopeTargetOn, setScopeTargetOn, getScopeAimMode, setScopeAimMode, isScopeBdcOverlayOn, setScopeBdcOverlayOn,
   isScopeHoldoverOn, setScopeHoldoverOn, isScopeWindHoldsOn, setScopeWindHoldsOn, getReticleOverlayColor, reticleOverlayHex, getReticleOverlayShape, getBdcRangeDisplay
 } from '../../range-solver-prefs.js';
 import { calloutLayout, CAP_HEIGHT, LEADER_STROKE } from './bdc-callouts.js';
@@ -96,6 +104,10 @@ import { zoomGestures, wheelStepZoom } from '../zoom-gestures.js';
 import {
   reticleZoomExtent, reticleZoomFit, stepReticleZoom, RETICLE_ZOOM_MIN, RETICLE_ZOOM_MAX
 } from '../../reticle/reticle-zoom.js';
+import { linearToAngleAtRange } from '../../quantity.js';
+
+// The aiming modes with a button; 'dial' is neither.
+const BUTTON_MODES = ['hold', 'dialElevation'];
 
 // Drawing units: the canvas and the field circle's radius within it.
 const SIZE = 1000;
@@ -210,6 +222,8 @@ export const rangeSolverScopeSettings = {
   setHoldoverOn: setScopeHoldoverOn,
   windOn: isScopeWindHoldsOn,
   setWindOn: setScopeWindHoldsOn,
+  targetOn: isScopeTargetOn,
+  setTargetOn: setScopeTargetOn,
   aimMode: getScopeAimMode,
   setAimMode: setScopeAimMode,
   zoomFor: (scopeId) => zoomByScope.get(scopeId),
@@ -299,11 +313,12 @@ function printLabel(text, ink, fontFamily) {
 // `settings`: see rangeSolverScopeSettings. `aimMode`: a fixed aiming
 // mode ('hold' or 'dialElevation') with its switch left out, or null for
 // the switch. `holdover`: whether the holdover mark is offered at all.
+// `target`: whether drawing the target is.
 // `fitBox`: size the reticle and place the ring from the view's own box.
 // `ringPosition`: 'auto', 'beside', 'below' or 'hidden' (see the module
 // comment).
 export function scopeView({
-  onBdcChange = () => {}, settings = rangeSolverScopeSettings, aimMode = null, holdover = true, fitBox = false, ringPosition = 'auto'
+  onBdcChange = () => {}, settings = rangeSolverScopeSettings, aimMode = null, holdover = true, target = false, fitBox = false, ringPosition = 'auto'
 } = {}) {
   clipCounter += 1;
   const clipId = `scope-view-clip-${clipCounter}`;
@@ -314,6 +329,9 @@ export function scopeView({
   let bdcOn = settings.bdcOn();
   let holdoverOn = holdover && settings.holdoverOn();
   let windOn = settings.windOn();
+  let targetOn = target && settings.targetOn();
+  let targetArtwork = null;
+  let targetNode = null;
   // Settings' reticle overlay colour and shape, read once: Settings is a
   // page of its own, so they can't change under a mounted view.
   const overlayColor = getReticleOverlayColor();
@@ -335,8 +353,10 @@ export function scopeView({
   // The field magnified by zoom to reticle; its clip path is in its own
   // user space, so the clip circle scales with it. The mark sits outside
   // it, at screen size, under a clip circle of the magnified radius.
+  const targetLayer = svgEl('g', { class: 'scope-view-target', 'clip-path': `url(#${clipId})` });
   const fieldGroup = svgEl('g', { class: 'scope-view-field' }, [
     fieldCircle('reticle-glass'),
+    ...(target ? [targetLayer] : []),
     svgEl('g', { 'clip-path': `url(#${clipId})` }, [zoomGroup]),
     fieldCircle('reticle-rim')
   ]);
@@ -367,8 +387,8 @@ export function scopeView({
   ]);
   // The square the reticle is drawn in. Its corners, outside the field
   // circle, hold controls laid over it: the aiming-point mode switch top
-  // left, a slot top right for the caller's own, the overlays bottom
-  // left, and zoom to reticle with its magnification label bottom right.
+  // left, the target's toggle top right, the overlays bottom left, and
+  // zoom to reticle with its magnification label bottom right.
   const corner = el('div', { class: 'scope-view-corner' });
   const cornerLeft = el('div', { class: 'scope-view-corner-left' });
   const reticleZoomValue = el('span', { class: 'scope-view-reticle-zoom-value' });
@@ -432,6 +452,11 @@ export function scopeView({
     windOn = !windOn;
     settings.setWindOn(windOn);
   });
+  const targetButton = overlayToggle('target', 'scope-view-target-toggle', scopeTargetIcon, () => {
+    targetOn = !targetOn;
+    settings.setTargetOn(targetOn);
+  });
+  if (target) corner.appendChild(targetButton);
   const bdcWindValue = el('span', { class: 'scope-view-bdc-wind-value' });
   const cornerBottomLeft = el('div', { class: 'scope-view-corner-bottom-left' }, [
     bdcWindValue, el('div', { class: 'scope-view-overlay-row' }, [holdoverButton, bdcButton, windButton])
@@ -492,15 +517,14 @@ export function scopeView({
   const sfpNote = el('span', { class: 'scope-view-sfp-note' });
   // Icon-only, the mode's name as the tooltip and accessible name.
   const modeIcons = { hold: holdIcon, dialElevation: dialElevationIcon };
-  const modeButtons = AIM_MODES.map((value) => {
+  const modeButtons = BUTTON_MODES.map((value) => {
     const name = t(`rangeSolver.scopeView.mode.${value}`);
     const button = el('button', {
       type: 'button', class: 'scope-view-segment', 'aria-pressed': 'false', 'data-mode': value, title: name, 'aria-label': name
     }, [modeIcons[value](20)]);
     button.addEventListener('click', () => {
-      if (mode === value) return;
-      mode = value;
-      settings.setAimMode(value);
+      mode = mode === value ? 'dial' : value;
+      settings.setAimMode(mode);
       renderModeButtons();
       scheduleRender();
     });
@@ -568,6 +592,7 @@ export function scopeView({
       button.classList.toggle('active', on);
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+    modeSwitch.setAttribute('aria-label', `${t('rangeSolver.scopeView.modeLabel')}: ${t(`rangeSolver.scopeView.mode.${mode}`)}`);
   }
 
   // Drawing units per radian of reticle subtension at `z`.
@@ -602,7 +627,7 @@ export function scopeView({
     // Leads to the vertical axis (horizontal line) and the horizontal axis
     // (vertical line), haloed, under the mark. Dial elevation's mark sits
     // on the horizontal axis: no line along it back to the centre.
-    const toVerticalAxis = mode !== 'dialElevation' && Math.abs(cx - HALF) > MARK_RADIUS;
+    const toVerticalAxis = mode === 'hold' && Math.abs(cx - HALF) > MARK_RADIUS;
     for (const cls of ['scope-view-lead-halo', 'scope-view-lead']) {
       if (toVerticalAxis) nodes.push(lead(HALF, cy, cls));
       if (Math.abs(cy - HALF) > MARK_RADIUS) nodes.push(lead(cx, HALF, cls));
@@ -653,6 +678,8 @@ export function scopeView({
   }
 
   function renderOverlayToggles() {
+    targetButton.style.display = optic ? '' : 'none';
+    renderToggle(targetButton, targetOn);
     cornerBottomLeft.style.display = optic ? '' : 'none';
     holdoverButton.style.display = holdover ? '' : 'none';
     renderToggle(holdoverButton, holdoverOn);
@@ -692,9 +719,11 @@ export function scopeView({
   function renderBdc(scale, fieldRadius) {
     if (!wantsBdcTables() || !bdcTables || !shot) return;
     const { optics } = optic;
-    const dialed = mode === 'dialElevation' ? shot.elevationRad : 0;
-    if (!Number.isFinite(dialed)) return;
-    const screenX = (x) => HALF + toReticleSubtension({ x, y: 0 }, optics, zoom).x * scale;
+    const dialed = mode === 'hold' ? 0 : shot.elevationRad;
+    // Windage on the turret moves every hold across by it.
+    const dialedWindage = mode === 'dial' ? shot.windageRad : 0;
+    if (!Number.isFinite(dialed) || !Number.isFinite(dialedWindage)) return;
+    const screenX = (x) => HALF + toReticleSubtension({ x: x + dialedWindage, y: 0 }, optics, zoom).x * scale;
     // The holds' halo is faint, so what's behind them shows: a wind
     // hold's (scope-view-bdc-wind-halo) more than a mark's own
     // (scope-view-bdc-mark-halo).
@@ -846,6 +875,24 @@ export function scopeView({
     }
   }
 
+  // The target (see setTarget), `k` drawing units per radian of reticle
+  // subtension. Zoom to reticle magnifies it with the rest of the field.
+  function renderTarget(k) {
+    const size = shot ? linearToAngleAtRange(1, shot.rangeM) : NaN;
+    const angle = shot ? aimAngle(shot, mode) : null;
+    const shown = targetOn && targetNode && size > 0 && Number.isFinite(angle.x) && Number.isFinite(angle.y);
+    targetLayer.style.display = shown ? '' : 'none';
+    if (!shown) return;
+    // Drawing units per metre at the target.
+    const unit = toReticleSubtension({ x: size, y: 0 }, optic.optics, zoom).x * k;
+    const point = toReticleSubtension(angle, optic.optics, zoom);
+    const x = fmt(HALF + point.x * k - targetArtwork.aimXM * unit);
+    const y = fmt(HALF + point.y * k - targetArtwork.aimYM * unit);
+    const width = fmt(targetArtwork.widthM * unit);
+    const height = fmt(targetArtwork.heightM * unit);
+    setAttrs(targetNode, targetArtwork.round ? { x, y, width, height, rx: fmt((targetArtwork.widthM * unit) / 2) } : { x, y, width, height });
+  }
+
   const scaleTransform = (s) => (Math.abs(s - 1) < 1e-9
     ? '' : `translate(${HALF} ${HALF}) scale(${s.toPrecision(6)}) translate(${-HALF} ${-HALF})`);
 
@@ -887,6 +934,7 @@ export function scopeView({
     zoomLabelText.style.display = ringHidden && optic?.range ? '' : 'none';
     if (!optic) {
       zoomGroup.setAttribute('transform', '');
+      targetLayer.style.display = 'none';
       zoomValue.textContent = '';
       zoomLabelText.textContent = '';
       sfpNote.textContent = '';
@@ -903,6 +951,7 @@ export function scopeView({
       ? t('rangeSolver.scopeView.sfpScale', { factor: String(Number(factor.toFixed(2))) })
       : '';
 
+    renderTarget(k);
     renderBdc(k * magnification, FIT_RADIUS * magnification);
     if (!shot || !holdoverOn) return;
     const angle = aimAngle(shot, mode);
@@ -972,6 +1021,16 @@ export function scopeView({
     scheduleRender();
   }
 
+  function setTarget(artwork) {
+    targetArtwork = artwork;
+    clear(targetLayer);
+    targetNode = artwork && (artwork.href
+      ? svgEl('image', { href: artwork.href, preserveAspectRatio: 'none' })
+      : svgEl('rect', {}));
+    if (targetNode) targetLayer.appendChild(targetNode);
+    scheduleRender();
+  }
+
   // The hold table the BDC overlay reads and its reference crosswind
   // (bdc-trajectories.js), or null.
   function setBdcTables(next) {
@@ -1013,9 +1072,9 @@ export function scopeView({
 
   return {
     node,
-    corner,
     setOptic,
     setShot,
+    setTarget,
     setBdcTables,
     wantsBdcTables,
     getZoom: () => zoom,

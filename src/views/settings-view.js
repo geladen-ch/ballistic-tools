@@ -32,6 +32,8 @@ import { reticleOverlayColorPicker } from '../ui/reticle-overlay-color-picker.js
 import { backupSyncSection } from '../ui/backup-sync-settings.js';
 import { changeHistorySection } from '../ui/change-history-settings.js';
 import { onlineWeatherSection } from '../ui/weather/online-weather-settings.js';
+import { targetShapePicker } from '../ui/target-shape-picker.js';
+import { getDefaultTargetShape, setDefaultTargetShape } from '../default-target-prefs.js';
 import { tabSwitcher } from '../ui/section-tabs.js';
 import { getLastSettingsTab, setLastSettingsTab } from '../settings-tab-prefs.js';
 
@@ -384,6 +386,18 @@ export function mount(container, tabKey = null) {
     ])
   ]);
 
+  // Saved on every change, but only while its sizes are valid.
+  const saveDefaultTarget = () => {
+    if (defaultTargetPicker.validate()) setDefaultTargetShape(defaultTargetPicker.getShape());
+  };
+  const defaultTargetPicker = targetShapePicker({
+    shape: getDefaultTargetShape(), onPick: saveDefaultTarget, onSize: saveDefaultTarget
+  });
+  const defaultTargetSection = sectionGroup('settings.defaultTargetHeading', [
+    el('p', { class: 'hint', i18n: 'settings.defaultTargetHint' }),
+    defaultTargetPicker.node
+  ]);
+
   const unitsSection = sectionGroup('settings.unitsHeading', [
     ...unitRows,
     resetButton
@@ -451,7 +465,7 @@ export function mount(container, tabKey = null) {
     'units': [unitsSection, csvSection],
     'ballistics': [spinDriftSection],
     'libraries': [rifleLibrarySection, bulletLibrariesSection, dragModelsSection],
-    'range-solver': [rangeSolverOutputSection, rangeSolverScopeSection],
+    'range-solver': [rangeSolverOutputSection, rangeSolverScopeSection, defaultTargetSection],
     'weather': [onlineWeatherSection().node],
     'data': [backupSyncSection(refreshChangeHistory), changeHistoryNode, backupReminderSection]
   };

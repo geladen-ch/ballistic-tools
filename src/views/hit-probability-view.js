@@ -1,6 +1,6 @@
 import { el, clear } from '../dom.js';
 import { unitField } from '../ui/unit-field.js';
-import { displayToSI, siToDisplay, roundForDisplay, unitChoice, FIELD_BOUNDS } from '../units.js';
+import { displayToSI, FIELD_BOUNDS } from '../units.js';
 import { getUnit } from '../prefs.js';
 import { rifleSection } from '../ui/sections/rifle-section.js';
 import { cartridgeSection } from '../ui/sections/cartridge-section.js';
@@ -12,11 +12,11 @@ import { svgEl } from '../svg.js';
 import { downloadFile } from '../download.js';
 import { computeSingleShot } from '../engine/single-shot.js';
 import { computeSpotterCorrected } from '../engine/spotter-corrected.js';
-import { loadTargetCatalog, loadTarget, loadTargetFunction, targetThumbUrl, targetDetailUrl, targetResultUrl } from '../targets.js';
+import { loadTargetCatalog, loadTarget, loadTargetFunction, targetResultUrl } from '../targets.js';
+import { targetShapePicker } from '../ui/target-shape-picker.js';
 import {
   circleGongGeometry, rectPlateGeometry,
-  circleGongResultSvg, rectPlateResultSvg,
-  circleGongDetailSvg, rectPlateDetailSvg
+  circleGongResultSvg, rectPlateResultSvg
 } from '../targets/custom-target-render.js';
 import { logDiagnostic } from '../debug-log.js';
 import {
@@ -185,14 +185,6 @@ function presetUnitField(id, { max, step, onInput }) {
 // when there's no persisted value yet (see persistedValue()/panelState).
 function roundDistanceDefault(fieldId, metricValue, yardValue) {
   return getUnit('distance') === 'yd' ? displayToSI(fieldId, yardValue, 'yd') : metricValue;
-}
-
-// Same idiom as roundDistanceDefault() above, for the two user-sizeable
-// targets' own dimension fields: a shooter on inches gets a round
-// inch-based default (e.g. 10 in diameter) rather than whatever a straight
-// cm conversion of the metric default happens to land on.
-function roundSmallLengthDefault(fieldId, metricValueM, imperialValueIn) {
-  return getUnit('smallLength') === 'in' ? displayToSI(fieldId, imperialValueIn, 'in') : metricValueM;
 }
 
 // A unitField() with no preset selector, still persisted across
@@ -365,31 +357,6 @@ export function mount(container) {
   const aimOffsetXField = persistedUnitField('aimOffsetX', { ...FIELD_BOUNDS.aimOffsetX, step: 0.005, value: 0, onInput: () => recompute() });
   const aimOffsetYField = persistedUnitField('aimOffsetY', { ...FIELD_BOUNDS.aimOffsetY, step: 0.005, value: 0, onInput: () => recompute() });
 
-  // Dimension field(s) for the two user-sizeable targets (Circle gong,
-  // Rectangle plate) — only one of these is ever shown at a time (or
-  // neither, for a fixed-size target), toggled by applyCustomDimsVisibility()
-  // once the currently-selected target's own data has loaded. Changing one
-  // of these has to redo more than a plain recompute(): the target's own
-  // geometry/artwork (widthM/heightM/aspectRatio/resultSvg, the detail
-  // image, the result illustration's underlying shape) are all derived
-  // from these values too — see refreshCustomTargetArtwork() below.
-  const circleGongDiameterField = persistedUnitField('circleGongDiameter', {
-    ...FIELD_BOUNDS.circleGongDiameter, step: 0.005, value: roundSmallLengthDefault('circleGongDiameter', 0.25, 10),
-    onInput: () => { refreshCustomTargetArtwork(); recompute(); }
-  });
-  const rectPlateWidthField = persistedUnitField('rectPlateWidth', {
-    ...FIELD_BOUNDS.rectPlateWidth, step: 0.005, value: roundSmallLengthDefault('rectPlateWidth', 0.4, 15),
-    onInput: () => { refreshCustomTargetArtwork(); recompute(); }
-  });
-  const rectPlateHeightField = persistedUnitField('rectPlateHeight', {
-    ...FIELD_BOUNDS.rectPlateHeight, step: 0.005, value: roundSmallLengthDefault('rectPlateHeight', 0.5, 20),
-    onInput: () => { refreshCustomTargetArtwork(); recompute(); }
-  });
-  circleGongDiameterField.node.style.display = 'none';
-  rectPlateWidthField.node.style.display = 'none';
-  rectPlateHeightField.node.style.display = 'none';
-  const customDimsFields = el('div', {}, [circleGongDiameterField.node, rectPlateWidthField.node, rectPlateHeightField.node]);
-
   // Major/Minor power factor — only meaningful for targets whose zones
   // carry both scoreMajor and scoreMinor instead of a plain score (the two
   // IPSC cardboard targets, so far). It never touches hitProbability()
@@ -416,16 +383,20 @@ export function mount(container) {
     for (const zone of targetData.zones) zone.score = useMajor ? zone.scoreMajor : zone.scoreMinor;
   }
 
-  const initialTargetId = persistedValue('targetId', loadTargetCatalog()[0]);
-  let currentTargetId = initialTargetId;
-  const targetButtons = new Map(); // target id -> its picker button, for toggling .active
-  const targetPickerGrid = el('div', { class: 'target-picker-grid' });
-  // src is left blank here (not eagerly set to targetDetailUrl(initialTargetId)):
-  // the initial target may be a custom one (circle-gong, rect-plate) with no
-  // static -detail.svg file at all — loadCurrentTarget() below sets the right
-  // src (static URL or generated blob:) once it knows the target's shape.
-  const targetDetailImg = el('img', { alt: '', style: 'width:100%;max-width:260px;display:block;margin-bottom:10px;' });
-  const targetNameLabel = el('p', { class: 'hint' });
+  // The picked target and the sizes of the two user-sizeable ones. A size
+  // edit redoes more than a plain recompute(): the target's geometry and
+  // artwork derive from it too — see refreshCustomTargetArtwork() below.
+  let currentTargetId = persistedValue('targetId', loadTargetCatalog()[0]);
+  const targetPicker = targetShapePicker({
+    shape: { id: currentTargetId },
+    sizes: panelState,
+    onPick: (id) => selectTarget(id),
+    onSize: (fieldId, valueM) => {
+      setPanelState({ [fieldId]: valueM });
+      refreshCustomTargetArtwork();
+      recompute();
+    }
+  });
 
   // `resetZoom` is false only for the initial restore right after mount
   // (see the catalog-load callback below), so a remount picks the manual
@@ -435,15 +406,13 @@ export function mount(container) {
   function selectTarget(id, { resetZoom = true } = {}) {
     currentTargetId = id;
     setPanelState({ targetId: id });
-    for (const [btnId, btn] of targetButtons) btn.className = 'target-picker-item' + (btnId === id ? ' active' : '');
     loadCurrentTarget(resetZoom);
   }
 
   const simulationPanel = el('div', { class: 'card input-panel' }, [
     scenarioSection,
     targetRangeField.node,
-    el('div', { class: 'field' }, [el('label', { i18n: 'hitProbability.targetLabel' }), targetPickerGrid, targetDetailImg, targetNameLabel]),
-    customDimsFields,
+    targetPicker.node,
     powerFactorRow,
     atmosphere.node,
     movingTargetSpeedField.node,
@@ -602,11 +571,6 @@ export function mount(container) {
   let overlayGroup = null;
   let illustrationSvgRoot = null;
   let targetLoadGeneration = 0;
-  // The <img>'s current blob: src for a user-sizeable target's generated
-  // detail SVG (see refreshCustomTargetArtwork()/setTargetDetailSvgText()
-  // below) — tracked so each regeneration (every keystroke in a dimension
-  // field) revokes the previous object URL instead of leaking one per edit.
-  let targetDetailObjectUrl = null;
   // The 1x-zoom half-extent (in SVG units, square, symmetric around the
   // target's own point of aim) — fits the target's own source SVG exactly
   // and is fixed once per target load; never touched by recompute()/the
@@ -641,51 +605,18 @@ export function mount(container) {
     return Math.max(halfWidthNeeded, halfHeightNeeded) * (1 + FIT_MARGIN_RATIO);
   }
 
-  // Shows whichever dimension field(s) match the currently-loaded target's
-  // own shape (or none, for a fixed-size target) — called once the
-  // target's own data has resolved, both on a fresh load and right after a
-  // picker switch.
-  function applyCustomDimsVisibility(shape) {
-    circleGongDiameterField.node.style.display = shape === 'circle' ? '' : 'none';
-    rectPlateWidthField.node.style.display = shape === 'rectangle' ? '' : 'none';
-    rectPlateHeightField.node.style.display = shape === 'rectangle' ? '' : 'none';
-  }
-
   // The live dimensions to hand a custom target's own hitProbability() as
   // its 5th argument — null for a fixed-size target, where it's simply
   // unused (every other target's hitProbability ignores a 5th argument).
   function currentCustomDims() {
     if (!targetData || !targetData.custom) return null;
-    return targetData.custom.shape === 'circle'
-      ? { diameterM: circleGongDiameterField.getEngineValue() }
-      : { widthM: rectPlateWidthField.getEngineValue(), heightM: rectPlateHeightField.getEngineValue() };
-  }
-
-  function setTargetDetailSvgText(svgText) {
-    if (targetDetailObjectUrl) URL.revokeObjectURL(targetDetailObjectUrl);
-    targetDetailObjectUrl = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
-    targetDetailImg.src = targetDetailObjectUrl;
-  }
-
-  function formatCircleGongLabel(diameterM) {
-    const displayUnit = getUnit('smallLength');
-    const value = roundForDisplay('circleGongDiameter', displayUnit, siToDisplay('circleGongDiameter', diameterM, displayUnit));
-    const choice = unitChoice('circleGongDiameter', displayUnit);
-    return `Ø ${value}${choice ? ` ${choice.label}` : ''}`;
-  }
-
-  function formatRectPlateLabel(widthM, heightM) {
-    const displayUnit = getUnit('smallLength');
-    const w = roundForDisplay('rectPlateWidth', displayUnit, siToDisplay('rectPlateWidth', widthM, displayUnit));
-    const h = roundForDisplay('rectPlateHeight', displayUnit, siToDisplay('rectPlateHeight', heightM, displayUnit));
-    const choice = unitChoice('rectPlateWidth', displayUnit);
-    return `${w} × ${h}${choice ? ` ${choice.label}` : ''}`;
+    return targetPicker.getShape();
   }
 
   // Regenerates everything a user-sizeable target's own dimension field(s)
   // drive: targetData's derived geometry (widthM/heightM/aspectRatio/
   // resultSvg — every other target gets these from its static JSON, these
-  // two get them from here instead), the detail <img>, and the result
+  // two get them from here instead), and the result
   // illustration's underlying shape (re-parsed and re-appended the same
   // way loadCurrentTarget() does for a static -result.svg file, with a
   // fresh overlay group since the old root is discarded). Called once
@@ -696,23 +627,19 @@ export function mount(container) {
   function refreshCustomTargetArtwork() {
     if (!targetData || !targetData.custom) return;
     const dims = currentCustomDims();
-    let geometry, resultSvgText, detailSvgText;
+    let geometry, resultSvgText;
     if (targetData.custom.shape === 'circle') {
       const diameterMm = mToMm(dims.diameterM);
       geometry = circleGongGeometry(dims.diameterM);
       resultSvgText = circleGongResultSvg(diameterMm);
-      detailSvgText = circleGongDetailSvg(formatCircleGongLabel(dims.diameterM));
     } else {
       const widthMm = mToMm(dims.widthM);
       const heightMm = mToMm(dims.heightM);
       geometry = rectPlateGeometry(dims.widthM, dims.heightM);
       resultSvgText = rectPlateResultSvg(widthMm, heightMm);
-      detailSvgText = rectPlateDetailSvg(widthMm, heightMm, formatRectPlateLabel(dims.widthM, dims.heightM));
     }
     Object.assign(targetData, geometry);
     baseHalfExtent = computeBaseHalfExtent();
-
-    setTargetDetailSvgText(detailSvgText);
 
     clear(illustrationSvgContainer);
     illustrationSvgRoot = new DOMParser().parseFromString(resultSvgText, 'image/svg+xml').documentElement;
@@ -738,7 +665,6 @@ export function mount(container) {
       setPanelState({ illustrationZoom: ZOOM_DEFAULT, impactsToScale: true });
     }
     clear(illustrationSvgContainer);
-    clear(targetNameLabel);
 
     Promise.all([
       loadTarget(id),
@@ -747,7 +673,6 @@ export function mount(container) {
       if (disposed || generation !== targetLoadGeneration) return;
       targetData = target;
       targetHitProbability = hitProbabilityFn;
-      applyCustomDimsVisibility(target.custom ? target.custom.shape : null);
       applyPowerFactorScores();
       powerFactorRow.style.display = targetData.zones[0] && targetData.zones[0].scoreMajor !== undefined ? '' : 'none';
 
@@ -757,7 +682,6 @@ export function mount(container) {
         return;
       }
 
-      targetDetailImg.src = targetDetailUrl(id).href;
       return fetch(targetResultUrl(id)).then((res) => res.text()).then((svgText) => {
         if (disposed || generation !== targetLoadGeneration) return;
         baseHalfExtent = computeBaseHalfExtent();
@@ -775,44 +699,13 @@ export function mount(container) {
       // missing/corrupt asset, ...) — leave the results column showing its
       // placeholder "—" state rather than a silently-stuck loading state.
       logDiagnostic('warn', `[catalog:targets] failed to load current target "${id}" (scoring-function illustration):`, err);
-      applyI18nText(targetNameLabel, 'hitProbability.targetLoadError');
+      targetPicker.showError();
     });
   }
 
-  // Every target's own JSON supplies its translated name (nameKey) and its
-  // thumbnail for the picker grid's buttons — fetched once per id up
-  // front, same pattern rifleSection() uses for its built-in library
-  // options (targets.js caches each fetch per id, so loadCurrentTarget()'s
-  // own loadTarget(id) call never re-fetches).
-  // allSettled, not all: one target id failing to load must not blank
-  // out the picker grid entirely — same reasoning as bulletSection's/
-  // rifleSection's own catalog loads.
-  Promise.allSettled(loadTargetCatalog().map((id) => loadTarget(id)))
-    .then((results) => {
-      if (disposed) return;
-      const failedCount = results.filter((r) => r.status === 'rejected').length;
-      logDiagnostic(
-        failedCount ? 'warn' : 'log',
-        `[catalog:targets] ${results.length - failedCount}/${results.length} built-in targets loaded${failedCount ? ` (${failedCount} failed)` : ''}`
-      );
-      const targets = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
-      clear(targetPickerGrid);
-      targetButtons.clear();
-      for (const target of targets) {
-        const thumb = el('img', { src: targetThumbUrl(target.id).href, alt: '', class: 'target-picker-thumb' });
-        const label = i18nSpan(target.nameKey);
-        label.className = 'target-picker-label';
-        const btn = el('button', { type: 'button', class: 'target-picker-item' }, [thumb, label]);
-        btn.addEventListener('click', () => selectTarget(target.id));
-        targetButtons.set(target.id, btn);
-        targetPickerGrid.appendChild(btn);
-      }
-      if (targets.length) {
-        selectTarget(currentTargetId, { resetZoom: false });
-      } else {
-        applyI18nText(targetNameLabel, 'hitProbability.targetLoadError');
-      }
-    });
+  targetPicker.ready.then(() => {
+    if (!disposed) selectTarget(currentTargetId, { resetZoom: false });
+  });
 
   // Sample scatter for the illustration only — not used by the actual
   // probability computation, which is analytical. Genuinely random across
@@ -1175,6 +1068,5 @@ export function mount(container) {
   return () => {
     disposed = true;
     unsubscribeImpactColor();
-    if (targetDetailObjectUrl) URL.revokeObjectURL(targetDetailObjectUrl);
   };
 }

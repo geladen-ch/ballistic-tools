@@ -536,7 +536,7 @@ export function mount(container) {
           onSave: (data) => {
             const id = targetFormState.id || generateUserId('target');
             const targets = targetFormState.id
-              ? location.targets.map((tg) => (tg.id === id ? { ...data, id } : tg))
+              ? location.targets.map((tg) => (tg.id === id ? { ...tg, ...data, id } : tg))
               : [...location.targets, { ...data, id }];
             saveUserLocation({ ...location, targets });
             targetFormState = null;

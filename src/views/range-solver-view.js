@@ -42,6 +42,8 @@ import { setRangeSolverMode, getRangeSolverTab, onRangeSolverTabChange } from '.
 import { getIndicatorStyle, getOutputUnit, getScopeRingPosition } from '../range-solver-prefs.js';
 import { getFireConfig, onFireConfigChange } from '../range-solver-fire-config.js';
 import { scopeView as createScopeView } from '../ui/range-solver/scope-view.js';
+import { scopeTargetArtwork } from '../ui/range-solver/scope-target.js';
+import { targetShapeOf } from '../default-target-prefs.js';
 import { bdcTrajectories } from '../ui/range-solver/bdc-trajectories.js';
 import { resolveFireElements, effectiveElementIds } from '../ui/range-solver/fire-elements.js';
 import { fireLayoutFor, buildFireLayout } from '../ui/range-solver/fire-layout.js';
@@ -66,6 +68,7 @@ import { photoPickerButton } from '../ui/photo-picker-button.js';
 import { setPendingPlacement } from '../location-placement-nav.js';
 import { displayChoice, toDisplayUnit, fromDisplayUnit } from '../display-units.js';
 import { fractionToPercent, linearToAngleAtRange } from '../quantity.js';
+import { logDiagnostic } from '../debug-log.js';
 import { requestWakeLock } from '../wake-lock.js';
 import { angleMeterButton } from '../ui/angle-meter/angle-meter-button.js';
 
@@ -314,7 +317,7 @@ export function mount(container) {
   // ---- Scope view — the rifle's reticle with the shot's aiming point.
   // Shown when the configuration asks for it and the active rifle has a
   // scope with a reticle (rifle-optic.js); sized from its cell.
-  const scopeView = createScopeView({ onBdcChange: updateBdc, fitBox: true, ringPosition: getScopeRingPosition() });
+  const scopeView = createScopeView({ onBdcChange: updateBdc, target: true, fitBox: true, ringPosition: getScopeRingPosition() });
   // The trajectory the BDC range labels and the wind holds read: flown for
   // the dialed target's conditions (its line-of-sight angle and the wind's
   // head- or tailwind part included) whenever either needs it and they
@@ -325,6 +328,25 @@ export function mount(container) {
     if (!bdcState || !scopeView.wantsBdcTables()) return;
     const reference = fromDisplayUnit('windSpeed', referenceWindSpeed(displayChoice('windSpeed').unit));
     bdc.update(bdcState, reference);
+  }
+
+  // The target drawn in the scope view: the selected target's shape, or
+  // the default one for a range entered by hand.
+  let targetShapeKey = null;
+  function refreshScopeTarget() {
+    const shape = targetShapeOf(resolvedActiveTarget());
+    const key = JSON.stringify(shape);
+    if (key === targetShapeKey) return;
+    targetShapeKey = key;
+    const current = () => !disposed && key === targetShapeKey;
+    scopeTargetArtwork(shape).then((artwork) => {
+      if (current()) scopeView.setTarget(artwork);
+    }).catch((err) => {
+      if (!current()) return;
+      logDiagnostic('warn', `[scope-view] failed to load target "${shape.id}":`, err);
+      targetShapeKey = null; // tried again on the next change
+      scopeView.setTarget(null);
+    });
   }
 
   let rifleOptic = null;
@@ -671,6 +693,7 @@ export function mount(container) {
     refreshRifleOptic();
     updateConditions();
     detachIfHandEdited();
+    refreshScopeTarget();
     const nominalStateBase = buildNominalStateBase();
     const losAngleRad = effectiveLosRad(losAngleField.getEngineValue());
     bdcState = { ...nominalStateBase, losAngleRad };

@@ -525,7 +525,8 @@
       "modeLabel": "Haltepunkt",
       "mode": {
         "hold": "Halten",
-        "dialElevation": "Höhe drehen"
+        "dialElevation": "Höhe drehen",
+        "dial": "Höhe und Seite drehen"
       },
       "sfpScale": "Teilung hier: ×{{factor}} des Nennwerts",
       "offField": "Haltepunkt ausserhalb des Sehfelds",
@@ -534,6 +535,7 @@
       "reticleZoomValueLabel": "{{nominal}}-Zielfernrohr, {{extra}} grösser dargestellt",
       "reticleZoomOut": "Verkleinern",
       "reticleZoomIn": "Vergrössern",
+      "target": "Ziel",
       "holdoverMark": "Haltepunkt",
       "bdcOverlay": "BDC-Distanzen",
       "windHolds": "Windhaltepunkte",
@@ -846,6 +848,8 @@
     "applicationHeading": "Anwendung",
     "spinDriftHeading": "Drallabweichung",
     "rangeSolverOutputHeading": "Ergebnisse und Ziele",
+    "defaultTargetHeading": "Standardziel",
+    "defaultTargetHint": "Die Zielfernrohransicht des Feldrechners zeigt dieses Ziel bei von Hand eingegebener Distanz und bei jedem gespeicherten Ziel ohne eigene Form (Standorte & Ziele).",
     "rangeSolverScopeHeading": "Zielfernrohransicht",
     "backupRemindersHeading": "Backup-Erinnerung",
     "resetButton": "Auf metrische Standardwerte zurücksetzen",
@@ -2141,6 +2145,9 @@
   },
   "features": {
     "loadError": "Die Funktionsliste konnte nicht geladen werden."
+  },
+  "targetShape": {
+    "default": "Standard"
   },
   "targets": {
     "circleGong": {

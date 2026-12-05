@@ -4,6 +4,9 @@ import { angleMeterButton } from '../angle-meter/angle-meter-button.js';
 import { setPendingPlacement } from '../../location-placement-nav.js';
 import { FIELD_BOUNDS } from '../../units.js';
 import { degToRad } from '../../quantity.js';
+import { targetShapePicker } from '../target-shape-picker.js';
+import { usableTargetShape } from '../../target-shape.js';
+import { getDefaultTargetShape } from '../../default-target-prefs.js';
 
 const DEFAULT_VALUES = { name: '', notes: '', rangeM: 400, losAngleRad: 0 };
 
@@ -46,6 +49,15 @@ export function targetForm({ initialValues = {}, locationId = null, locationPhot
     after: angleMeterButton({ onMeasure: (losAngleRad) => losAngleField.setEngineValue(losAngleRad) })
   });
 
+  // Null or undefined: the default shape. Until the picker is touched it
+  // stays as stored, even one this build can't draw (a newer build's) and
+  // so shows as the default.
+  let shape = values.shape;
+  const takeShape = () => { shape = shapePicker.getShape(); };
+  const shapePicker = targetShapePicker({
+    shape: usableTargetShape(values.shape), defaultShape: getDefaultTargetShape(), onPick: takeShape, onSize: takeShape
+  });
+
   const placeItButton = (locationPhoto && values.id) ? el('button', { type: 'button', class: 'secondary', i18n: 'rangeSolverLocations.placeItButton' }) : null;
   if (placeItButton) {
     placeItButton.addEventListener('click', () => {
@@ -65,7 +77,8 @@ export function targetForm({ initialValues = {}, locationId = null, locationPhot
   saveButton.addEventListener('click', () => {
     const checks = [
       { ok: rangeField.validate(), node: rangeField.node },
-      { ok: losAngleField.validate(), node: losAngleField.node }
+      { ok: losAngleField.validate(), node: losAngleField.node },
+      { ok: shapePicker.validate(), node: shapePicker.sizesNode }
     ];
     const firstInvalid = checks.find((c) => !c.ok);
     if (firstInvalid) {
@@ -78,7 +91,9 @@ export function targetForm({ initialValues = {}, locationId = null, locationPhot
         notes: notesInput.value.trim() || null,
         rangeM: rangeField.getEngineValue(),
         losAngleRad: losAngleField.getEngineValue(),
-        coords: values.coords ?? null
+        coords: values.coords ?? null,
+        // No such field at all on a target that never had a shape.
+        ...(shape || values.shape ? { shape } : {})
       });
     }
   });
@@ -93,6 +108,7 @@ export function targetForm({ initialValues = {}, locationId = null, locationPhot
     el('div', { class: 'field' }, [el('label', { i18n: 'rangeSolverLocations.targetNotes' }), notesInput]),
     rangeField.node,
     losAngleField.node,
+    shapePicker.node,
     placeItButton,
     el('div', { class: 'arsenal-form-actions' }, [saveButton, cancelButton])
   ]);

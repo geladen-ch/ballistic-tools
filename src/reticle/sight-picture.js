@@ -4,7 +4,7 @@
 // radians, y positive down (as reticle/geometry.js), zoom a plain ratio.
 import { fieldRadiusAtZoom } from './scope.js';
 
-export const AIM_MODES = ['hold', 'dialElevation'];
+export const AIM_MODES = ['hold', 'dialElevation', 'dial'];
 
 // An SFP zoom this close to the calibration zoom (as a fraction of it)
 // snaps to it, so the subtensions are true without fiddling the ring.
@@ -18,9 +18,10 @@ export const CALIBRATION_SNAP = 0.05;
 // - 'hold': nothing dialed — both components.
 // - 'dialElevation': elevation is on the turret, windage is held — the
 //   point sits on the horizontal axis.
+// - 'dial': both are on the turrets — the point is the centre.
 export function aimAngle({ elevationRad, windageRad }, mode = 'hold') {
-  const x = -windageRad;
-  const y = mode === 'dialElevation' ? 0 : elevationRad;
+  const x = mode === 'dial' ? 0 : -windageRad;
+  const y = mode === 'hold' ? elevationRad : 0;
   return { x: x + 0, y: y + 0 }; // + 0 turns -0 into 0
 }
 

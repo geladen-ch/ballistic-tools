@@ -525,7 +525,8 @@
       "modeLabel": "Point de visée",
       "mode": {
         "hold": "Correction au réticule",
-        "dialElevation": "Élévation à la tourelle"
+        "dialElevation": "Élévation à la tourelle",
+        "dial": "Élévation et dérive à la tourelle"
       },
       "sfpScale": "Graduations ici : ×{{factor}} de la valeur nominale",
       "offField": "point de visée hors du champ de vision",
@@ -534,6 +535,7 @@
       "reticleZoomValueLabel": "Lunette {{nominal}}, affichée {{extra}} plus grande",
       "reticleZoomOut": "Dézoomer",
       "reticleZoomIn": "Zoomer",
+      "target": "Cible",
       "holdoverMark": "Point de visée",
       "bdcOverlay": "Distances BDC",
       "windHolds": "Corrections de vent",
@@ -846,6 +848,8 @@
     "applicationHeading": "Application",
     "spinDriftHeading": "Dérive gyroscopique",
     "rangeSolverOutputHeading": "Résultats et cibles",
+    "defaultTargetHeading": "Cible par défaut",
+    "defaultTargetHint": "La vue lunette du Calculateur de terrain dessine cette cible pour une distance saisie à la main, et pour chaque cible enregistrée sans forme propre (Emplacements et cibles).",
     "rangeSolverScopeHeading": "Vue lunette",
     "backupRemindersHeading": "Rappel de sauvegarde",
     "resetButton": "Réinitialiser en unités métriques",
@@ -2141,6 +2145,9 @@
   },
   "features": {
     "loadError": "Impossible de charger la liste des fonctionnalités."
+  },
+  "targetShape": {
+    "default": "Par défaut"
   },
   "targets": {
     "circleGong": {

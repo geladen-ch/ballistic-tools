@@ -57,6 +57,7 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 - ★ Saved shooting locations with a range card (every target at a location, solved at once)
 - Targets listed nearest first or in your own drag-and-drop order, chosen per location
 - ★ Targets picked visually off a photo taken from the firing point — tap a pin on the photo instead of dialing range/angle by hand
+- ★ Scope view shows the target behind your reticle, at the aiming point and to scale for its range and the magnification, with a shape of its own for each saved target
 - Installable as its own home-screen icon, separate from the main app
 
 ## Online weather (optional, off by default)

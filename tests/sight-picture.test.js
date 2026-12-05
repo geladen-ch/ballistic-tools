@@ -123,3 +123,7 @@ test('ticks: the SFP calibration zoom is a marked, labelled tick even off a whol
   assert.ok(!ticks.find((t) => t.zoom === 12).label && !ticks.find((t) => t.zoom === 13).label);
   assert.deepEqual(zoomTicks(fixed, () => true), []);
 });
+
+test('dial: both corrections on the turrets, the point is the centre', () => {
+  assert.deepEqual(aimAngle({ elevationRad: mradToRad(5), windageRad: mradToRad(-2) }, 'dial'), { x: 0, y: 0 });
+});

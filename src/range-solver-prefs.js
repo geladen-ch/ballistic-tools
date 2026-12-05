@@ -172,6 +172,7 @@ export function setScopeViewOn(on) {
 const SCOPE_BDC_OVERLAY_COOKIE_NAME = 'ballistics_range_solver_scope_bdc_overlay_v1';
 const SCOPE_HOLDOVER_COOKIE_NAME = 'ballistics_range_solver_scope_holdover_v1';
 const SCOPE_WIND_HOLDS_COOKIE_NAME = 'ballistics_range_solver_scope_wind_holds_v1';
+const SCOPE_TARGET_COOKIE_NAME = 'ballistics_range_solver_scope_target_v1';
 
 function setFlagCookie(name, on) {
   try {
@@ -215,10 +216,19 @@ export function setScopeWindHoldsOn(on) {
   setFlagCookie(SCOPE_WIND_HOLDS_COOKIE_NAME, on);
 }
 
-// What the scope view's aiming mark shows: 'hold' (nothing dialed) or
-// 'dialElevation' (elevation dialed, windage held) — reticle/
-// sight-picture.js's AIM_MODES.
-export const SCOPE_AIM_MODE_CHOICES = ['hold', 'dialElevation'];
+// Whether the scope view draws the target. On by default.
+export function isScopeTargetOn() {
+  return getCookie(SCOPE_TARGET_COOKIE_NAME) !== 'false';
+}
+
+export function setScopeTargetOn(on) {
+  setFlagCookie(SCOPE_TARGET_COOKIE_NAME, on);
+}
+
+// What the scope view's aiming mark shows: 'hold' (nothing dialed),
+// 'dialElevation' (elevation dialed, windage held) or 'dial' (both
+// dialed) — reticle/sight-picture.js's AIM_MODES.
+export const SCOPE_AIM_MODE_CHOICES = ['hold', 'dialElevation', 'dial'];
 
 export function getScopeAimMode() {
   const raw = getCookie(SCOPE_AIM_MODE_COOKIE_NAME);

@@ -525,7 +525,8 @@
       "modeLabel": "Punto di mira",
       "mode": {
         "hold": "Correzione a reticolo",
-        "dialElevation": "Elevazione in torretta"
+        "dialElevation": "Elevazione in torretta",
+        "dial": "Elevazione e deriva in torretta"
       },
       "sfpScale": "Suddivisioni qui: ×{{factor}} del valore nominale",
       "offField": "punto di mira fuori dal campo visivo",
@@ -534,6 +535,7 @@
       "reticleZoomValueLabel": "Cannocchiale {{nominal}}, mostrato {{extra}} più grande",
       "reticleZoomOut": "Riduci",
       "reticleZoomIn": "Ingrandisci",
+      "target": "Bersaglio",
       "holdoverMark": "Punto di mira",
       "bdcOverlay": "Distanze BDC",
       "windHolds": "Correzioni per il vento",
@@ -846,6 +848,8 @@
     "applicationHeading": "Applicazione",
     "spinDriftHeading": "Deriva giroscopica",
     "rangeSolverOutputHeading": "Risultati e bersagli",
+    "defaultTargetHeading": "Bersaglio predefinito",
+    "defaultTargetHint": "La vista cannocchiale del Calcolatore per il poligono disegna questo bersaglio per una distanza inserita a mano e per ogni bersaglio salvato senza una forma propria (Postazioni e bersagli).",
     "rangeSolverScopeHeading": "Vista cannocchiale",
     "backupRemindersHeading": "Promemoria di backup",
     "resetButton": "Ripristina valori metrici predefiniti",
@@ -2141,6 +2145,9 @@
   },
   "features": {
     "loadError": "Impossibile caricare l'elenco delle funzionalità."
+  },
+  "targetShape": {
+    "default": "Predefinito"
   },
   "targets": {
     "circleGong": {

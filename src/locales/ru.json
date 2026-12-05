@@ -529,7 +529,8 @@
       "modeLabel": "Точка прицеливания",
       "mode": {
         "hold": "Вынос",
-        "dialElevation": "Вертикаль барабаном"
+        "dialElevation": "Вертикаль барабаном",
+        "dial": "Вертикаль и горизонталь барабанами"
       },
       "sfpScale": "Деления здесь: ×{{factor}} от номинала",
       "offField": "точка прицеливания вне поля зрения",
@@ -538,6 +539,7 @@
       "reticleZoomValueLabel": "Прицел {{nominal}}, показан крупнее в {{extra}}",
       "reticleZoomOut": "Уменьшить",
       "reticleZoomIn": "Увеличить",
+      "target": "Цель",
       "holdoverMark": "Точка прицеливания",
       "bdcOverlay": "Дистанции BDC",
       "windHolds": "Выносы на ветер",
@@ -850,6 +852,8 @@
     "applicationHeading": "Приложение",
     "spinDriftHeading": "Деривация",
     "rangeSolverOutputHeading": "Результаты и цели",
+    "defaultTargetHeading": "Цель по умолчанию",
+    "defaultTargetHint": "Вид в прицел в Калькуляторе для рубежа показывает эту цель, если дистанция введена вручную, а также для каждой сохранённой цели без собственной формы (Места и цели).",
     "rangeSolverScopeHeading": "Вид в прицел",
     "backupRemindersHeading": "Напоминание о копировании",
     "resetButton": "Сбросить на метрические единицы",
@@ -2155,6 +2159,9 @@
   },
   "features": {
     "loadError": "Не удалось загрузить список возможностей."
+  },
+  "targetShape": {
+    "default": "По умолчанию"
   },
   "targets": {
     "circleGong": {

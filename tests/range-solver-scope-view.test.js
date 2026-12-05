@@ -968,3 +968,128 @@ test('Upwind: each range beside its mark on the side the wind comes from (the ri
     assert.ok(winds.every((x) => cxs.some((c) => Math.sign(x - c) === -side)), `${crosswindMs}: only the far side`);
   }
 });
+
+// ---- The target ----
+
+const plate = { widthM: 0.4, heightM: 0.6, aimXM: 0.2, aimYM: 0.1 };
+const targetRect = (view) => {
+  const layer = byClass(view.node, 'scope-view-target')[0];
+  if (layer.style.display === 'none') return null;
+  const n = layer.childNodes[0];
+  const [x, y, width, height] = ['x', 'y', 'width', 'height'].map((k) => Number(n.getAttribute(k)));
+  return { x, y, width, height, aimX: x + width / 2, aimY: y + height / 6 };
+};
+async function withTarget(scope, shot = { elevationRad: 0.002, windageRad: 0.001, rangeM: 100 }) {
+  prefs.setScopeTargetOn(true);
+  const view = scopeView({ target: true });
+  view.setOptic({ scope, reticle: smallReticle });
+  view.setTarget(plate);
+  view.setShot(shot);
+  await settle();
+  return view;
+}
+const near = (a, b, what) => assert.ok(Math.abs(a - b) < 0.05, `${what}: ${a} vs ${b}`);
+
+test('the target is to scale for its range, its point of aim on the aiming point in every mode', async () => {
+  const view = await withTarget(fixedScope({ id: 'fixed-target' }));
+  const rect = targetRect(view);
+  const ring = byClass(view.node, 'scope-view-mark-ring')[0];
+  near(rect.aimX, Number(ring.getAttribute('cx')), 'aim x');
+  near(rect.aimY, Number(ring.getAttribute('cy')), 'aim y');
+  // 0.4 m at 100 m is 4 mrad, twice the 2 mrad elevation hold.
+  near(rect.width, 2 * (rect.aimY - 500), 'width');
+  near(rect.height, 1.5 * rect.width, 'height');
+
+  const mode = (m) => findAll(view.node, (n) => n.getAttribute?.('data-mode') === m)[0];
+  fireEvent(mode('dialElevation'), 'click');
+  await settle();
+  near(targetRect(view).aimX, rect.aimX, 'windage held');
+  near(targetRect(view).aimY, 500, 'elevation dialed');
+  fireEvent(mode('dialElevation'), 'click');
+  await settle();
+  assert.equal(prefs.getScopeAimMode(), 'dial', 'both buttons off');
+  assert.deepEqual(['hold', 'dialElevation'].map((m) => mode(m).getAttribute('aria-pressed')), ['false', 'false']);
+  near(targetRect(view).aimX, 500, 'windage dialed');
+  near(targetRect(view).aimY, 500, 'elevation dialed');
+
+  view.setShot({ elevationRad: 0.002, windageRad: 0.001, rangeM: 200 });
+  await settle();
+  near(targetRect(view).width, rect.width / 2, 'half the size at twice the range');
+  view.setShot(null);
+  await settle();
+  assert.equal(targetRect(view), null, 'nothing without a solution');
+});
+
+test('the target grows with the zoom, on a first and a second focal plane scope', async () => {
+  for (const type of ['ffp', 'sfp']) {
+    const scope = {
+      ...defaultScopeRecord(), id: `zoom-${type}`, type, magnificationMin: 5, magnificationMax: 20, calibrationZoom: 20,
+      fovMaxRad: fieldOfViewAngle(8, 100), fovMinRad: fieldOfViewAngle(2, 100)
+    };
+    const width = async (zoom) => {
+      rangeSolverScopeSettings.setZoomFor(scope.id, zoom);
+      const view = await withTarget(scope);
+      assert.equal(view.getZoom(), zoom);
+      return targetRect(view).width;
+    };
+    const low = await width(8);
+    const high = await width(16);
+    assert.ok(Math.abs(high / low - 2) < 0.01, `${type}: ${low} → ${high}`);
+  }
+});
+
+test('the target\'s button hides it and is remembered; a view that doesn\'t offer it has neither', async () => {
+  const view = await withTarget(fixedScope({ id: 'fixed-target' }));
+  const button = byClass(view.node, 'scope-view-target-toggle')[0];
+  assert.equal(button.parentNode.className, 'scope-view-corner', 'top right');
+  assert.equal(button.getAttribute('aria-pressed'), 'true');
+  fireEvent(button, 'click');
+  await settle();
+  assert.equal(targetRect(view), null);
+  assert.equal(prefs.isScopeTargetOn(), false);
+  prefs.setScopeTargetOn(true);
+  const other = scopeView();
+  other.setOptic({ scope: fixedScope(), reticle: smallReticle });
+  assert.equal(byClass(other.node, 'scope-view-target').length + byClass(other.node, 'scope-view-target-toggle').length, 0);
+});
+
+test('windage dialed moves the wind holds across by it', async () => {
+  const { integrate } = await import('../src/engine/trajectory.js');
+  const { holdTable, withReferenceWind } = await import('../src/reticle/bdc-overlay.js');
+  const state = { muzzleVelocity: 840, bc: 0.475, dragModel: 'G1', zeroRange: 100, sightHeightM: 0.05, maxRange: 1500, rangeStep: 5 };
+  const still = holdTable(integrate({ ...state, windSpeed: 0, windAngleRad: 0 }).points);
+  const reference = holdTable(integrate({ ...state, windSpeed: 4, windAngleRad: Math.PI / 2 }).points);
+  const view = scopeView();
+  view.setOptic({ scope: fixedScope(), reticle: smallReticle });
+  view.setBdcTables({ still: withReferenceWind(still, reference, 4), referenceSpeed: 4 });
+  view.setShot({ elevationRad: 0.002, windageRad: 0.003, rangeM: 300 });
+  await settle();
+  const dotX = () => Number(byClass(view.node, 'scope-view-bdc-dot')[0].getAttribute('cx'));
+  const markX = () => Number(byClass(view.node, 'scope-view-mark-ring')[0].getAttribute('cx'));
+  const before = dotX() - markX();
+  fireEvent(findAll(view.node, (n) => n.getAttribute?.('data-mode') === 'hold')[0], 'click');
+  await settle();
+  near(markX(), 500, 'the mark at the centre');
+  near(dotX() - markX(), before, 'the holds keep their place round the mark');
+});
+
+test('the Range Solver draws the selected target\'s own shape, else the default', async () => {
+  const { saveUserLocation, deleteUserLocation } = await import('../src/location-library.js');
+  const { saveRangeSolverLocationState, saveRangeSolverTargetState } = await import('../src/range-solver-state.js');
+  prefs.setScopeTargetOn(true);
+  prefs.setScopeViewOn(true);
+  userRifle({ scopeId: 'sb-pm2-3-20x50', reticleId: 'sb-p4fl' });
+  saveRifleState({ library: { rifleId: 'user-rifle-1', cartridgeId: 'c1' } });
+  saveUserLocation({ id: 'loc', name: 'L', photo: null, targets: [{ id: 't', name: 'A', rangeM: 300, losAngleRad: 0, coords: null, shape: { id: 'ussr-8' } }] });
+  saveRangeSolverLocationState({ locationId: 'loc', targetId: 't' });
+  saveRangeSolverTargetState({ rangeM: 300, losAngleRad: 0 });
+  const { container, cleanup } = await mountSolver();
+  const href = () => byClass(container, 'scope-view-target')[0]?.childNodes[0]?.getAttribute('href') || '';
+  await waitFor(() => href().endsWith('/ussr-8-result.svg'), 'the target\'s own shape');
+  const range = findAll(container, (n) => n.id === 'targetRange')[0];
+  range.value = '350';
+  fireEvent(range, 'input');
+  await waitFor(() => href().endsWith('/ch-campagne-g-result.svg'), 'the default once the range is edited by hand');
+  cleanup();
+  deleteUserLocation('loc');
+});
