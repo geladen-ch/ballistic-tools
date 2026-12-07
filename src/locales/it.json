@@ -393,6 +393,7 @@
     "typicalInvalid": "Non salvato: correggi prima i campi segnalati.",
     "simplifiedToggleLabel": "Usa l'inserimento semplificato della precisione combinata",
     "simplifiedHint": "Questo valore rappresenta la precisione combinata di arma, munizione e tiratore nella vostra posizione di tiro abituale.",
+    "positionHint": "Moltiplica la dispersione dovuta all’abilità del tiratore per ×{{h}} in orizzontale e ×{{v}} in verticale, rispetto alla posizione prona con bipiede (×1.0). La precisione dell’arma al banco non cambia.",
     "movingTargetToggleLabel": "Bersaglio in movimento",
     "scenarioLabel": "Scenario",
     "scenarioSingleShot": "Colpo singolo",

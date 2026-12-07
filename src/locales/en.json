@@ -393,6 +393,7 @@
     "typicalInvalid": "Not saved: correct the highlighted fields first.",
     "simplifiedToggleLabel": "Use simplified combined precision entry",
     "simplifiedHint": "This value represents the combined precision of rifle, cartridge, and shooter in your typical shooting position.",
+    "positionHint": "Multiplies the shooter-skill dispersion by ×{{h}} horizontally and ×{{v}} vertically, relative to prone with bipod (×1.0). Bench rifle precision is not affected.",
     "movingTargetToggleLabel": "Moving target",
     "scenarioLabel": "Scenario",
     "scenarioSingleShot": "Single shot",

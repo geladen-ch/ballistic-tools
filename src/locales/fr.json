@@ -393,6 +393,7 @@
     "typicalInvalid": "Non enregistré : corrigez d’abord les champs signalés.",
     "simplifiedToggleLabel": "Utiliser la saisie simplifiée de précision combinée",
     "simplifiedHint": "Cette valeur représente la précision combinée de la carabine, de la munition et du tireur dans votre position de tir habituelle.",
+    "positionHint": "Multiplie la dispersion due à la compétence du tireur par ×{{h}} horizontalement et ×{{v}} verticalement, par rapport à la position couchée avec bipied (×1.0). La précision de la carabine au banc n’est pas affectée.",
     "movingTargetToggleLabel": "Cible mobile",
     "scenarioLabel": "Scénario",
     "scenarioSingleShot": "Coup unique",

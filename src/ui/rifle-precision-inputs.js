@@ -9,7 +9,7 @@
 // Persistence is the caller's (Hit Probability's cookie-backed panel state,
 // the Truing Session's homework slice), the same way presetUnitField() takes it.
 import { el } from '../dom.js';
-import { i18nSpan } from '../i18n.js';
+import { i18nSpan, applyI18nText } from '../i18n.js';
 import { unitField } from './unit-field.js';
 import {
   presetUnitField, RIG_PRESET_KEY,
@@ -65,14 +65,22 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
   const shooterField = presetField('shooterSkill', SHOOTER_SKILL_PRESETS, DEFAULT_SHOOTER_SKILL_PRESET_KEY, FIELD_BOUNDS.shooterSkill.max, mradToRad(0.01), () => onInput());
   const positionSelect = el('select', { id: 'position' }, POSITIONS.map((p) => el('option', { value: p.key, i18n: `hitProbability.presetLabels.${p.key}` })));
   positionSelect.value = getPersisted('position', DEFAULT_POSITION_KEY);
-  positionSelect.addEventListener('change', () => { setPersisted({ position: positionSelect.value }); onInput(); });
+  // Quantifies the selected position: its multipliers on the shooter-skill dispersion (rifle precision is unaffected).
+  const positionHint = el('p', { class: 'hint' });
+  const applyPositionHint = () => {
+    const position = POSITIONS.find((p) => p.key === positionSelect.value);
+    applyI18nText(positionHint, 'hitProbability.positionHint', { h: position.h.toFixed(1), v: position.v.toFixed(1) });
+  };
+  applyPositionHint();
+  positionSelect.addEventListener('change', () => { setPersisted({ position: positionSelect.value }); applyPositionHint(); onInput(); });
   const benchRigHint = el('p', { class: 'hint', i18n: 'hitProbability.thisRigPrecisionHint' });
   benchRigHint.style.display = 'none';
   const detailedBlock = el('div', {}, [
     ...(rigHints ? [benchRigHint] : []),
     benchField.node,
     shooterField.node,
-    el('div', { class: 'field' }, [el('label', { i18n: 'fields.position' }), positionSelect])
+    el('div', { class: 'field' }, [el('label', { i18n: 'fields.position' }), positionSelect]),
+    positionHint
   ]);
 
   // ---- Simplified: one combined value ----

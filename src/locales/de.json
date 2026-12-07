@@ -393,6 +393,7 @@
     "typicalInvalid": "Nicht gespeichert: Zuerst die markierten Felder korrigieren.",
     "simplifiedToggleLabel": "Vereinfachte Eingabe der kombinierten Präzision verwenden",
     "simplifiedHint": "Dieser Wert steht für die kombinierte Präzision von Waffe, Munition und Schütze in Ihrer üblichen Schießposition.",
+    "positionHint": "Multipliziert die Streuung aus der Schützenfertigkeit horizontal mit ×{{h}} und vertikal mit ×{{v}}, bezogen auf liegend mit Zweibein (×1.0). Die Waffenpräzision (Bank) bleibt unverändert.",
     "movingTargetToggleLabel": "Bewegliches Ziel",
     "scenarioLabel": "Szenario",
     "scenarioSingleShot": "Einzelschuss",
