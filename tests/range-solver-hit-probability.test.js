@@ -37,11 +37,12 @@ test('needs both the muzzle-velocity SD and a precision from the cartridge', () 
   assert.equal(rangeSolverHitProbability(args({ cartridgeExtras: null })), null);
 });
 
-test('bench precision only: an Elite shooter, prone with a bipod; a combined precision as recorded', () => {
-  const elite = SHOOTER_SKILL_PRESETS.find((p) => p.key === 'elite').value;
+test('bench precision only: a Marksman shooter, prone with a bipod, high-power optics; a combined precision as recorded', () => {
+  const marksman = SHOOTER_SKILL_PRESETS.find((p) => p.key === 'marksman').value;
+  assert.equal(marksman, mradToRad(0.16));
   assert.deepEqual(ownErrorsFromCartridge(bench), {
     muzzleVelocitySD: 5, precisionMode: 'detailed',
-    detailed: { benchR50: mradToRad(0.1), shooterR50: elite, positionH: 1, positionV: 1 }
+    detailed: { benchR50: mradToRad(0.1), sightsR50: 0, shooterR50: marksman, positionH: 1, positionV: 1 }
   });
   assert.deepEqual(ownErrorsFromCartridge({ muzzleVelocitySD: 4, precision: { mode: 'combined', r50Rad: mradToRad(0.2) } }), {
     muzzleVelocitySD: 4, precisionMode: 'simplified', simplified: { value: mradToRad(0.2), convention: 'r50' }
@@ -59,7 +60,9 @@ test('the engine and the target\'s own scoring: still air, no spin drift, aimed 
   assert.equal(answer.correctedShot, total(fieldG.hitProbability(result.corrected.sdX, result.corrected.sdY, 0, 0)));
   assert.deepEqual(answer.own, { sdX: result.sighting.ownSdX, sdY: result.sighting.ownSdY });
   assert.deepEqual(answer.condition, { sdX: result.sighting.conditionSdX, sdY: result.sighting.conditionSdY });
-  assert.ok(answer.firstShot > 0.3 && answer.firstShot < answer.correctedShot && answer.correctedShot < 1, JSON.stringify(answer));
+  // Which of the two is higher depends on own vs condition errors: the correction adds the sighting shot's own
+  // error a second time, so with a Marksman's dispersion dominating here the corrected shot can come out lower.
+  assert.ok(answer.firstShot > 0.3 && answer.firstShot < 1 && answer.correctedShot > 0.3 && answer.correctedShot < 1, JSON.stringify(answer));
   // The shot's own wind and spin drift are not inputs.
   assert.deepEqual(rangeSolverHitProbability(args({ nominalStateBase: { ...base, windSpeed: 0, spinDriftMode: 'off' } })), answer);
 });

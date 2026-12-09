@@ -135,6 +135,8 @@ test('selecting a library rifle auto-applies its first cartridge via onLibraryCa
   await settle();
 
   assert.deepEqual(lastCartridge, {
+    rifleId: 'test-two-cartridge-rifle',
+    cartridgeId: 'cartridge-a',
     muzzleVelocity: 807.72,
     referenceTempC: undefined,
     velocityTempSensitivity: undefined,

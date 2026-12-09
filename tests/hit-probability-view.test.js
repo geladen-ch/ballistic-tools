@@ -506,3 +506,59 @@ test('Save typical stores the condition errors with the moving target; Load typi
   assert.equal(select('windMedianError').value, 'poor');
   assert.equal(input('movingTargetEnabled').checked, true);
 });
+
+test('a preset picked over the cartridge\'s own ("This rig\'s") survives navigating away and back; another cartridge selects its own again', async () => {
+  // (The cartridge is changed the way it happens in practice: elsewhere -- the Guns view -- then back here.)
+  const { saveRifleState } = await import('../src/shot-state.js');
+  const { saveUserRifle } = await import('../src/user-library.js');
+  const { RIG_PRESET_KEY: RIG } = await import('../src/ui/preset-keys.js');
+  const load = (id, extras) => ({ id, name: id, muzzleVelocity: 790, bulletId: 'geladen-308-178-eld-m', ...extras });
+  saveUserRifle({
+    id: 'hpRigRifle', name: 'Rig rifle', defaultSightHeightM: 0.05, defaultZeroRangeM: 100,
+    defaultClickUnit: 'mrad', defaultClickHorizontal: 0.1, defaultClickVertical: 0.1,
+    cartridges: [
+      load('c1', { muzzleVelocitySD: 6, precision: { mode: 'own', r50Rad: 0.0001 } }),
+      load('c2', { muzzleVelocitySD: 4, precision: { mode: 'own', r50Rad: 0.00012 } })
+    ]
+  });
+  saveRifleState({ library: { rifleId: 'hpRigRifle', cartridgeId: 'c1' } });
+
+  const container = makeElement('main');
+  const input = (id) => findById(container, id);
+  const select = (id) => input(id).parentNode.childNodes.find((n) => n.tagName === 'SELECT');
+  const pick = (id, key) => { select(id).value = key; fireEvent(select(id), 'change'); };
+  // The stored rifle+cartridge is restored once the built-in rifle catalog has loaded, and that restore reports the
+  // cartridge again: wait for it.
+  const mount = async () => {
+    const unmount = hitProbabilityView.mount(container);
+    const restored = () => select('benchPrecision').childNodes.some((o) => o.value === RIG);
+    for (let i = 0; i < 200 && !restored(); i++) await new Promise((r) => setTimeout(r, 5));
+    assert.ok(restored(), 'the stored rifle was restored');
+    return unmount;
+  };
+
+  let unmount = await mount();
+  assert.equal(select('benchPrecision').value, RIG, 'a fresh cartridge selects its own precision');
+  assert.equal(select('muzzleVelocitySD').value, RIG);
+
+  pick('benchPrecision', 'sniper');
+  pick('muzzleVelocitySD', 'surplus');
+  unmount();
+  unmount = await mount();
+  assert.equal(select('benchPrecision').value, 'sniper', 'the pick survives the remount');
+  assert.equal(select('muzzleVelocitySD').value, 'surplus');
+
+  pick('benchPrecision', RIG);
+  unmount();
+  unmount = await mount();
+  assert.equal(select('benchPrecision').value, RIG, '"This rig\'s" picked again is kept too');
+
+  pick('benchPrecision', 'sniper');
+  pick('muzzleVelocitySD', 'surplus');
+  unmount();
+  saveRifleState({ library: { rifleId: 'hpRigRifle', cartridgeId: 'c2' } });
+  unmount = await mount();
+  assert.equal(select('benchPrecision').value, RIG, 'another cartridge selects its own precision');
+  assert.equal(select('muzzleVelocitySD').value, RIG);
+  unmount();
+});

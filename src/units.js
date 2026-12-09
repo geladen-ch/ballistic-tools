@@ -250,6 +250,7 @@ export const FIELD_UNITS = {
   losAngle: { group: 'angleDegrees', kind: 'angle' },
   windAngle: { group: 'angleDegrees', kind: 'angle' },
   benchPrecision: { group: 'angleDispersion', kind: 'angle' },
+  sightsPrecision: { group: 'angleDispersion', kind: 'angle' },
   shooterSkill: { group: 'angleDispersion', kind: 'angle' },
   combinedPrecision: { group: 'angleDispersion', kind: 'angle' },
   // Hit Probability's own spotter-corrected-fire panel — was missing this
@@ -404,6 +405,7 @@ export const FIELD_BOUNDS = {
   cardTemperatureStep: { min: 0.5, max: 20 }, // °C span between columns
   rangeStep: { min: 1, max: 500 }, // m
   benchPrecision: { min: 0, max: mradToRad(3) }, // rad
+  sightsPrecision: { min: 0, max: mradToRad(3) }, // rad
   shooterSkill: { min: 0, max: mradToRad(3) }, // rad
   combinedPrecision: { min: 0, max: mradToRad(3) }, // rad
   distanceMedianError: { min: 0, max: 0.5 }, // fraction

@@ -37,10 +37,15 @@ export function computeSingleShot({
       contributions.push({ id: 'combinedPrecision', x: linear, y: linear });
     }
   } else {
-    const { benchR50, shooterR50, positionH, positionV } = ownErrors.detailed;
+    const { benchR50, sightsR50 = 0, shooterR50, positionH, positionV } = ownErrors.detailed;
     if (benchR50) {
       const linear = angularSDToLinear(r50ToSD(benchR50), targetRange);
       contributions.push({ id: 'benchPrecision', x: linear, y: linear });
+    }
+    // The sights' own aiming error: isotropic, and not scaled by the shooting position.
+    if (sightsR50) {
+      const linear = angularSDToLinear(r50ToSD(sightsR50), targetRange);
+      contributions.push({ id: 'sights', x: linear, y: linear });
     }
     if (shooterR50) {
       const linear = angularSDToLinear(r50ToSD(shooterR50), targetRange);

@@ -73,6 +73,19 @@ test('own-error sources are layered in the corrected shot: exactly x*sqrt(1+1/N)
   }
 });
 
+test('sights are an own-error source: in the sighting shot and layered x*sqrt(1+1/N) into the corrected one', () => {
+  const ownErrors = { muzzleVelocitySD: 0, precisionMode: 'detailed', detailed: { benchR50: 0, sightsR50: 0.000082, shooterR50: 0, positionH: 3.6, positionV: 2.6 } };
+  const result = computeSpotterCorrected({
+    nominalState, targetRange: 500, ownErrors, conditionErrors: zeroConditionErrors,
+    sightingShotCount: 2, spotterMeasureRad: 0
+  });
+  const direct = result.sighting.contributions.find((c) => c.id === 'sights');
+  const corrected = result.corrected.contributions.find((c) => c.id === 'sights');
+  const expected = 0.000082 / 1.1774 * 500;
+  assert.ok(Math.abs(direct.x - expected) < 1e-12 && Math.abs(direct.y - expected) < 1e-12, 'isotropic, position-independent');
+  assert.ok(Math.abs(corrected.x - expected * Math.sqrt(1.5)) < 1e-12);
+});
+
 test('more sighting shots shrink the corrected shot\'s dispersion toward (but never below) the own-error floor', () => {
   const ownErrors = { muzzleVelocitySD: 3, precisionMode: 'simplified', simplified: { value: 0.0003, convention: 'r50' } };
   const conditionErrors = { ...zeroConditionErrors, windMedianErrorMs: 1 };

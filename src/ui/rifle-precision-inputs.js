@@ -1,6 +1,6 @@
 // The "rifle precision" input block shared by Hit Probability and the Truing
-// Session: bench rifle precision (R50) and shooter skill (R50) with a shooting
-// position, or -- behind a toggle -- one "simplified" combined-precision value
+// Session: bench rifle precision (R50), the sights' aiming error (R50) and
+// shooter skill (R50) with a shooting position, or -- behind a toggle -- one "simplified" combined-precision value
 // (rifle, cartridge and shooter together, in the shooter's usual position),
 // expressed in any of the supported conventions. The active cartridge's own
 // Arsenal precision, when it has one, is offered as "This rig's" in whichever
@@ -14,21 +14,22 @@ import { unitField } from './unit-field.js';
 import {
   presetUnitField, RIG_PRESET_KEY,
   BENCH_PRECISION_PRESETS, DEFAULT_BENCH_PRECISION_PRESET_KEY,
+  SIGHTS_PRESETS, DEFAULT_SIGHTS_PRESET_KEY,
   SHOOTER_SKILL_PRESETS, DEFAULT_SHOOTER_SKILL_PRESET_KEY
 } from './precision-preset-field.js';
 import { FIELD_BOUNDS } from '../units.js';
 import { mradToRad } from '../quantity.js';
 
-// Vertical/horizontal dispersion multipliers applied to shooter skill --
-// no stated default, so "Prone, with bipod" (the neutral 1.0/1.0 case) is
-// the starting point.
+// Horizontal/vertical dispersion multipliers applied to shooter skill (not to
+// the rifle or the sights) -- "Prone, bipod/supported" (the neutral 1.0/1.0
+// case) is the starting point.
 export const POSITIONS = [
-  { key: 'fullySupported', v: 0.5, h: 0.5 },
-  { key: 'proneBipod', v: 1.0, h: 1.0 },
-  { key: 'proneOffhand', v: 1.4, h: 1.6 },
-  { key: 'kneeling', v: 1.5, h: 2.4 },
-  { key: 'standing', v: 2.1, h: 2.5 },
-  { key: 'quickHalt', v: 2.3, h: 3.4 }
+  { key: 'fullySupported', h: 0.5, v: 0.5 },
+  { key: 'proneBipod', h: 1.0, v: 1.0 },
+  { key: 'proneOffhand', h: 1.6, v: 1.4 },
+  { key: 'kneeling', h: 2.15, v: 1.55 },
+  { key: 'standing', h: 3.2, v: 2.46 },
+  { key: 'quickHalt', h: 3.6, v: 2.6 }
 ];
 export const DEFAULT_POSITION_KEY = 'proneBipod';
 
@@ -58,14 +59,16 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
     changed();
   });
 
-  // ---- Detailed: bench rifle + shooter skill + position ----
+  // ---- Detailed: bench rifle + sights + shooter skill + position ----
   // picking "This rig's" from the list is the cartridge's own value again, not a departure from it
   const benchField = presetField('benchPrecision', BENCH_PRECISION_PRESETS, DEFAULT_BENCH_PRECISION_PRESET_KEY, FIELD_BOUNDS.benchPrecision.max, mradToRad(0.01),
     () => { markRig(getPersisted('benchPrecisionPreset', null) === RIG_PRESET_KEY); onInput(); });
+  const sightsField = presetField('sightsPrecision', SIGHTS_PRESETS, DEFAULT_SIGHTS_PRESET_KEY, FIELD_BOUNDS.sightsPrecision.max, mradToRad(0.001), () => onInput());
   const shooterField = presetField('shooterSkill', SHOOTER_SKILL_PRESETS, DEFAULT_SHOOTER_SKILL_PRESET_KEY, FIELD_BOUNDS.shooterSkill.max, mradToRad(0.01), () => onInput());
   const positionSelect = el('select', { id: 'position' }, POSITIONS.map((p) => el('option', { value: p.key, i18n: `hitProbability.presetLabels.${p.key}` })));
   positionSelect.value = getPersisted('position', DEFAULT_POSITION_KEY);
-  // Quantifies the selected position: its multipliers on the shooter-skill dispersion (rifle precision is unaffected).
+  // Quantifies the selected position: its multipliers on the shooter-skill dispersion, rounded to 0.1 (rifle precision
+  // and sights are unaffected).
   const positionHint = el('p', { class: 'hint' });
   const applyPositionHint = () => {
     const position = POSITIONS.find((p) => p.key === positionSelect.value);
@@ -78,6 +81,7 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
   const detailedBlock = el('div', {}, [
     ...(rigHints ? [benchRigHint] : []),
     benchField.node,
+    sightsField.node,
     shooterField.node,
     el('div', { class: 'field' }, [el('label', { i18n: 'fields.position' }), positionSelect]),
     positionHint
@@ -178,7 +182,7 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
     const position = POSITIONS.find((p) => p.key === positionSelect.value);
     return {
       precisionMode: toggle.checked ? 'simplified' : 'detailed',
-      detailed: { benchR50: benchField.getEngineValue(), shooterR50: shooterField.getEngineValue(), positionH: position.h, positionV: position.v },
+      detailed: { benchR50: benchField.getEngineValue(), sightsR50: sightsField.getEngineValue(), shooterR50: shooterField.getEngineValue(), positionH: position.h, positionV: position.v },
       simplified: { value: combinedField.getEngineValue(), convention: conventionSelect.value }
     };
   }
@@ -187,6 +191,6 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
     node: el('div', {}, [toggleRow, detailedBlock, simplifiedBlock]),
     setRigPrecision, rigStillWanted, getValues,
     // for callers that need to see the toggle and the sub-fields themselves
-    toggle, benchField, shooterField, combinedField
+    toggle, benchField, sightsField, shooterField, combinedField
   };
 }

@@ -142,6 +142,10 @@ export function rifleSection({ slider = false, onInput, onLibraryCartridgeChange
     const cartridge = selectedRifle && selectedRifle.cartridges.find((c) => c.id === cartridgeSelect.value);
     if (onLibraryCartridgeChange) {
       onLibraryCartridgeChange(cartridge ? {
+        // Which rifle+cartridge this is, for a consumer that must tell a cartridge actually changed from the same
+        // one reported again (on every mount, and when the stored selection is restored).
+        rifleId: selectedRifle.id,
+        cartridgeId: cartridge.id,
         muzzleVelocity: cartridge.muzzleVelocity,
         referenceTempC: cartridge.referenceTempC,
         velocityTempSensitivity: cartridge.velocityTempSensitivity,

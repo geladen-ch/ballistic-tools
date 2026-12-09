@@ -90,13 +90,14 @@ export function conventionValueToR50(value, convention) {
 
 // The one per-shot R50 (rad) a rifle-precision input resolves to, for a consumer that wants a single isotropic
 // figure (the Truing Session's group noise) rather than Hit Probability's per-axis one: the shape
-// of Hit Probability's `ownErrors` (precisionMode, detailed, simplified). Detailed adds bench rifle and shooter
-// skill in quadrature on the VERTICAL axis -- the shooter's position scales their skill by positionV -- since come-up is
-// what such a consumer reads off the target; simplified is the combined value as entered, in its own convention.
+// of Hit Probability's `ownErrors` (precisionMode, detailed, simplified). Detailed adds bench rifle, sights and shooter
+// skill in quadrature on the VERTICAL axis -- the shooter's position scales their skill by positionV, not the rifle or
+// the sights -- since come-up is what such a consumer reads off the target; simplified is the combined value as entered,
+// in its own convention (it already includes the sights).
 export function precisionToR50({ precisionMode, detailed, simplified }) {
   if (precisionMode === 'simplified') return conventionValueToR50(simplified.value, simplified.convention);
-  const { benchR50, shooterR50, positionV } = detailed;
-  return sdToR50(Math.hypot(r50ToSD(benchR50), r50ToSD(shooterR50) * positionV));
+  const { benchR50, sightsR50 = 0, shooterR50, positionV } = detailed;
+  return sdToR50(Math.hypot(r50ToSD(benchR50), r50ToSD(sightsR50), r50ToSD(shooterR50) * positionV));
 }
 
 // A dispersion already expressed as an angle (rad) — bench rifle

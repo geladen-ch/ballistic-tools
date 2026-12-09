@@ -29,15 +29,23 @@ export { CUSTOM_PRESET_KEY, RIG_PRESET_KEY };
 // no functional gain.
 export const BENCH_PRECISION_PRESETS = [
   { key: 'benchrest', value: mradToRad(0.03) }, { key: 'supermatch', value: mradToRad(0.06) }, { key: 'sniper', value: mradToRad(0.09) },
-  { key: 'basic', value: mradToRad(0.14) }, { key: 'dmr', value: mradToRad(0.20) }, { key: 'm4m16', value: mradToRad(0.32) },
-  { key: 'ak74', value: mradToRad(0.39) }, { key: 'akmAk47', value: mradToRad(0.53) }
+  { key: 'chOrd', value: mradToRad(0.115) }, { key: 'dmr', value: mradToRad(0.14) }, { key: 'svd', value: mradToRad(0.20) },
+  { key: 'm4m16', value: mradToRad(0.32) }, { key: 'ak74', value: mradToRad(0.39) }, { key: 'akmAk47', value: mradToRad(0.53) }
 ];
-export const DEFAULT_BENCH_PRECISION_PRESET_KEY = 'basic';
+export const DEFAULT_BENCH_PRECISION_PRESET_KEY = 'chOrd';
+
+// The sights' own aiming error as an angular R50 (rad, quoted in mrad): added in quadrature to the rifle's bench
+// precision, and -- unlike shooter skill -- not scaled by the shooting position.
+export const SIGHTS_PRESETS = [
+  { key: 'ironOpen', value: mradToRad(0.103) }, { key: 'ironDiopter', value: mradToRad(0.082) },
+  { key: 'opticsLow', value: mradToRad(0.041) }, { key: 'opticsHigh', value: 0 }
+];
+export const DEFAULT_SIGHTS_PRESET_KEY = 'opticsHigh';
 
 // Shooter skill as an angular R50 (rad, quoted in mrad), on top of the rifle's own bench precision.
 export const SHOOTER_SKILL_PRESETS = [
-  { key: 'robot', value: 0 }, { key: 'elite', value: mradToRad(0.06) }, { key: 'marksman', value: mradToRad(0.12) },
-  { key: 'proficient', value: mradToRad(0.24) }, { key: 'novice', value: mradToRad(0.36) }
+  { key: 'robot', value: 0 }, { key: 'elite', value: mradToRad(0.07) }, { key: 'marksman', value: mradToRad(0.16) },
+  { key: 'proficient', value: mradToRad(0.27) }, { key: 'novice', value: mradToRad(0.60) }
 ];
 export const DEFAULT_SHOOTER_SKILL_PRESET_KEY = 'marksman';
 
@@ -65,6 +73,19 @@ export function presetSelect({ presetList, labelPrefix, initialKey, onPick, getR
   return select;
 }
 
+// The preset key a stored pick shows as: the stored number wins over the stored key. A ladder's values can change
+// between builds (a preset renamed, removed or re-valued), so a stored key whose preset no longer holds the stored
+// number is matched again by value -- the preset with exactly that number, else Custom. The rig and Custom keys
+// carry no ladder value and are kept as they are.
+export function resolveStoredPresetKey(presetList, storedKey, storedValue) {
+  if (storedKey === CUSTOM_PRESET_KEY || storedKey === RIG_PRESET_KEY) return storedKey;
+  const sameValue = (a, b) => Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b));
+  const stored = presetList.find((p) => p.key === storedKey);
+  if (stored && sameValue(stored.value, storedValue)) return storedKey;
+  const byValue = presetList.find((p) => sameValue(p.value, storedValue));
+  return byValue ? byValue.key : CUSTOM_PRESET_KEY;
+}
+
 // A unitField() paired with a presets <select> that pre-fills it (still
 // freely editable afterward). Reuses unitField's own unit-conversion logic
 // via its `before` slot rather than duplicating it. Typing a value by hand
@@ -86,7 +107,10 @@ export function presetUnitField({ id, presetList, defaultKey, labelPrefix, max, 
   // setRigValue() below, the only thing that ever touches either.
   let rigValue = null;
   let rigOption = null;
-  const initialKey = getPersisted(id + 'Preset', defaultKey);
+  const defaultValue = presetList.find((p) => p.key === defaultKey).value;
+  const initialValue = getPersisted(id, defaultValue);
+  const initialKey = resolveStoredPresetKey(presetList, getPersisted(id + 'Preset', defaultKey), initialValue);
+  if (initialKey !== getPersisted(id + 'Preset', defaultKey)) setPersisted({ [id + 'Preset']: initialKey });
   const select = presetSelect({
     presetList, labelPrefix, initialKey,
     onPick: (value) => {
@@ -96,8 +120,6 @@ export function presetUnitField({ id, presetList, defaultKey, labelPrefix, max, 
     },
     getRigValue: () => rigValue
   });
-  const defaultValue = presetList.find((p) => p.key === defaultKey).value;
-  const initialValue = getPersisted(id, defaultValue);
   field = unitField({
     id, min: 0, max, step, value: initialValue, before: select,
     onInput: () => {

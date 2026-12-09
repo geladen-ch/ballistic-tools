@@ -99,7 +99,21 @@ function makeElement(tag) {
       return true;
     },
     querySelectorAll() { return []; },
-    querySelector() { return null; },
+    // Only a single-class selector ('.value') is understood -- the first descendant carrying that class, depth first;
+    // anything else finds nothing, as before.
+    querySelector(selector) {
+      const m = /^\.([\w-]+)$/.exec(selector);
+      if (!m) return null;
+      const find = (node) => {
+        for (const child of node.childNodes || []) {
+          if (String(child.className || '').split(/\s+/).includes(m[1])) return child;
+          const found = find(child);
+          if (found) return found;
+        }
+        return null;
+      };
+      return find(this);
+    },
     // A detached download-triggering <a> (see arsenal-view.js's
     // downloadJsonFile) is never appended anywhere in this shim and has
     // no click listeners of its own to dispatch to — just needs to exist

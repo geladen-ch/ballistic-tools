@@ -1287,12 +1287,12 @@ async function mountPrepare(cartridgeExtras) {
 const sessionR50 = async () => (await import('../src/truing-session-state.js')).loadTruingSessionState().homeworkState.r50Mrad;
 const isHidden = (node) => { for (let n = node; n; n = n.parentNode) if (n.style && n.style.display === 'none') return true; return false; };
 
-test('the rifle precision defaults to a basic rifle with a marksman, in quadrature', async () => {
+test('the rifle precision defaults to a CH ord rifle, high-power optics and a marksman, in quadrature', async () => {
   const container = await mountPrepare();
   assert.ok(byId(container, 'shooterSkill') && byId(container, 'position') && byId(container, 'simplifiedPrecisionEnabled'));
   assert.ok(isHidden(byId(container, 'combinedPrecision')), 'the simplified entry is off by default');
-  assert.ok(Math.abs(await sessionR50() - Math.hypot(0.14, 0.12)) < 1e-9);
-  assert.ok(container.textContent.includes(t('truingSession.homework.r50Resolved', { value: units.angle(Math.hypot(0.14, 0.12)) })));
+  assert.ok(Math.abs(await sessionR50() - Math.hypot(0.115, 0.16)) < 1e-9);
+  assert.ok(container.textContent.includes(t('truingSession.homework.r50Resolved', { value: units.angle(Math.hypot(0.115, 0.16)) })));
 });
 
 test('the simplified toggle swaps bench rifle and shooter for one combined value', async () => {
@@ -1314,7 +1314,7 @@ test('an Arsenal rig precision recorded as combined selects the simplified entry
   resetTruingSessionStateForTests();
   container = await mountPrepare({ precision: { mode: 'own', r50Mrad: 0.2 } });
   assert.equal(byId(container, 'simplifiedPrecisionEnabled').checked, false);
-  assert.ok(Math.abs(await sessionR50() - Math.hypot(0.2, 0.12)) < 1e-9);
+  assert.ok(Math.abs(await sessionR50() - Math.hypot(0.2, 0.16)) < 1e-9);
 });
 
 test('a precision picked by hand is not replaced by the Arsenal one on the next visit', async () => {

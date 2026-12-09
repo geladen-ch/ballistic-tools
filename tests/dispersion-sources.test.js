@@ -116,6 +116,12 @@ test('precisionToR50 adds bench rifle and position-scaled shooter skill in quadr
   assert.ok(Math.abs(precisionToR50({ precisionMode: 'detailed', detailed: { ...detailed, shooterR50: 0 } }) - 0.3) < 1e-12, 'no shooter term leaves the rifle alone');
 });
 
+test('precisionToR50 adds the sights in quadrature, unscaled by the position', () => {
+  const detailed = { benchR50: 0.3, sightsR50: 0.12, shooterR50: 0.2, positionH: 9, positionV: 2 };
+  assert.ok(Math.abs(precisionToR50({ precisionMode: 'detailed', detailed }) - Math.hypot(0.3, 0.12, 0.4)) < 1e-12);
+  assert.ok(Math.abs(precisionToR50({ precisionMode: 'detailed', detailed: { ...detailed, positionV: 1 } }) - Math.hypot(0.3, 0.12, 0.2)) < 1e-12);
+});
+
 test('precisionToR50 passes a simplified value through its own convention', () => {
   const simplified = { value: 0.5, convention: 'r95' };
   assert.equal(precisionToR50({ precisionMode: 'simplified', simplified }), conventionValueToR50(0.5, 'r95'));

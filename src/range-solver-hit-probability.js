@@ -6,8 +6,9 @@
 //   point of impact is the target's point of aim.
 // - The shooter's own dispersion is the active cartridge's, from the
 //   Arsenal: its muzzle-velocity SD and its precision. A precision recorded
-//   for the rifle alone (bench) gets an Elite shooter, prone with a bipod,
-//   on top; a combined precision (rifle, cartridge and shooter) is used as
+//   for the rifle alone (bench) gets a Marksman shooter, prone with a bipod,
+//   on top, looking through high-power optics (no sights term: this is a
+//   scope view); a combined precision (rifle, cartridge and shooter) is used as
 //   recorded. Without both values there is no answer.
 // - The condition errors are the typical ones (typical-condition-errors.js).
 // - The second shot follows one sighting shot, corrected by a Master
@@ -18,13 +19,14 @@
 // errors, per-axis SDs in metres at the target) are what the scope view's
 // 95% ellipses draw.
 import { computeSpotterCorrected } from './engine/spotter-corrected.js';
-import { SHOOTER_SKILL_PRESETS } from './ui/precision-preset-field.js';
+import { SHOOTER_SKILL_PRESETS, SIGHTS_PRESETS } from './ui/precision-preset-field.js';
 import { POSITIONS } from './ui/rifle-precision-inputs.js';
 import { presetValue } from './hit-probability-presets.js';
 import { TARGET_SIZE_FIELDS } from './target-shape.js';
 
-export const BENCH_ONLY_SHOOTER_SKILL_KEY = 'elite';
+export const BENCH_ONLY_SHOOTER_SKILL_KEY = 'marksman';
 export const BENCH_ONLY_POSITION_KEY = 'proneBipod';
+export const BENCH_ONLY_SIGHTS_KEY = 'opticsHigh';
 export const SPOTTER_KEY = 'master';
 const SIGHTING_SHOT_COUNT = 1;
 
@@ -49,10 +51,11 @@ export function ownErrorsFromCartridge(extras) {
   }
   const shooter = SHOOTER_SKILL_PRESETS.find((p) => p.key === BENCH_ONLY_SHOOTER_SKILL_KEY);
   const position = POSITIONS.find((p) => p.key === BENCH_ONLY_POSITION_KEY);
+  const sights = SIGHTS_PRESETS.find((p) => p.key === BENCH_ONLY_SIGHTS_KEY);
   return {
     muzzleVelocitySD,
     precisionMode: 'detailed',
-    detailed: { benchR50: precision.r50Rad, shooterR50: shooter.value, positionH: position.h, positionV: position.v }
+    detailed: { benchR50: precision.r50Rad, sightsR50: sights.value, shooterR50: shooter.value, positionH: position.h, positionV: position.v }
   };
 }
 

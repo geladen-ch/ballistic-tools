@@ -25,7 +25,7 @@ import {
 } from '../hit-probability-prefs.js';
 import { loadHitProbabilityState, saveHitProbabilityState } from '../hit-probability-state.js';
 import { getTypicalConditionErrors, setTypicalConditionErrors } from '../typical-condition-errors.js';
-import { presetUnitField as sharedPresetUnitField } from '../ui/precision-preset-field.js';
+import { presetUnitField as sharedPresetUnitField, RIG_PRESET_KEY } from '../ui/precision-preset-field.js';
 import { HIT_PROBABILITY_PRESETS, HIT_PROBABILITY_DEFAULT_PRESET_KEY } from '../hit-probability-presets.js';
 import { ELLIPSE_95_FACTOR } from '../engine/dispersion-sources.js';
 import { riflePrecisionInputs } from '../ui/rifle-precision-inputs.js';
@@ -228,12 +228,28 @@ export function mount(container) {
   // rifleSection's onLibraryCartridgeChange, so on every rifle/cartridge
   // change (including back to "Other", or a cartridge with neither field
   // set, both of which clear everything below).
+  //
+  // The cartridge's own values are selected ("default to specified values")
+  // only when the cartridge differs from the one this tool last saw: the
+  // same cartridge is reported again on every mount and once the stored
+  // selection is restored, and must then leave the user's own pick alone --
+  // a "This rig's" pick stays one (tracking the Arsenal value), anything
+  // else stays as picked.
   function applyActiveCartridgeExtras(extras) {
+    const cartridgeKey = extras ? `${extras.rifleId}/${extras.cartridgeId}` : null;
+    const lastKey = persistedValue('rigCartridgeKey', undefined);
+    // Nothing recorded yet (state from before this was tracked): treat it as the same cartridge.
+    const cartridgeChanged = lastKey !== undefined && lastKey !== cartridgeKey;
+    if (lastKey !== cartridgeKey) setPanelState({ rigCartridgeKey: cartridgeKey });
+
     const sdValue = extras && extras.muzzleVelocitySD != null ? extras.muzzleVelocitySD : null;
-    muzzleVelocitySDField.setRigValue(sdValue, { autoSelect: sdValue != null });
+    const sdPick = persistedValue('muzzleVelocitySDPreset', undefined);
+    const sdRigWanted = cartridgeChanged || !sdPick || sdPick === RIG_PRESET_KEY;
+    muzzleVelocitySDField.setRigValue(sdValue, { autoSelect: sdValue != null && sdRigWanted });
     muzzleVelocitySDRigHint.style.display = sdValue != null ? '' : 'none';
 
-    precisionInputs.setRigPrecision(extras && extras.precision ? extras.precision : null);
+    precisionInputs.setRigPrecision(extras && extras.precision ? extras.precision : null,
+      { force: cartridgeChanged || precisionInputs.rigStillWanted() });
 
     recompute();
   }
@@ -928,6 +944,7 @@ export function mount(container) {
 
   const CONTRIB_KEY_MAP = {
     muzzleVelocity: 'hitProbability.contribMuzzleVelocity', benchPrecision: 'hitProbability.contribBenchPrecision',
+    sights: 'hitProbability.contribSights',
     shooterSkill: 'hitProbability.contribShooterSkill', combinedPrecision: 'hitProbability.contribCombinedPrecision',
     distanceEstimation: 'hitProbability.contribDistanceEstimation', temperatureEstimation: 'hitProbability.contribTemperatureEstimation',
     pressureEstimation: 'hitProbability.contribPressureEstimation', windEstimation: 'hitProbability.contribWindEstimation',

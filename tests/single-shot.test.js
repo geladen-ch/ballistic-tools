@@ -48,7 +48,7 @@ test('detailed precision mode: bench and shooter each contribute, shooter scaled
     nominalState, targetRange: 500,
     ownErrors: {
       muzzleVelocitySD: 0, precisionMode: 'detailed',
-      detailed: { benchR50: 0.00014, shooterR50: 0.00012, positionH: 2.4, positionV: 1.5 } // Basic rifle, Marksman shooter, Kneeling
+      detailed: { benchR50: 0.00014, shooterR50: 0.00012, positionH: 2.4, positionV: 1.5 } // rifle, shooter and a kneeling-like position
     },
     conditionErrors: zeroConditionErrors
   });
@@ -58,6 +58,24 @@ test('detailed precision mode: bench and shooter each contribute, shooter scaled
   const shooter = result.contributions.find((c) => c.id === 'shooterSkill');
   assert.ok(shooter.x > shooter.y, 'kneeling has a bigger horizontal than vertical multiplier, so x should exceed y');
   assert.ok(result.sdX > 0 && result.sdY > 0);
+});
+
+test('sights contribute their own isotropic row, not scaled by the position, in quadrature with the rest', () => {
+  const run = (sightsR50, positionH, positionV) => computeSingleShot({
+    nominalState, targetRange: 500,
+    ownErrors: { muzzleVelocitySD: 0, precisionMode: 'detailed', detailed: { benchR50: 0.0001, sightsR50, shooterR50: 0.0002, positionH, positionV } },
+    conditionErrors: zeroConditionErrors
+  });
+  assert.equal(run(0, 1, 1).contributions.some((c) => c.id === 'sights'), false, 'no sights row at zero');
+  const prone = run(0.000103, 1, 1).contributions.find((c) => c.id === 'sights');
+  const standing = run(0.000103, 3.2, 2.46).contributions.find((c) => c.id === 'sights');
+  const expected = 0.000103 / 1.1774 * 500;
+  assert.ok(Math.abs(prone.x - expected) < 1e-12 && Math.abs(prone.y - expected) < 1e-12);
+  assert.deepEqual(standing, prone, 'the position does not scale the sights');
+  const withSights = run(0.000103, 2.15, 1.55);
+  const without = run(0, 2.15, 1.55);
+  assert.ok(Math.abs(withSights.sdX - Math.hypot(without.sdX, expected)) < 1e-12);
+  assert.ok(Math.abs(withSights.sdY - Math.hypot(without.sdY, expected)) < 1e-12);
 });
 
 test('simplified precision mode contributes exactly one source, equally to X and Y', () => {

@@ -154,8 +154,8 @@ test('golden: unchecked v0Ms prior (no chronograph) and near-target-at-300 varia
 test('golden: rifle-precision variants of sigmaForGroup feeding the posterior', () => {
   const groups = (r50Mrad) => [{ rangeM: 100, shots: 4, r50Mrad, mvSD: 6 }, { rangeM: 870, shots: 8, r50Mrad, mvSD: 6 }];
   const post14 = posterior({ state: REF_STATE, groups: groups(0.14), priors: CHECKED_PRIORS });
-  closeTo(post14.sd[BASE_PARAMS.indexOf('dragPct')], 1.7096, 0.001, 'dragPct, "basic" 0.14 mrad');
-  closeTo(post14.sd[BASE_PARAMS.indexOf('zeroMrad')], 0.0498, 0.0002, 'zeroMrad, "basic" 0.14 mrad');
+  closeTo(post14.sd[BASE_PARAMS.indexOf('dragPct')], 1.7096, 0.001, 'dragPct, 0.14 mrad');
+  closeTo(post14.sd[BASE_PARAMS.indexOf('zeroMrad')], 0.0498, 0.0002, 'zeroMrad, 0.14 mrad');
   const post06 = posterior({ state: REF_STATE, groups: groups(0.06), priors: CHECKED_PRIORS });
   closeTo(post06.sd[BASE_PARAMS.indexOf('dragPct')], 1.5785, 0.001, 'dragPct, "supermatch" 0.06 mrad');
   closeTo(post06.sd[BASE_PARAMS.indexOf('zeroMrad')], 0.0325, 0.0002, 'zeroMrad, "supermatch" 0.06 mrad');
