@@ -1,4 +1,4 @@
-# geladen.ch ballistics — features as of 2026-10-13 19:15 CEST, v220 release 4.2.0
+# geladen.ch ballistics — features as of 2026-12-08 19:15 CET, v263 release 4.7.2
 (updated from time to time, check the [release history](#/release-history) for the very latests and greatest)
 
 geladen.ch ballistics is a client-side external ballistics suite — trajectory integration, hit-probability analysis, BC and drag-curve tools, a field range solver, a guided truing session, and a photo-based rifle precision calculator, plus your saved rifles, bullets, and locations, all running entirely in the browser with nothing ever sent to a server. Below is a quick bullet-point inventory of what each tool does. Items marked **★** are things you don't typically get in commodity ballistic solvers.
@@ -20,12 +20,11 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 
 - RK4 numerical integration for trajectory computation, not a coarser Euler/Heun-style stepper
 - ★ Optional 4DOF Modified Point Mass stepper alongside the standard 3DOF point-mass model
-- ★ Spin drift, three ways (picked in Settings): **Off**; **Simple** — Litz's well-established empirical formula; or **Advanced** — McCoy's own gyroscopic-lift equations run through the 4DOF stepper, physically derived rather than curve-fit, with a length-to-caliber transverse-MOI fit calibrated against Lapua 6DOF data (replacing McCoy's book's one-size-fits-all .308"/168gr SMK constant). Falls back automatically (Advanced → Simple → Off) when a bullet lacks the data a mode needs, with an optional zero-compensation so a rifle's zero already absorbs the drift
-- ★ Live gyroscopic stability (Sg) via Miller's Twist Rule, re-derived in the engine's own SI units, with an altitude/density correction Miller's original formula doesn't have — Sg reflects the atmosphere you're actually shooting in, not just a factory-spec number
-- ★ Muzzle velocity vs. powder temperature modeling, instead of one fixed MV
+- ★ Spin drift, three ways (picked in Settings): **Off**; **Simple** — Litz's well-established empirical formula; or **Advanced** — McCoy's own gyroscopic-lift equations run through the 4DOF stepper, physically derived rather than curve-fit, with a length-to-caliber transverse-MOI fit calibrated against Lapua 6DOF data (replacing McCoy's book's one-size-fits-all .308"/168gr SMK constant). Falls back automatically (Advanced → Simple → Off) when a bullet lacks the data a mode needs
+- ★ Live gyroscopic stability (Sg) via Miller's Twist Rule, with an altitude/density correction Miller's original formula doesn't have — Sg reflects the atmosphere you're actually shooting in, not just a factory-spec number
+- Muzzle velocity vs. powder temperature modeling, instead of one fixed MV
 - ★ Directly measured Cd-Mach drag tables as a drop-in alternative to BC + a standard drag model, per bullet
 - ★ Inclined shots get proper atmosphere along the whole flight, not just a tilted line of sight — pressure, temperature, air density and speed of sound are recomputed at every integration step from the bullet's own current altitude (muzzle altitude plus how far up or down it's actually flown), not held fixed at the muzzle's reading
-- Your zero is always worked out the way you actually set it: on the flat, with no wind, and in the weather you zeroed in (if you've recorded it). Today's uphill shot, wind or weather changes what you dial, never the zero itself
 - ★ Trued cartridges: a BC correction stored on a cartridge (the *BC gain factor*, from a Truing Session or typed in by hand) is used by every tool that computes a trajectory, including cartridges that borrow their zero from another one
 
 ## Trajectory
@@ -48,18 +47,17 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 - Moving-target support (lateral speed + estimation error)
 - Battle-zero (rifle zeroed for a different range than the target)
 - ★ 20 built-in target types to solve against, not just a generic hit/miss zone — ISSF 300m, CH 300m B4/B10, CH field targets E/F/G/H/K, CH NTTC score, USSR №4/№5/№8, IPSC Target/Popper (plus mini variants), Killer Tubby, circle gong, rectangle plate, 2×2m square — each with its own scoring zones, so results include a real score, not just a hit probability
-- Per-zone probability, score %, dispersion cloud + 95% ellipse illustration, SVG export
+- ★ Per-zone probability, score %, dispersion cloud + 95% ellipse illustration, SVG export
 
 ## Range Solver
 
 - Single-range field tool: elevation/windage/TOF/velocity/energy, live recompute, no Calculate button
 - Distraction-free UI built for arm's-length/sunlight reading, keeps the screen awake while open
 - ★ Saved shooting locations with a range card (every target at a location, solved at once)
-- Targets listed nearest first or in your own drag-and-drop order, chosen per location
 - ★ Targets picked visually off a photo taken from the firing point — tap a pin on the photo instead of dialing range/angle by hand
 - ★ Scope view shows the target behind your reticle, at the aiming point and to scale for its range and the magnification, with a shape of its own for each saved target
 - ★ Hit probability right in the scope view — first shot and spotter-corrected second shot, from the cartridge's own precision and your typical condition errors — with a zoom onto the target and its 95% dispersion ellipses
-- Optional hit probability element on the Fire! pane: target with its 95% ellipses under a grid in your click unit, first shot and spotter-corrected shot side by side
+- Optional hit probability element on the Fire! pane: target with its 95% ellipses under a grid in your click unit, first shot and spotter-corrected shot
 - Installable as its own home-screen icon, separate from the main app
 
 ## Online weather (optional, off by default)
@@ -71,18 +69,13 @@ Trajectory and Range Solver can fill in temperature, pressure and humidity from 
 
 ## Truing Session
 
-*Experimental:* the maths has been tested on many simulated range days, but the tool hasn't seen much real-world use yet.
+*Experimental:* tested on many simulated range days, little real-world use yet.
 
-- ★ Finds out *why* your shots land somewhere other than where the app predicted. A wrong muzzle velocity, an optimistic BC, a slightly-off zero, a scope whose clicks aren't quite what the label says, or a target that's further away (or more uphill) than you think can all produce the same miss. The tool sorts out which one it really is, rather than lumping everything into one "fudge factor", and when it can't tell two causes apart it tells you so instead of guessing
-- ★ **Prepare:** you say how many rounds you're willing to spend. The tool picks which of your range's targets to shoot and how many rounds go at each, suggests sensible round counts (from "just enough" to "deluxe"), and tells you before you fire a single shot how good a result to expect, graded A to D. It gives you credit for the checks you've already done (a confirmed zero, a chronographed load, a scope tested for click accuracy), and reminds you to re-range the far target first, since that distance matters more than anything else
-- ★ **Shoot:** the tool walks you out from the near target to the far one step by step. It only moves further out once it's confident your next shots will still land on the backstop, and before every string of up to three rounds it tells you exactly what to dial. A string you can't find on the target is no failure: the tool steps back, learns from the miss, and has another go at the far target with a better dial setting
-- You can re-check a target's distance and angle at any point. The correction is used for the session only and never changes your saved range card. A live panel shows what the tool has worked out so far
-- ★ It doesn't take anything on trust, including you. If a distance looks mis-ranged, a target seems to be on a slope nobody recorded, or the "my zero is fine" box you ticked doesn't match the shots, the tool notices, factors it in, and asks you to double-check rather than quietly blaming your bullet's BC
-- ★ **Conclude:** a short report, most important finding first, each with how big it is and how sure the tool is about it. It can include how far your BC is off, whether your zero needs touching, corrected scope settings for the distances you shot, and your actual muzzle velocity, plus a plain list of what the session couldn't pin down
-- ★ It won't overpromise. It only offers to correct your BC when the session was good enough (grade A or B) and a chronograph recorded at least five shots on the day. A result so large it's more likely a mistake (a mis-typed number, say) is shown for your information but never saved
-- Saving stores the correction on the cartridge, as a percentage tweak to its BC (the *BC gain factor* field in Arsenal). The bullet's published data stays untouched, and Trajectory, Range Solver and Hit Probability all start using the corrected value. A later session refines the earlier correction rather than replacing it
-- No chronograph? You still come away with corrected scope settings for the distances you shot and a check of your zero, just no BC correction
-- Works while the bullet stays supersonic only. The heavy number-crunching runs in the background, so the screen never freezes
+- ★ A dedicated session, not a collection of stray shots: the tool plans which targets to shoot and how many rounds at each, grades the expected result A to D before the first shot, and walks you from the near target to the far one, telling you what to dial before every string of up to three rounds
+- ★ Keeps the possible causes of a miss apart — muzzle velocity, BC, zero, scope click value, distance and slope to the target — instead of lumping them into one fudge factor. When two can't be told apart, it says so; a mis-ranged target, an unrecorded slope or a "confirmed" zero the shots contradict is flagged, not blamed on the BC
+- ★ Recommends only what physics and the shots positively confirm: every finding comes with its size and confidence, a BC correction is offered only for a grade A or B session with at least five chronographed shots on the day, and an implausibly large result is shown but never saved. Without a chronograph you get corrected scope settings and a zero check, but no BC correction
+- Saved as a *BC gain factor* on the cartridge (the bullet's published data stays untouched) and used by Trajectory, Range Solver and Hit Probability; a later session refines it
+- Supersonic flight only; the number-crunching runs in the background
 
 ## Guns (rifle/bullet/cartridge/scope library)
 
