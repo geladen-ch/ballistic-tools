@@ -2011,6 +2011,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v264": "Modifica: modello e preimpostazioni della probabilità di colpire rivisti in base alle statistiche del Tiro federale 2026 (Eidgenössisches Schützenfest) -- valori più realistici per i diversi livelli di abilità del tiratore, fattori di posizione (a terra, in ginocchio, in piedi) e una preimpostazione di precisione «CH ordinanza» dedicata alle armi d'ordinanza svizzere. Inoltre l'influenza degli organi di mira (mire aperte, diottra, ottica) è ora esplicita nel modello.",
       "v263": "Novità: reticolo Leupold PR2 MIL offerto da Chris S (que grâce Divine lui soit rendue). Inoltre piccole correzioni all'interfaccia.",
       "v262": "Novità: bersagli disegnati in scala nella vista cannocchiale del Calcolatore per il poligono, una modalità di mira con elevazione e deriva in torretta, e la probabilità di colpire (primo colpo / dopo la correzione dell’osservatore) direttamente nel Calcolatore per il poligono, con uno zoom sul bersaglio e sulle sue ellissi di dispersione. Basta inserire nell’Arsenale la deviazione standard della velocità alla volata e la precisione della cartuccia, e salvare i tuoi errori di condizione tipici in Probabilità di colpire.",
       "v261": "Modifica: l'interfaccia di gestione dell'Arsenale è stata sbrogliata alla grande.",
