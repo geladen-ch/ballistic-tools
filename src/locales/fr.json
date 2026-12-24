@@ -419,6 +419,8 @@
     "fullAutoCustomHint": "La précision au banc est celle de l'arme ; le facteur de dispersion et le relèvement sont ceux d'un tireur Expert dans la position de base (couché, appuyé). Le niveau du tireur et la visée, la classe de tireur et la position sont appliqués comme pour le dernier profil choisi : {{pattern}}.",
     "fullAutoBenchWarning": "Moins de la moitié de la précision au banc de l'AK-74 : peu probable pour une arme tirant en rafale.",
     "fullAutoBenchHint": "La précision propre de l'arme au banc, comme dans les scénarios à coup unique. Le niveau du tireur et les organes de visée ouverts de la classe de tireur choisie s'y ajoutent. Outre les préréglages de banc, RPK74 et PK/PKM sont déduits des tables de tir soviétiques (le RPK a la valeur de l'AKM).",
+    "fullAutoBurstFactorHint": "La dispersion totale des coups suivants en multiple (×) de celle du premier coup, pour un tireur Expert dans la position de base.",
+    "fullAutoClimbHint": "La distance entre le centre des coups suivants et le premier coup, en angle dans l'unité affichée, dans la position de base (la position la multiplie) ; la direction indique de quel côté.",
     "fullAutoClimbDirection": {
       "up45": "Vers le haut et la droite, 45°",
       "random": "Direction aléatoire"
@@ -435,7 +437,7 @@
     "fullAutoBurstLengthHint": "{{rounds}} coups dans la rafale.",
     "fullAutoPositionBase": "La position est la position de base des tables (couché, appuyé) : la dispersion n'est pas modifiée.",
     "fullAutoPositionNoTable": "Les tables soviétiques n'ont pas de valeur pour cette position et cette arme : la position de base (couché, appuyé) est utilisée.",
-    "fullAutoPositionFactors": "La position multiplie la dispersion du premier coup par ×{{first}} et la dispersion et le relèvement des coups suivants par ×{{later}}, par rapport à couché, appuyé.",
+    "fullAutoPositionFactors": "La position multiplie la dispersion du premier coup par ×{{first}}, la dispersion des coups suivants par ×{{later}} et leur relèvement par ×{{climb}}, par rapport à couché, appuyé.",
     "totalProbabilityLabelBurst": "Probabilité d'au moins un coup au but",
     "perZoneHeadingBurst": "Coups au but attendus par zone, par rafale",
     "contributionHeadingLaterRounds": "Contribution à l'erreur totale - coups suivants",

@@ -419,6 +419,8 @@
     "fullAutoCustomHint": "Die Bankpräzision ist die der Waffe selbst; Streuungsfaktor und Hochwandern gelten für einen Experten in der Grundposition (liegend, aufgelegt). Schützenkönnen und Visierung, Schützenklasse und Position werden wie beim zuletzt gewählten Muster angewendet: {{pattern}}.",
     "fullAutoBenchWarning": "Weniger als die halbe Bankpräzision der AK-74: für eine Waffe im Feuerstoß unwahrscheinlich.",
     "fullAutoBenchHint": "Die Präzision der Waffe selbst auf der Bank, wie in den Einzelschuss-Szenarien. Schützenkönnen und offene Kimme der gewählten Schützenklasse kommen hinzu. Neben den Bank-Voreinstellungen sind RPK74 und PK/PKM aus den sowjetischen Schusstafeln abgeleitet (das RPK hat den Wert des AKM).",
+    "fullAutoBurstFactorHint": "Die Gesamtstreuung der späteren Schüsse als Vielfaches (×) der Streuung des ersten Schusses, für einen Experten in der Grundposition.",
+    "fullAutoClimbHint": "Wie weit das Zentrum der späteren Schüsse vom ersten Schuss entfernt liegt, als Winkel in der angezeigten Einheit, in der Grundposition (die Position vervielfacht es); die Richtung gibt an, wohin.",
     "fullAutoClimbDirection": {
       "up45": "Nach oben und rechts, 45°",
       "random": "Zufällige Richtung"
@@ -435,7 +437,7 @@
     "fullAutoBurstLengthHint": "{{rounds}} Schuss im Feuerstoß.",
     "fullAutoPositionBase": "Die Position ist die Grundposition der Tafeln (liegend, aufgelegt): die Streuung bleibt unverändert.",
     "fullAutoPositionNoTable": "Die sowjetischen Tafeln haben für diese Position und Waffe keinen Wert: die Grundposition (liegend, aufgelegt) wird verwendet.",
-    "fullAutoPositionFactors": "Die Position multipliziert die Streuung des ersten Schusses mit ×{{first}} und die Streuung und das Hochwandern der späteren Schüsse mit ×{{later}}, bezogen auf liegend, aufgelegt.",
+    "fullAutoPositionFactors": "Die Position multipliziert die Streuung des ersten Schusses mit ×{{first}}, die Streuung der späteren Schüsse mit ×{{later}} und ihr Hochwandern mit ×{{climb}}, bezogen auf liegend, aufgelegt.",
     "totalProbabilityLabelBurst": "Wahrscheinlichkeit für mindestens einen Treffer",
     "perZoneHeadingBurst": "Erwartete Treffer pro Zone, pro Feuerstoß",
     "contributionHeadingLaterRounds": "Beitrag zum Gesamtfehler - spätere Schüsse",

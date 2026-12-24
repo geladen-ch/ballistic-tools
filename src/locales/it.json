@@ -419,6 +419,8 @@
     "fullAutoCustomHint": "La precisione al banco è quella dell'arma; il fattore di dispersione e la salita sono quelli di un tiratore Esperto nella posizione di base (a terra, appoggiato). L'abilità del tiratore e le mire, la classe di tiratore e la posizione si applicano come nell'ultimo profilo scelto: {{pattern}}.",
     "fullAutoBenchWarning": "Meno della metà della precisione al banco dell'AK-74: improbabile per un'arma che spara a raffica.",
     "fullAutoBenchHint": "La precisione propria dell'arma al banco, come negli scenari a colpo singolo. L'abilità del tiratore e le mire metalliche aperte della classe di tiratore scelta vi si aggiungono. Oltre ai preset del banco, RPK74 e PK/PKM sono ricavati dalle tavole di tiro sovietiche (l'RPK ha il valore dell'AKM).",
+    "fullAutoBurstFactorHint": "La dispersione totale dei colpi successivi come multiplo (×) di quella del primo colpo, per un tiratore Esperto nella posizione di base.",
+    "fullAutoClimbHint": "Quanto dista il centro dei colpi successivi dal primo colpo, come angolo nell'unità indicata, nella posizione di base (la posizione lo moltiplica); la direzione indica verso dove.",
     "fullAutoClimbDirection": {
       "up45": "In alto a destra, 45°",
       "random": "Direzione casuale"
@@ -435,7 +437,7 @@
     "fullAutoBurstLengthHint": "{{rounds}} colpi nella raffica.",
     "fullAutoPositionBase": "La posizione è quella di base delle tabelle (a terra, appoggiato): la dispersione non cambia.",
     "fullAutoPositionNoTable": "Le tabelle sovietiche non hanno un valore per questa posizione e quest'arma: si usa la posizione di base (a terra, appoggiato).",
-    "fullAutoPositionFactors": "La posizione moltiplica la dispersione del primo colpo per ×{{first}} e la dispersione e la salita dei colpi successivi per ×{{later}}, rispetto ad a terra, appoggiato.",
+    "fullAutoPositionFactors": "La posizione moltiplica la dispersione del primo colpo per ×{{first}}, la dispersione dei colpi successivi per ×{{later}} e la loro salita per ×{{climb}}, rispetto ad a terra, appoggiato.",
     "totalProbabilityLabelBurst": "Probabilità di almeno un colpo a segno",
     "perZoneHeadingBurst": "Colpi a segno attesi per zona, per raffica",
     "contributionHeadingLaterRounds": "Contributo all'errore totale - colpi successivi",

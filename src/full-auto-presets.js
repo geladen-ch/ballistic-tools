@@ -37,7 +37,7 @@ export const LATER_ROUND_SHARE = 0.7;
 export const INSTABILITY_SHARE = Math.sqrt(1 - LATER_ROUND_SHARE * LATER_ROUND_SHARE);
 
 // Position multipliers (first round, later rounds) against the base position, keyed by this tool's Position
-// choices. The base position, a rest or a bipod, is the table's own and stands for both "fully supported" and
+// choices; the climb follows the later rounds' (see OFF_BIPOD_CLIMB_FACTOR for the light machine guns). The base position, a rest or a bipod, is the table's own and stands for both "fully supported" and
 // "prone, bipod/supported"; a position a weapon has no table entry for is taken as the base.
 const TABLE = {
   arLowRecoil: {
@@ -72,6 +72,25 @@ const TABLE = {
     average: { first: 1.061, burstFactor: 1.53, positions: { standing: [8.03, 6.49], quickHalt: [8.03, 6.49] } }
   }
 };
+
+// The AK-74 Expert's tabulated first-round spread is too small to reproduce the same tables' own rounds-needed
+// figures for 3-round bursts and for single fire (both about 6 % short in spread at the base position); the
+// rounds-needed rows for the other positions, on the contrary, follow the tabulated value. The first round at the
+// base position is widened by this factor; the burst factor and the first round's position multipliers are
+// divided by it, so the later rounds and every other position keep the tables' values.
+const AK74_EXPERT_FIRST_ROUND_CALIBRATION = 1.06;
+{
+  const expert = TABLE.arLowRecoil.expert;
+  expert.first *= AK74_EXPERT_FIRST_ROUND_CALIBRATION;
+  expert.burstFactor /= AK74_EXPERT_FIRST_ROUND_CALIBRATION;
+  for (const factors of Object.values(expert.positions)) factors[0] /= AK74_EXPERT_FIRST_ROUND_CALIBRATION;
+}
+
+// A light machine gun fired off its bipod (the tabulated kneeling, standing and short-halt positions) climbs more
+// than its later rounds' position multiplier alone says: the tables' rounds-needed rows for those positions want
+// this extra factor on the climb (fitted to the RPK-74's and the RPK's rows together; the PK's row needs none, its
+// pattern having no climb).
+export const OFF_BIPOD_CLIMB_FACTOR = 2.5;
 
 // Burst lengths (rounds) of the three choices, by weapon kind: a short burst as the tables are computed for
 // (3 rounds for rifles and light machine guns, 5 for the machine gun), a long one, and the suppressive burst of a
@@ -153,11 +172,12 @@ export function isImplausiblyPreciseBench(benchR50Rad) {
 }
 
 // The multipliers a shooting position (one of the tool's Position choices) has in a pattern for a shooter class:
-// { first, later, tabulated } -- `tabulated` false when the tables have no entry for it (the base is used).
+// { first, later, climb, tabulated } -- `tabulated` false when the tables have no entry for it (the base is used).
 export function positionFactors(patternKey, shooterClass, positionKey) {
   const entry = TABLE[patternKey][shooterClass].positions[positionKey];
-  if (!entry) return { first: 1, later: 1, tabulated: positionKey === 'fullySupported' || positionKey === 'proneBipod' };
-  return { first: entry[0], later: entry[1], tabulated: true };
+  if (!entry) return { first: 1, later: 1, climb: 1, tabulated: positionKey === 'fullySupported' || positionKey === 'proneBipod' };
+  const offBipod = TABLE[patternKey].kind === 'lightMg' ? OFF_BIPOD_CLIMB_FACTOR : 1;
+  return { first: entry[0], later: entry[1], climb: entry[1] * offBipod, tabulated: true };
 }
 
 // Whether the weapon's first round shares the later rounds' burst centre (see TABLE.gpmg).
@@ -207,7 +227,7 @@ export function resolveBurstDispersion({ patternKey, lastPatternKey, shooterClas
     firstRoundSD: shares ? laterRoundSD : firstRoundSD * position.first,
     laterRoundSD,
     instabilitySD: INSTABILITY_SHARE * laterTotalSD,
-    climbRad: climbRad * position.later,
+    climbRad: climbRad * position.climb,
     climbDirection,
     sharesCentre: shares,
     position,

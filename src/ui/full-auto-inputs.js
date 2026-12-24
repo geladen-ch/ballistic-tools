@@ -60,7 +60,12 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
   const benchField = field('fullAutoBench', BENCH_PRESETS, 'ak74', FIELD_BOUNDS.fullAutoBench.max, mradToRad(0.01));
   const benchHint = el('p', { class: 'hint', i18n: 'hitProbability.fullAutoBenchHint' });
   const burstFactorField = field('fullAutoBurstFactor', FULL_AUTO_BURST_FACTOR_PRESETS, DEFAULT_FULL_AUTO_PATTERN_KEY, FIELD_BOUNDS.fullAutoBurstFactor.max, 0.05);
+  // A plain ratio has no unit group (and no unit suffix of its own): its "×" goes where the others' unit goes, at
+  // the end of the field's label (its first child).
+  burstFactorField.node.firstChild.appendChild(document.createTextNode(' (×)'));
+  const burstFactorHint = el('p', { class: 'hint', i18n: 'hitProbability.fullAutoBurstFactorHint' });
   const climbField = field('fullAutoClimb', FULL_AUTO_CLIMB_PRESETS, DEFAULT_FULL_AUTO_PATTERN_KEY, FIELD_BOUNDS.fullAutoClimb.max, mradToRad(0.05));
+  const climbHint = el('p', { class: 'hint', i18n: 'hitProbability.fullAutoClimbHint' });
   const climbDirectionSelect = select('fullAutoClimbDirection', CLIMB_DIRECTION_KEYS, (key) => `hitProbability.fullAutoClimbDirection.${key}`,
     getPersisted('fullAutoClimbDirection', patternClimbDirection(lastPattern)), (value) => { setPersisted({ fullAutoClimbDirection: value }); onInput(); });
   const benchWarning = el('p', { class: 'hint', i18n: 'hitProbability.fullAutoBenchWarning' });
@@ -79,9 +84,10 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
   const customBlock = el('div', {}, [
     customHint,
     benchField.node, benchHint, benchWarning,
-    burstFactorField.node,
+    burstFactorField.node, burstFactorHint,
     climbField.node,
-    labelled('fields.fullAutoClimbDirection', climbDirectionSelect)
+    labelled('fields.fullAutoClimbDirection', climbDirectionSelect),
+    climbHint
   ]);
 
   // ---- Shooter class and burst length ----
@@ -137,7 +143,7 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
     if (position.first === 1 && position.later === 1) {
       applyI18nText(positionHint, position.tabulated ? 'hitProbability.fullAutoPositionBase' : 'hitProbability.fullAutoPositionNoTable');
     } else {
-      applyI18nText(positionHint, 'hitProbability.fullAutoPositionFactors', { first: position.first.toFixed(1), later: position.later.toFixed(1) });
+      applyI18nText(positionHint, 'hitProbability.fullAutoPositionFactors', { first: position.first.toFixed(1), later: position.later.toFixed(1), climb: position.climb.toFixed(1) });
     }
     positionHint.setAttribute('data-position', positionKey);
     const custom = getCustomValues();

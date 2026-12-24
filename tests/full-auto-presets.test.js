@@ -4,7 +4,7 @@ import {
   FULL_AUTO_PATTERN_KEYS, FULL_AUTO_CUSTOM_PATTERN_KEY, SHOOTER_CLASSES, BURST_LENGTH_KEYS,
   burstRounds, positionFactors, resolveBurstDispersion, effectivePatternKey,
   isImplausiblyPreciseBench, patternFirstRoundR50Rad, patternBenchR50Rad, patternAimR50Rad, patternBurstFactor, patternClimbRad, patternClimbDirection,
-  LATER_ROUND_SHARE, INSTABILITY_SHARE
+  LATER_ROUND_SHARE, INSTABILITY_SHARE, OFF_BIPOD_CLIMB_FACTOR
 } from '../src/full-auto-presets.js';
 import { probableErrorToSD, sdToR50 } from '../src/engine/dispersion-sources.js';
 import { mradToRad, radToMrad } from '../src/quantity.js';
@@ -18,15 +18,44 @@ test('burst lengths: short as the tables are computed, long 10, suppressive a ma
 });
 
 test('a named pattern resolves to the tables\' own first-round spread, burst factor and climb', () => {
-  const d = resolveBurstDispersion({ patternKey: 'arLowRecoil', lastPatternKey: 'arLowRecoil', shooterClass: 'expert', positionKey: 'proneBipod' });
-  const first = probableErrorToSD(mradToRad(0.316));
+  const d = resolveBurstDispersion({ patternKey: 'arHeavyRecoil', lastPatternKey: 'arHeavyRecoil', shooterClass: 'expert', positionKey: 'proneBipod' });
+  const first = probableErrorToSD(mradToRad(0.4));
   assert.ok(Math.abs(d.firstRoundSD - first) < 1e-12);
-  const laterTotal = first * 2.24;
+  const laterTotal = first * 3.15;
   assert.ok(Math.abs(d.laterRoundSD - LATER_ROUND_SHARE * laterTotal) < 1e-12);
   assert.ok(Math.abs(d.instabilitySD - INSTABILITY_SHARE * laterTotal) < 1e-12);
   assert.ok(Math.abs(d.laterRoundSD ** 2 + d.instabilitySD ** 2 - laterTotal ** 2) < 1e-18, 'the split keeps the later rounds\' total spread');
-  assert.ok(Math.abs(radToMrad(d.climbRad) - 0.9) < 1e-12);
+  assert.ok(Math.abs(radToMrad(d.climbRad) - 1.55) < 1e-12);
   assert.equal(d.sharesCentre, false);
+});
+
+test('the AK-74 Expert first round is widened by 6 % at the base position only; later rounds and other positions keep the tables\' values', () => {
+  const at = (positionKey) => resolveBurstDispersion({ patternKey: 'arLowRecoil', lastPatternKey: 'arLowRecoil', shooterClass: 'expert', positionKey });
+  const tableFirst = probableErrorToSD(mradToRad(0.316));
+  const base = at('proneBipod');
+  assert.ok(Math.abs(base.firstRoundSD / tableFirst - 1.06) < 1e-9, 'first round at the base: the table\'s x 1.06');
+  const tableLaterTotal = tableFirst * 2.24;
+  assert.ok(Math.abs(Math.hypot(base.laterRoundSD, base.instabilitySD) / tableLaterTotal - 1) < 1e-9, 'later rounds: the table\'s total');
+  assert.ok(Math.abs(radToMrad(base.climbRad) - 0.9) < 1e-12);
+  const standing = at('standing');
+  assert.ok(Math.abs(standing.firstRoundSD / (tableFirst * 3.01) - 1) < 1e-9, 'standing: the table\'s first round times its multiplier');
+  assert.ok(Math.abs(Math.hypot(standing.laterRoundSD, standing.instabilitySD) / (tableLaterTotal * 6.01) - 1) < 1e-9);
+  // the Average shooter is not calibrated
+  const average = resolveBurstDispersion({ patternKey: 'arLowRecoil', lastPatternKey: 'arLowRecoil', shooterClass: 'average', positionKey: 'proneBipod' });
+  assert.ok(Math.abs(average.firstRoundSD - probableErrorToSD(mradToRad(0.4))) < 1e-12);
+});
+
+test('a light machine gun off its bipod climbs more than its later rounds\' position multiplier; other weapons and the base do not', () => {
+  for (const key of ['lmgLowRecoil', 'lmgHeavyRecoil']) for (const pos of ['kneeling', 'standing', 'quickHalt']) {
+    const f = positionFactors(key, 'expert', pos);
+    assert.ok(Math.abs(f.climb - f.later * OFF_BIPOD_CLIMB_FACTOR) < 1e-12, `${key} ${pos}`);
+    const d = resolveBurstDispersion({ patternKey: key, lastPatternKey: key, shooterClass: 'expert', positionKey: pos });
+    assert.ok(Math.abs(d.climbRad - patternClimbRad(key) * f.later * OFF_BIPOD_CLIMB_FACTOR) < 1e-15);
+  }
+  assert.equal(positionFactors('lmgLowRecoil', 'expert', 'proneBipod').climb, 1);
+  assert.equal(positionFactors('lmgLowRecoil', 'expert', 'proneOffhand').climb, 1, 'no table entry: the base, on the bipod');
+  const rifle = positionFactors('arHeavyRecoil', 'expert', 'standing');
+  assert.equal(rifle.climb, rifle.later);
 });
 
 test('average shooters scatter more than experts for every pattern, and the heavy-recoil pattern more than the low-recoil one', () => {
@@ -64,15 +93,15 @@ test('the general-purpose machine gun scatters every round alike, at the tables\
 
 test('positions: the base positions change nothing, tabulated ones scale first and later rounds, others fall back to the base', () => {
   for (const base of ['fullySupported', 'proneBipod']) {
-    assert.deepEqual(positionFactors('arLowRecoil', 'expert', base), { first: 1, later: 1, tabulated: true });
+    assert.deepEqual(positionFactors('arLowRecoil', 'expert', base), { first: 1, later: 1, climb: 1, tabulated: true });
   }
-  assert.deepEqual(positionFactors('arLowRecoil', 'expert', 'standing'), { first: 3.01, later: 6.01, tabulated: true });
+  assert.deepEqual(positionFactors('arHeavyRecoil', 'expert', 'standing'), { first: 3.15, later: 5.7, climb: 5.7, tabulated: true });
   // the tables have no prone-offhand entry for the light machine guns, nor kneeling for the GPMG, whose one row off the
   // bipod (standing, on the move, short halt) stands for both standing and quick halt
-  assert.deepEqual(positionFactors('lmgLowRecoil', 'expert', 'proneOffhand'), { first: 1, later: 1, tabulated: false });
-  assert.deepEqual(positionFactors('gpmg', 'average', 'kneeling'), { first: 1, later: 1, tabulated: false });
+  assert.deepEqual(positionFactors('lmgLowRecoil', 'expert', 'proneOffhand'), { first: 1, later: 1, climb: 1, tabulated: false });
+  assert.deepEqual(positionFactors('gpmg', 'average', 'kneeling'), { first: 1, later: 1, climb: 1, tabulated: false });
   assert.deepEqual(positionFactors('gpmg', 'expert', 'standing'), positionFactors('gpmg', 'expert', 'quickHalt'));
-  assert.deepEqual(positionFactors('gpmg', 'average', 'standing'), { first: 8.03, later: 6.49, tabulated: true });
+  assert.deepEqual(positionFactors('gpmg', 'average', 'standing'), { first: 8.03, later: 6.49, climb: 6.49, tabulated: true });
   const base = resolveBurstDispersion({ patternKey: 'arHeavyRecoil', lastPatternKey: 'arHeavyRecoil', shooterClass: 'average', positionKey: 'proneBipod' });
   const standing = resolveBurstDispersion({ patternKey: 'arHeavyRecoil', lastPatternKey: 'arHeavyRecoil', shooterClass: 'average', positionKey: 'standing' });
   assert.ok(Math.abs(standing.firstRoundSD / base.firstRoundSD - 4.56) < 1e-9);
@@ -114,8 +143,9 @@ test('bench precisions: the assault rifles\' are the tool\'s presets, the machin
   // the RPK's Expert first round equals the AKM's in the tables, so with the AKM's aiming term so does its bench
   assert.equal(patternBenchR50Rad('lmgHeavyRecoil'), preset('akmAk47'));
   const near = (a, b) => Math.abs(a - b) < mradToRad(0.0005);
-  assert.ok(near(patternBenchR50Rad('lmgLowRecoil'), mradToRad(0.349)));
-  assert.ok(near(patternBenchR50Rad('gpmg'), mradToRad(1.159)));
+  // (with the AK-74 Expert's first-round calibration in its aiming term)
+  assert.ok(near(patternBenchR50Rad('lmgLowRecoil'), mradToRad(0.291)));
+  assert.ok(near(patternBenchR50Rad('gpmg'), mradToRad(1.151)));
   // the RPK-74's Expert has the AK-74's aiming term; the PK's lies between the two rifles'
   assert.ok(near(patternAimR50Rad('lmgLowRecoil', 'expert'), patternAimR50Rad('arLowRecoil', 'expert')));
   const pk = patternAimR50Rad('gpmg', 'expert');

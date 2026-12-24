@@ -642,6 +642,9 @@ test('Full auto: the custom values start from the last pattern chosen', () => {
   const benchPreset = findByTag(bench.parentNode, 'SELECT')[0];
   assert.equal(benchPreset.value, 'akmAk47', 'shown as the AKM bench preset');
   assert.equal(isHidden(findById(container, 'i18n-hitProbability-fullAutoBenchHint')), false, 'hinted as a bench precision');
+  for (const key of ['fullAutoBurstFactorHint', 'fullAutoClimbHint']) assert.equal(isHidden(findById(container, `i18n-hitProbability-${key}`)), false, key);
+  const burstFactorLabel = findByTag(findById(container, 'fullAutoBurstFactor').parentNode.parentNode, 'LABEL')[0];
+  assert.ok(burstFactorLabel.textContent.endsWith('(×)'), 'the burst factor shows its "×" where the others show their unit');
   assert.equal(findById(container, 'fullAutoClimbDirection').value, 'up45', 'the AKM climbs up and to the right');
   pattern.value = 'arLowRecoil';
   fireEvent(pattern, 'change');
