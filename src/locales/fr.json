@@ -152,7 +152,14 @@
     "weatherMaxAge": "Âge maximal d'un relevé (min)",
     "latitudeRad": "Latitude (°)",
     "longitudeRad": "Longitude (°)",
-    "deviceAltitudeM": "Altitude au-dessus du niveau de la mer"
+    "deviceAltitudeM": "Altitude au-dessus du niveau de la mer",
+    "fullAutoPattern": "Profil de dispersion",
+    "fullAutoShooterClass": "Niveau du tireur (tir automatique)",
+    "fullAutoBurstLength": "Rafale",
+    "fullAutoBench": "Précision de l'arme au banc (R50)",
+    "fullAutoBurstFactor": "Facteur de dispersion de la rafale",
+    "fullAutoClimb": "Relèvement",
+    "fullAutoClimbDirection": "Direction du relèvement"
   },
   "windDial": {
     "headwind": "Vent de face · dérive minimale",
@@ -399,6 +406,48 @@
     "scenarioLabel": "Scénario",
     "scenarioSingleShot": "Coup unique",
     "scenarioSpotterCorrected": "Tir corrigé par observateur",
+    "scenarioFullAuto": "Tir en rafale (automatique)",
+    "fullAutoParametersHint": "Le tir automatique n'utilise que la constance de la vitesse initiale et la position de tir ci-dessous. La précision de l'arme, le dispositif de visée et le niveau du tireur viennent du profil de dispersion et du niveau du tireur (tir automatique) dans l'onglet Simulation.",
+    "fullAutoPatternHint": {
+      "arLowRecoil": "Typique : AK-74, 5,45 mm avec un frein de bouche efficace. Dispersion tirée des tables de tir soviétiques des armes légères. Les coups suivants s'écartent du premier dans une direction aléatoire (frein de bouche).",
+      "arHeavyRecoil": "Typique : AKM, 7,62×39 mm. Dispersion tirée des tables de tir soviétiques des armes légères. Les coups suivants se relèvent vers le haut et la droite.",
+      "lmgLowRecoil": "Typique : RPK-74, fusil-mitrailleur sur bipied, 5,45 mm. Dispersion tirée des tables de tir soviétiques des armes légères. Les coups suivants s'écartent du premier dans une direction aléatoire (frein de bouche).",
+      "lmgHeavyRecoil": "Typique : RPK, fusil-mitrailleur sur bipied, 7,62×39 mm. Dispersion tirée des tables de tir soviétiques des armes légères. Les coups suivants se relèvent vers le haut et la droite.",
+      "gpmg": "Typique : PK/PKM sur bipied, 7,62×54R. Chaque coup, le premier compris, se disperse autour du centre de la rafale ; pas de relèvement. Dispersion tirée des tables de tir soviétiques des armes légères.",
+      "custom": "Définissez la précision au banc, le facteur de dispersion de la rafale et le relèvement propres à l'arme. Ils partent du dernier profil choisi."
+    },
+    "fullAutoCustomHint": "La précision au banc est celle de l'arme ; le facteur de dispersion et le relèvement sont ceux d'un tireur Expert dans la position de base (couché, appuyé). Le niveau du tireur et la visée, la classe de tireur et la position sont appliqués comme pour le dernier profil choisi : {{pattern}}.",
+    "fullAutoBenchWarning": "Moins de la moitié de la précision au banc de l'AK-74 : peu probable pour une arme tirant en rafale.",
+    "fullAutoBenchHint": "La précision propre de l'arme au banc, comme dans les scénarios à coup unique. Le niveau du tireur et les organes de visée ouverts de la classe de tireur choisie s'y ajoutent. Outre les préréglages de banc, RPK74 et PK/PKM sont déduits des tables de tir soviétiques (le RPK a la valeur de l'AKM).",
+    "fullAutoClimbDirection": {
+      "up45": "Vers le haut et la droite, 45°",
+      "random": "Direction aléatoire"
+    },
+    "fullAutoShooter": {
+      "expert": "Expert",
+      "average": "Moyen"
+    },
+    "fullAutoBurstLength": {
+      "short": "Rafale courte",
+      "long": "Rafale longue",
+      "suppressive": "Tir de neutralisation"
+    },
+    "fullAutoBurstLengthHint": "{{rounds}} coups dans la rafale.",
+    "fullAutoPositionBase": "La position est la position de base des tables (couché, appuyé) : la dispersion n'est pas modifiée.",
+    "fullAutoPositionNoTable": "Les tables soviétiques n'ont pas de valeur pour cette position et cette arme : la position de base (couché, appuyé) est utilisée.",
+    "fullAutoPositionFactors": "La position multiplie la dispersion du premier coup par ×{{first}} et la dispersion et le relèvement des coups suivants par ×{{later}}, par rapport à couché, appuyé.",
+    "totalProbabilityLabelBurst": "Probabilité d'au moins un coup au but",
+    "perZoneHeadingBurst": "Coups au but attendus par zone, par rafale",
+    "contributionHeadingLaterRounds": "Contribution à l'erreur totale - coups suivants",
+    "contribFullAutoRoundScatter": "Dispersion d'un coup à l'autre",
+    "contribFullAutoInstability": "Instabilité de la rafale",
+    "hitCountHeading": "Coups au but par rafale",
+    "expectedHitsLabel": "Coups au but attendus",
+    "hitCountHits": "Coups au but",
+    "hitCountProbability": "Probabilité",
+    "hitCountAtLeast": "{{count}} ou plus",
+    "legendFirstRound": "Premier coup (ellipse et impacts)",
+    "legendLaterRounds": "Ellipse à 95 %, coups suivants",
     "targetLabel": "Cible",
     "powerFactorLabel": "Facteur de puissance",
     "powerFactorMajor": "Major",
@@ -472,6 +521,8 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
+      "rpk74": "RPK74",
+      "pkPkm": "PK/PKM",
       "robot": "Robot",
       "elite": "Élite",
       "marksman": "Tireur qualifié",
@@ -500,7 +551,12 @@
       "opticsLow": "Optique, faible grossissement",
       "opticsHigh": "Optique, fort grossissement",
       "custom": "Personnalisé",
-      "thisRig": "Cette carabine"
+      "thisRig": "Cette carabine",
+      "arLowRecoil": "Fusil d'assaut, faible recul",
+      "arHeavyRecoil": "Fusil d'assaut, fort recul",
+      "lmgLowRecoil": "Fusil-mitrailleur, faible recul",
+      "lmgHeavyRecoil": "Fusil-mitrailleur, fort recul",
+      "gpmg": "Mitrailleuse polyvalente"
     }
   },
   "rangeSolver": {

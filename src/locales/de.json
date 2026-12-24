@@ -152,7 +152,14 @@
     "weatherMaxAge": "Maximales Alter einer Meldung (min)",
     "latitudeRad": "Breitengrad (°)",
     "longitudeRad": "Längengrad (°)",
-    "deviceAltitudeM": "Höhe über Meer"
+    "deviceAltitudeM": "Höhe über Meer",
+    "fullAutoPattern": "Streuungsmuster",
+    "fullAutoShooterClass": "Schützenkönnen (Dauerfeuer)",
+    "fullAutoBurstLength": "Feuerstoß",
+    "fullAutoBench": "Waffenpräzision (Bank) (R50)",
+    "fullAutoBurstFactor": "Streuungsfaktor des Feuerstoßes",
+    "fullAutoClimb": "Hochwandern",
+    "fullAutoClimbDirection": "Richtung des Hochwanderns"
   },
   "windDial": {
     "headwind": "Gegenwind · minimale Abdrift",
@@ -399,6 +406,48 @@
     "scenarioLabel": "Szenario",
     "scenarioSingleShot": "Einzelschuss",
     "scenarioSpotterCorrected": "Beobachterkorrigierter Schuss",
+    "scenarioFullAuto": "Dauerfeuer (Feuerstoß)",
+    "fullAutoParametersHint": "Beim Dauerfeuer werden nur die Mündungsgeschwindigkeits-Konstanz und die Schießposition unten verwendet. Präzision der Waffe, Visierung und Schützenkönnen stammen aus dem Streuungsmuster und dem Schützenkönnen (Dauerfeuer) im Reiter Simulation.",
+    "fullAutoPatternHint": {
+      "arLowRecoil": "Typisch: AK-74, 5,45 mm mit wirksamer Mündungsbremse. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen. Die späteren Schüsse wandern in zufälliger Richtung vom ersten weg (Mündungsbremse).",
+      "arHeavyRecoil": "Typisch: AKM, 7,62×39 mm. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen. Die späteren Schüsse wandern nach oben und rechts.",
+      "lmgLowRecoil": "Typisch: RPK-74, leichtes MG auf Zweibein, 5,45 mm. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen. Die späteren Schüsse wandern in zufälliger Richtung vom ersten weg (Mündungsbremse).",
+      "lmgHeavyRecoil": "Typisch: RPK, leichtes MG auf Zweibein, 7,62×39 mm. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen. Die späteren Schüsse wandern nach oben und rechts.",
+      "gpmg": "Typisch: PK/PKM auf Zweibein, 7,62×54R. Jeder Schuss, auch der erste, streut um die Mitte des Feuerstoßes; kein Hochwandern. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen.",
+      "custom": "Eigene Bankpräzision der Waffe, eigenen Streuungsfaktor und eigenes Hochwandern festlegen. Sie beginnen beim zuletzt gewählten Muster."
+    },
+    "fullAutoCustomHint": "Die Bankpräzision ist die der Waffe selbst; Streuungsfaktor und Hochwandern gelten für einen Experten in der Grundposition (liegend, aufgelegt). Schützenkönnen und Visierung, Schützenklasse und Position werden wie beim zuletzt gewählten Muster angewendet: {{pattern}}.",
+    "fullAutoBenchWarning": "Weniger als die halbe Bankpräzision der AK-74: für eine Waffe im Feuerstoß unwahrscheinlich.",
+    "fullAutoBenchHint": "Die Präzision der Waffe selbst auf der Bank, wie in den Einzelschuss-Szenarien. Schützenkönnen und offene Kimme der gewählten Schützenklasse kommen hinzu. Neben den Bank-Voreinstellungen sind RPK74 und PK/PKM aus den sowjetischen Schusstafeln abgeleitet (das RPK hat den Wert des AKM).",
+    "fullAutoClimbDirection": {
+      "up45": "Nach oben und rechts, 45°",
+      "random": "Zufällige Richtung"
+    },
+    "fullAutoShooter": {
+      "expert": "Experte",
+      "average": "Durchschnitt"
+    },
+    "fullAutoBurstLength": {
+      "short": "Kurzer Feuerstoß",
+      "long": "Langer Feuerstoß",
+      "suppressive": "Niederhaltefeuer"
+    },
+    "fullAutoBurstLengthHint": "{{rounds}} Schuss im Feuerstoß.",
+    "fullAutoPositionBase": "Die Position ist die Grundposition der Tafeln (liegend, aufgelegt): die Streuung bleibt unverändert.",
+    "fullAutoPositionNoTable": "Die sowjetischen Tafeln haben für diese Position und Waffe keinen Wert: die Grundposition (liegend, aufgelegt) wird verwendet.",
+    "fullAutoPositionFactors": "Die Position multipliziert die Streuung des ersten Schusses mit ×{{first}} und die Streuung und das Hochwandern der späteren Schüsse mit ×{{later}}, bezogen auf liegend, aufgelegt.",
+    "totalProbabilityLabelBurst": "Wahrscheinlichkeit für mindestens einen Treffer",
+    "perZoneHeadingBurst": "Erwartete Treffer pro Zone, pro Feuerstoß",
+    "contributionHeadingLaterRounds": "Beitrag zum Gesamtfehler - spätere Schüsse",
+    "contribFullAutoRoundScatter": "Schuss-zu-Schuss-Streuung",
+    "contribFullAutoInstability": "Instabilität des Feuerstoßes",
+    "hitCountHeading": "Treffer pro Feuerstoß",
+    "expectedHitsLabel": "Erwartete Treffer",
+    "hitCountHits": "Treffer",
+    "hitCountProbability": "Wahrscheinlichkeit",
+    "hitCountAtLeast": "{{count}} oder mehr",
+    "legendFirstRound": "Erster Schuss (Ellipse und Treffer)",
+    "legendLaterRounds": "95%-Ellipse, spätere Schüsse",
     "targetLabel": "Ziel",
     "powerFactorLabel": "Kraftfaktor",
     "powerFactorMajor": "Major",
@@ -472,6 +521,8 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
+      "rpk74": "RPK74",
+      "pkPkm": "PK/PKM",
       "robot": "Roboter",
       "elite": "Elite",
       "marksman": "Geübter Schütze",
@@ -500,7 +551,12 @@
       "opticsLow": "Optik, geringe Vergrösserung",
       "opticsHigh": "Optik, hohe Vergrösserung",
       "custom": "Benutzerdefiniert",
-      "thisRig": "Dieses Gewehr"
+      "thisRig": "Dieses Gewehr",
+      "arLowRecoil": "Sturmgewehr, schwacher Rückstoß",
+      "arHeavyRecoil": "Sturmgewehr, starker Rückstoß",
+      "lmgLowRecoil": "Leichtes MG, schwacher Rückstoß",
+      "lmgHeavyRecoil": "Leichtes MG, starker Rückstoß",
+      "gpmg": "Mehrzweck-MG"
     }
   },
   "rangeSolver": {

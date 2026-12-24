@@ -82,7 +82,12 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
     ...(rigHints ? [benchRigHint] : []),
     benchField.node,
     sightsField.node,
-    shooterField.node,
+    shooterField.node
+  ]);
+  // The Position choice, part of the detailed form (it scales the shooter's skill there), but kept in its own
+  // block so a scenario that uses the position on its own can show it in the simplified form too.
+  let positionAlone = false;
+  const positionBlock = el('div', {}, [
     el('div', { class: 'field' }, [el('label', { i18n: 'fields.position' }), positionSelect]),
     positionHint
   ]);
@@ -126,6 +131,9 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
   function applyVisibility() {
     detailedBlock.style.display = toggle.checked ? 'none' : '';
     simplifiedBlock.style.display = toggle.checked ? '' : 'none';
+    positionBlock.style.display = toggle.checked && !positionAlone ? 'none' : '';
+    // the hint quantifies the position's effect on the shooter's skill, which a scenario using it alone ignores
+    positionHint.style.display = positionAlone ? 'none' : '';
   }
   applyVisibility();
 
@@ -188,8 +196,13 @@ export function riflePrecisionInputs({ getPersisted, setPersisted, onInput, rigH
   }
 
   return {
-    node: el('div', {}, [toggleRow, detailedBlock, simplifiedBlock]),
+    node: el('div', {}, [toggleRow, detailedBlock, simplifiedBlock, positionBlock]),
     setRigPrecision, rigStillWanted, getValues,
+    // the chosen shooting position's key (one of POSITIONS), for scenarios that model positions their own way
+    getPositionKey: () => positionSelect.value,
+    // `on`: a scenario uses the Position choice on its own (not as a modifier of the shooter's skill), so it is
+    // shown in the simplified form too, without the skill-modifier hint
+    setPositionAlone(on) { positionAlone = on; applyVisibility(); },
     // for callers that need to see the toggle and the sub-fields themselves
     toggle, benchField, sightsField, shooterField, combinedField
   };

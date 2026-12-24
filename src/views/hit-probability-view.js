@@ -12,7 +12,8 @@ import { svgEl } from '../svg.js';
 import { downloadFile } from '../download.js';
 import { computeSingleShot } from '../engine/single-shot.js';
 import { computeSpotterCorrected } from '../engine/spotter-corrected.js';
-import { loadTargetCatalog, loadTarget, loadTargetFunction, targetResultUrl } from '../targets.js';
+import { computeFullAuto } from '../engine/full-auto.js';
+import { loadTargetCatalog, loadTarget, loadTargetFunction, loadTargetScoringBounds, targetResultUrl, targetBoundsAboutAim } from '../targets.js';
 import { targetShapePicker } from '../ui/target-shape-picker.js';
 import {
   circleGongGeometry, rectPlateGeometry,
@@ -29,6 +30,8 @@ import { presetUnitField as sharedPresetUnitField, RIG_PRESET_KEY } from '../ui/
 import { HIT_PROBABILITY_PRESETS, HIT_PROBABILITY_DEFAULT_PRESET_KEY } from '../hit-probability-presets.js';
 import { ELLIPSE_95_FACTOR } from '../engine/dispersion-sources.js';
 import { riflePrecisionInputs } from '../ui/rifle-precision-inputs.js';
+import { fullAutoInputs } from '../ui/full-auto-inputs.js';
+import { resolveBurstDispersion, burstRounds, effectivePatternKey, FULL_AUTO_CUSTOM_PATTERN_KEY } from '../full-auto-presets.js';
 import { mToMm, fractionToPercent, mradToRad } from '../quantity.js';
 
 // The preset ladders (hit-probability-presets.js): the tool's own fields,
@@ -41,7 +44,7 @@ const DEFAULT_PRESET_KEY = HIT_PROBABILITY_DEFAULT_PRESET_KEY;
 // How long the "Saved" / "Loaded" note beside the typical buttons stays.
 const TYPICAL_STATUS_MS = 2500;
 
-const SCENARIOS = ['singleShot', 'spotterCorrected'];
+const SCENARIOS = ['singleShot', 'spotterCorrected', 'fullAuto'];
 const DEFAULT_SCENARIO = 'singleShot';
 
 const SAMPLE_IMPACT_COUNT = 200;
@@ -254,8 +257,13 @@ export function mount(container) {
     recompute();
   }
 
+  // The Full auto scenario takes its weapon dispersion and shooter from its own pattern and shooter class; of this
+  // section it uses the muzzle velocity SD and the Position choice only.
+  const fullAutoParametersHint = el('p', { class: 'hint', i18n: 'hitProbability.fullAutoParametersHint' });
+  fullAutoParametersHint.style.display = 'none';
   const ownErrorsSection = el('div', { class: 'input-section' }, [
     el('h3', { i18n: 'hitProbability.ownErrorsHeading' }),
+    fullAutoParametersHint,
     muzzleVelocitySDField.node,
     muzzleVelocitySDRigHint,
     precisionInputs.node
@@ -368,11 +376,14 @@ export function mount(container) {
   const spotterMeasureField = presetUnitField('spotterMeasure', { max: FIELD_BOUNDS.spotterMeasure.max, step: mradToRad(0.05), onInput: () => recompute() });
   sightingShotCountField.node.style.display = 'none';
   spotterMeasureField.node.style.display = 'none';
+  const fullAuto = fullAutoInputs({ getPersisted: persistedValue, setPersisted: setPanelState, onInput: () => recompute() });
+  fullAuto.node.style.display = 'none';
   const scenarioSection = el('div', { class: 'input-section' }, [
     el('h3', { i18n: 'hitProbability.scenarioLabel' }),
     el('div', { class: 'field' }, [scenarioSelect]),
     sightingShotCountField.node,
-    spotterMeasureField.node
+    spotterMeasureField.node,
+    fullAuto.node
   ]);
 
   const targetRangeField = persistedUnitField('targetRange', { min: 10, max: 5000, step: 10, value: roundDistanceDefault('targetRange', 600, 600), onInput: () => recompute() });
@@ -482,10 +493,24 @@ export function mount(container) {
 
   // ---- Output ----
   const totalProbabilityValue = el('div', { class: 'result-number' }, ['—']);
+  const totalProbabilityLabel = el('div', { class: 'status', i18n: 'hitProbability.totalProbabilityLabel' });
   const totalProbabilityCard = el('div', { class: 'card', style: 'text-align:center;' }, [
-    el('div', { class: 'status', i18n: 'hitProbability.totalProbabilityLabel' }),
+    totalProbabilityLabel,
     totalProbabilityValue
   ]);
+
+  // Full auto only: the expected number of hits of the burst, and the probability of k or more hits.
+  const expectedHitsValue = el('div', { class: 'value', text: '—' });
+  const hitCountBody = el('tbody');
+  const hitCountCard = el('div', { class: 'card' }, [
+    el('h2', { i18n: 'hitProbability.hitCountHeading' }),
+    el('div', { class: 'result-row' }, [el('div', { class: 'result-stat' }, [expectedHitsValue, el('div', { class: 'label', i18n: 'hitProbability.expectedHitsLabel' })])]),
+    el('div', { class: 'scroll-x' }, [el('table', {}, [
+      el('thead', {}, [el('tr', {}, [el('th', { i18n: 'hitProbability.hitCountHits' }), el('th', { i18n: 'hitProbability.hitCountProbability' })])]),
+      hitCountBody
+    ])])
+  ]);
+  hitCountCard.style.display = 'none';
 
   // A per-zone-breakdown + contribution-table pair. Single shot only ever
   // shows one of these ("primary", with the generic headings); Spotter-
@@ -534,8 +559,13 @@ export function mount(container) {
   const illustrationSvgContainer = el('div', { class: 'illustration-svg' });
   const legendConditionsItem = el('div', { class: 'legend-item' }, [el('span', { class: 'legend-swatch legend-swatch-conditions' }), i18nSpan('hitProbability.legendConditionsError')]);
   const legendOwnPrecisionItem = el('div', { class: 'legend-item' }, [el('span', { class: 'legend-swatch legend-swatch-own-precision' }), i18nSpan('hitProbability.legendOwnPrecisionError')]);
+  // Full auto: the first round's own ellipse and dots (the others are the later rounds').
+  const legendFirstRoundItem = el('div', { class: 'legend-item' }, [el('span', { class: 'legend-swatch legend-swatch-own-precision' }), i18nSpan('hitProbability.legendFirstRound')]);
   legendConditionsItem.style.display = 'none';
   legendOwnPrecisionItem.style.display = 'none';
+  legendFirstRoundItem.style.display = 'none';
+  const legendEllipseLabel = i18nSpan('hitProbability.legendEllipse');
+  const legendImpactsLabel = i18nSpan('hitProbability.legendImpacts');
   // Both swatches' actual color comes from the user's impact-color pick
   // (hit-probability-prefs.js), not a fixed CSS token — see applyImpactColor()
   // below, which sets --hp-impact-color on each directly (base.css's
@@ -545,10 +575,11 @@ export function mount(container) {
   const legend = el('div', { class: 'legend' }, [
     el('div', { class: 'legend-item' }, [el('span', { class: 'legend-swatch legend-swatch-poa' }), i18nSpan('hitProbability.legendPOA')]),
     el('div', { class: 'legend-item' }, [el('span', { class: 'legend-swatch legend-swatch-poi' }), i18nSpan('hitProbability.legendMeanPOI')]),
-    el('div', { class: 'legend-item' }, [legendEllipseSwatch, i18nSpan('hitProbability.legendEllipse')]),
-    el('div', { class: 'legend-item' }, [legendImpactsSwatch, i18nSpan('hitProbability.legendImpacts')]),
+    el('div', { class: 'legend-item' }, [legendEllipseSwatch, legendEllipseLabel]),
+    el('div', { class: 'legend-item' }, [legendImpactsSwatch, legendImpactsLabel]),
     legendConditionsItem,
-    legendOwnPrecisionItem
+    legendOwnPrecisionItem,
+    legendFirstRoundItem
   ]);
   // Persisted the same way as the Uncertainty/Simulation fields (see
   // panelState above), but reapplied only on the initial target load after
@@ -592,6 +623,7 @@ export function mount(container) {
   const results = el('div', { class: 'tool-results' }, [
     totalProbabilityCard,
     primaryResult.perZoneCard, secondaryResult.perZoneCard,
+    hitCountCard,
     illustrationCard,
     primaryResult.contributionCard, secondaryResult.contributionCard
   ]);
@@ -608,6 +640,8 @@ export function mount(container) {
   // ---- Target data / SVG (reloaded whenever the picker changes) ----
   let targetData = null;
   let targetHitProbability = null;
+  // the scoring module's own extent about the point of aim, when it states one (see targets.js)
+  let targetScoringBounds = null;
   let overlayGroup = null;
   let illustrationSvgRoot = null;
   let targetLoadGeneration = 0;
@@ -693,6 +727,7 @@ export function mount(container) {
     const generation = ++targetLoadGeneration;
     targetData = null;
     targetHitProbability = null;
+    targetScoringBounds = null;
     overlayGroup = null;
     illustrationSvgRoot = null;
     baseHalfExtent = 0;
@@ -708,11 +743,13 @@ export function mount(container) {
 
     Promise.all([
       loadTarget(id),
-      loadTargetFunction(id)
-    ]).then(([target, hitProbabilityFn]) => {
+      loadTargetFunction(id),
+      loadTargetScoringBounds(id)
+    ]).then(([target, hitProbabilityFn, scoringBounds]) => {
       if (disposed || generation !== targetLoadGeneration) return;
       targetData = target;
       targetHitProbability = hitProbabilityFn;
+      targetScoringBounds = scoringBounds;
       applyPowerFactorScores();
       powerFactorRow.style.display = targetData.zones[0] && targetData.zones[0].scoreMajor !== undefined ? '' : 'none';
 
@@ -784,15 +821,40 @@ export function mount(container) {
   // RING_RATIO above.
   function drawImpacts(pxPerMeter, sdX, sdY, cx, cy, sampleImpactColor) {
     for (let i = 0; i < SAMPLE_IMPACT_COUNT; i++) {
-      const x = cx + sampleGaussian() * sdX * pxPerMeter;
-      const y = cy + sampleGaussian() * sdY * pxPerMeter;
-      const dark = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), fill: IMPACT_DOT_DARK_RING_COLOR, opacity: '0.85' });
-      const white = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), fill: IMPACT_DOT_WHITE_RING_COLOR, opacity: '0.9' });
-      const fill = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), fill: sampleImpactColor, opacity: '0.92' });
-      overlayGroup.appendChild(dark);
-      overlayGroup.appendChild(white);
-      overlayGroup.appendChild(fill);
-      sampleCircles.push({ dark, white, fill });
+      appendImpactDot(cx + sampleGaussian() * sdX * pxPerMeter, cy + sampleGaussian() * sdY * pxPerMeter, sampleImpactColor, false);
+    }
+  }
+
+  function appendImpactDot(x, y, fillColor, keepColor) {
+    const dark = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), fill: IMPACT_DOT_DARK_RING_COLOR, opacity: '0.85' });
+    const white = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), fill: IMPACT_DOT_WHITE_RING_COLOR, opacity: '0.9' });
+    const fill = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), fill: fillColor, opacity: '0.92' });
+    overlayGroup.appendChild(dark);
+    overlayGroup.appendChild(white);
+    overlayGroup.appendChild(fill);
+    sampleCircles.push({ dark, white, fill, keepColor });
+  }
+
+  // Full auto: sample bursts, each with its own shared centre error, instability and climb direction, drawn
+  // round by round (about SAMPLE_IMPACT_COUNT dots in all). First rounds in `firstColor`, the rest in the
+  // user's impact color.
+  function drawBurstImpacts(pointOfAim, pxPerMeter, result, laterColor, firstColor) {
+    const { shared, instability, roundScatter, climbM, climbDirection, sharesCentre, rounds } = result;
+    const bursts = Math.max(1, Math.round(SAMPLE_IMPACT_COUNT / rounds));
+    for (let b = 0; b < bursts; b++) {
+      const ax = result.first.offsetX + sampleGaussian() * shared.sdX;
+      const ay = result.first.offsetY + sampleGaussian() * shared.sdY;
+      const mx = sampleGaussian() * instability.sdX;
+      const my = sampleGaussian() * instability.sdY;
+      const angle = climbDirection === 'random' ? sampleRand() * 2 * Math.PI : Math.PI / 4;
+      const dx = Math.cos(angle) * climbM;
+      const dy = Math.sin(angle) * climbM;
+      const place = (x, y, color, keep) => appendImpactDot(pointOfAim.x + x * pxPerMeter, pointOfAim.y - y * pxPerMeter, color, keep);
+      const firstBase = sharesCentre ? { x: ax + mx, y: ay + my } : { x: ax, y: ay };
+      place(firstBase.x + sampleGaussian() * roundScatter.first.sdX, firstBase.y + sampleGaussian() * roundScatter.first.sdY, firstColor, true);
+      for (let r = 1; r < rounds; r++) {
+        place(ax + mx + dx + sampleGaussian() * roundScatter.later.sdX, ay + my + dy + sampleGaussian() * roundScatter.later.sdY, laterColor, false);
+      }
     }
   }
 
@@ -831,7 +893,16 @@ export function mount(container) {
     const ownPrecisionErrorColor = cssVar('--own-precision-error');
 
     let meanPoi;
-    if (currentScenario === 'spotterCorrected') {
+    if (currentScenario === 'fullAuto') {
+      // The first round's own ellipse, the later rounds' ellipse (offset by the climb), and sample bursts.
+      drawEllipse(pointOfAim, pxPerMeter, scenarioResult.first.sdX, scenarioResult.first.sdY, scenarioResult.first.offsetX, scenarioResult.first.offsetY, ownPrecisionErrorColor);
+      sampleEllipseEl = drawEllipse(pointOfAim, pxPerMeter, scenarioResult.later.sdX, scenarioResult.later.sdY, scenarioResult.later.offsetX, scenarioResult.later.offsetY, sampleImpactColor).el;
+      drawBurstImpacts(pointOfAim, pxPerMeter, scenarioResult, sampleImpactColor, ownPrecisionErrorColor);
+      meanPoi = {
+        cx: pointOfAim.x + scenarioResult.meanImpact.offsetX * pxPerMeter,
+        cy: pointOfAim.y - scenarioResult.meanImpact.offsetY * pxPerMeter
+      };
+    } else if (currentScenario === 'spotterCorrected') {
       const { sighting, corrected } = scenarioResult;
       // Conditions-error and own-precision-error ellipses isolate the two
       // halves of the sighting shot's combined dispersion — both centered
@@ -909,7 +980,7 @@ export function mount(container) {
     const hex = getImpactColorHex();
     legendEllipseSwatch.style.setProperty('--hp-impact-color', hex);
     legendImpactsSwatch.style.setProperty('--hp-impact-color', hex);
-    for (const { fill } of sampleCircles) fill.setAttribute('fill', hex);
+    for (const { fill, keepColor } of sampleCircles) if (!keepColor) fill.setAttribute('fill', hex);
     if (sampleEllipseEl) sampleEllipseEl.setAttribute('stroke', hex);
   }
   applyImpactColor();
@@ -948,7 +1019,8 @@ export function mount(container) {
     shooterSkill: 'hitProbability.contribShooterSkill', combinedPrecision: 'hitProbability.contribCombinedPrecision',
     distanceEstimation: 'hitProbability.contribDistanceEstimation', temperatureEstimation: 'hitProbability.contribTemperatureEstimation',
     pressureEstimation: 'hitProbability.contribPressureEstimation', windEstimation: 'hitProbability.contribWindEstimation',
-    movingTarget: 'hitProbability.contribMovingTarget', spotterEye: 'hitProbability.contribSpotterEye'
+    movingTarget: 'hitProbability.contribMovingTarget', spotterEye: 'hitProbability.contribSpotterEye',
+    fullAutoRoundScatter: 'hitProbability.contribFullAutoRoundScatter', fullAutoInstability: 'hitProbability.contribFullAutoInstability'
   };
 
   // Fills one result section (primaryResult or secondaryResult — see
@@ -976,6 +1048,30 @@ export function mount(container) {
     const scoreOfMax = bestScore > 0 ? fractionToPercent(expectedScore / bestScore) : 0;
     section.scoreOfMaxValue.querySelector('.value').textContent = `${scoreOfMax.toFixed(1)}%`;
 
+    renderContributions(section, contributions);
+  }
+
+  // Full auto's per-zone result: the expected number of hits in each zone over the whole burst (the bar is the
+  // zone's share of the burst's rounds), and the score as a share of the best a burst of this length could score.
+  function renderBurstZones(section, zones, rounds, contributions) {
+    clear(section.zoneBars);
+    const missed = Math.max(0, rounds - zones.reduce((sum, z) => sum + z.hits, 0));
+    for (const zone of [...zones, { zoneId: '__miss', hits: missed }]) {
+      const zoneDef = targetData.zones.find((zd) => zd.id === zone.zoneId);
+      const nameKey = zone.zoneId === '__miss' ? 'hitProbability.zoneMiss' : (zoneDef ? zoneDef.nameKey : zone.zoneId);
+      section.zoneBars.appendChild(el('div', { class: 'zone-bar-row' }, [
+        el('span', { i18n: nameKey }),
+        el('div', { class: 'zone-bar-track' }, [el('div', { class: 'zone-bar-fill' + (zone.zoneId === '__miss' ? ' miss' : ''), style: `width:${fractionToPercent(zone.hits / rounds).toFixed(1)}%` })]),
+        el('span', { text: zone.hits.toFixed(2) })
+      ]));
+    }
+    const bestScore = Math.max(...targetData.zones.map((z) => z.score));
+    const expectedScore = zones.reduce((sum, z) => sum + targetData.zones.find((zd) => zd.id === z.zoneId).score * z.hits, 0);
+    section.scoreOfMaxValue.querySelector('.value').textContent = `${(bestScore > 0 ? fractionToPercent(expectedScore / (bestScore * rounds)) : 0).toFixed(1)}%`;
+    renderContributions(section, contributions);
+  }
+
+  function renderContributions(section, contributions) {
     clear(section.contributionBody);
     const varX = contributions.reduce((s, c) => s + c.x * c.x, 0) || 1;
     const varY = contributions.reduce((s, c) => s + c.y * c.y, 0) || 1;
@@ -998,7 +1094,20 @@ export function mount(container) {
     }
   }
 
+  // The burst the Full auto inputs describe, with the hints that depend on it refreshed -- done before the target
+  // has loaded too, so the hints are right as soon as the inputs are. Null while a custom value is not a number.
+  function resolveFullAuto() {
+    const inputs = fullAuto.getValues();
+    if (inputs.patternKey === FULL_AUTO_CUSTOM_PATTERN_KEY && !inputs.custom) return null;
+    const positionKey = precisionInputs.getPositionKey();
+    const pattern = resolveBurstDispersion({ ...inputs, positionKey });
+    const rounds = burstRounds(effectivePatternKey(inputs.patternKey, inputs.lastPatternKey), inputs.burstLengthKey);
+    fullAuto.showResolved({ rounds, position: pattern.position, positionKey });
+    return { pattern, rounds, climbDirection: pattern.climbDirection };
+  }
+
   function recompute() {
+    const fullAutoBurst = currentScenario === 'fullAuto' ? resolveFullAuto() : null;
     if (!targetHitProbability || !targetData) return;
 
     const nominalState = {
@@ -1034,7 +1143,29 @@ export function mount(container) {
     const aimOffsetXM = aimOffsetXField.getEngineValue();
     const aimOffsetYM = aimOffsetYField.getEngineValue();
 
-    if (currentScenario === 'spotterCorrected') {
+    if (currentScenario === 'fullAuto') {
+      if (!fullAutoBurst) return; // a custom value is not a number yet
+      const { pattern, rounds, climbDirection } = fullAutoBurst;
+
+      const dims = currentCustomDims();
+      let result;
+      try {
+        result = computeFullAuto({
+          nominalState, targetRange, battleZeroRange, aimOffsetXM, aimOffsetYM,
+          muzzleVelocitySD: ownErrors.muzzleVelocitySD, conditionErrors,
+          pattern, rounds, climbDirection,
+          zoneProbabilities: (sdX, sdY, offsetX, offsetY) => targetHitProbability(sdX, sdY, offsetX, offsetY, dims),
+          targetBounds: targetBoundsAboutAim(targetData, targetScoringBounds)
+        });
+      } catch {
+        return; // leave the last good state showing, same posture as trajectory-view.js
+      }
+
+      setTotalProbability(result.atLeast[1]);
+      renderBurstZones(primaryResult, result.zoneHits, result.rounds, result.contributions);
+      renderHitCounts(result);
+      renderIllustration(result);
+    } else if (currentScenario === 'spotterCorrected') {
       let result;
       try {
         result = computeSpotterCorrected({
@@ -1081,6 +1212,20 @@ export function mount(container) {
     }
   }
 
+  // The hit-count card of a burst: its expected number of hits, and the probability of k or more.
+  const HIT_COUNT_ROWS = [1, 2, 3, 5, 10, 20];
+  function renderHitCounts(result) {
+    expectedHitsValue.textContent = result.expectedHits.toFixed(2);
+    clear(hitCountBody);
+    for (const k of HIT_COUNT_ROWS) {
+      if (k >= result.atLeast.length) break;
+      hitCountBody.appendChild(el('tr', {}, [
+        applyI18nText(el('td'), 'hitProbability.hitCountAtLeast', { count: k }),
+        el('td', { text: `${fractionToPercent(result.atLeast[k]).toFixed(1)}%` })
+      ]));
+    }
+  }
+
   function setTotalProbability(total) {
     clear(totalProbabilityValue);
     totalProbabilityValue.appendChild(document.createTextNode(`${fractionToPercent(total).toFixed(1)}%`));
@@ -1091,10 +1236,18 @@ export function mount(container) {
   // on every scenario change.
   function applyScenarioVisibility() {
     const isSpotter = currentScenario === 'spotterCorrected';
+    const isFullAuto = currentScenario === 'fullAuto';
     sightingShotCountField.node.style.display = isSpotter ? '' : 'none';
     spotterMeasureField.node.style.display = isSpotter ? '' : 'none';
-    applyI18nText(primaryResult.perZoneHeading, isSpotter ? 'hitProbability.perZoneHeadingSighting' : 'hitProbability.perZoneHeading');
-    applyI18nText(primaryResult.contributionHeading, isSpotter ? 'hitProbability.contributionHeadingSighting' : 'hitProbability.contributionHeading');
+    fullAuto.node.style.display = isFullAuto ? '' : 'none';
+    fullAutoParametersHint.style.display = isFullAuto ? '' : 'none';
+    precisionInputs.setPositionAlone(isFullAuto);
+    hitCountCard.style.display = isFullAuto ? '' : 'none';
+    applyI18nText(totalProbabilityLabel, isFullAuto ? 'hitProbability.totalProbabilityLabelBurst' : 'hitProbability.totalProbabilityLabel');
+    applyI18nText(legendEllipseLabel, isFullAuto ? 'hitProbability.legendLaterRounds' : 'hitProbability.legendEllipse');
+    legendFirstRoundItem.style.display = isFullAuto ? '' : 'none';
+    applyI18nText(primaryResult.perZoneHeading, isSpotter ? 'hitProbability.perZoneHeadingSighting' : (isFullAuto ? 'hitProbability.perZoneHeadingBurst' : 'hitProbability.perZoneHeading'));
+    applyI18nText(primaryResult.contributionHeading, isSpotter ? 'hitProbability.contributionHeadingSighting' : (isFullAuto ? 'hitProbability.contributionHeadingLaterRounds' : 'hitProbability.contributionHeading'));
     secondaryResult.perZoneCard.style.display = isSpotter ? '' : 'none';
     secondaryResult.contributionCard.style.display = isSpotter ? '' : 'none';
     if (isSpotter) {
@@ -1105,6 +1258,7 @@ export function mount(container) {
     legendOwnPrecisionItem.style.display = isSpotter ? '' : 'none';
   }
   applyScenarioVisibility();
+  if (currentScenario === 'fullAuto') resolveFullAuto();
 
   return () => {
     disposed = true;

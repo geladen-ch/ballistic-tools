@@ -154,6 +154,40 @@ export function movingTargetLeadSD(estimatedSpeed, speedError, tof) {
   return { x, y: 0 };
 }
 
+// The condition-error sources of every hit-probability scenario — range,
+// temperature, pressure and wind estimation, and the moving target's lead —
+// as a list of { id, x, y } contributions (m), in that order. They are the
+// errors a shot shares with every other shot fired under the same
+// conditions, as opposed to the shooter's and the rifle's own. Each source
+// is skipped when its error is zero; `launchAngle` and `nominalImpact` come
+// from the caller's own solve of the dial-in, reused across all sources.
+export function conditionContributions(nominalState, conditionErrors, targetRange, launchAngle, nominalImpact) {
+  const { distanceMedianError, tempMedianErrorC, pressureMedianErrorPa, windMedianErrorMs, movingTarget } = conditionErrors;
+  const contributions = [];
+  if (distanceMedianError) {
+    const sdMeters = probableErrorToSD(distanceMedianError) * targetRange;
+    contributions.push({ id: 'distanceEstimation', ...rangeEstimationSD(nominalState, sdMeters, targetRange, nominalImpact) });
+  }
+  if (tempMedianErrorC) {
+    const sd = probableErrorToSD(tempMedianErrorC);
+    contributions.push({ id: 'temperatureEstimation', ...trajectoryPerturbationSD(nominalState, 'tempC', nominalState.tempC, sd, targetRange, launchAngle, nominalImpact) });
+  }
+  if (pressureMedianErrorPa) {
+    const sd = probableErrorToSD(pressureMedianErrorPa);
+    contributions.push({ id: 'pressureEstimation', ...trajectoryPerturbationSD(nominalState, 'pressurePa', nominalState.pressurePa, sd, targetRange, launchAngle, nominalImpact) });
+  }
+  if (windMedianErrorMs) {
+    const sd = probableErrorToSD(windMedianErrorMs);
+    // Wind has no nominal component in this model — perturb around a zero baseline explicitly, not
+    // nominalState.windSpeed (which the caller always sets to 0 anyway, but this stays correct even if that ever changes).
+    contributions.push({ id: 'windEstimation', ...trajectoryPerturbationSD(nominalState, 'windSpeed', 0, sd, targetRange, launchAngle, nominalImpact) });
+  }
+  if (movingTarget && movingTarget.speedMs && movingTarget.speedMedianError) {
+    contributions.push({ id: 'movingTarget', ...movingTargetLeadSD(movingTarget.speedMs, movingTarget.speedMedianError, nominalImpact.tof) });
+  }
+  return contributions;
+}
+
 // Independent sources' variances add — this is the only place that
 // assumption is used, so it's centralized here. `contributions` is a list
 // of { id, x, y } (each source's own linear SD, m, from the functions

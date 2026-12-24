@@ -372,13 +372,15 @@ test('Single shot is the default scenario, with the spotter-corrected-only input
   assert.equal(isHidden(findById(container, 'sightingShotCount')), true);
   assert.equal(isHidden(findById(container, 'spotterMeasure')), true, "spotter's measure lives alongside the scenario picker in Simulation");
 
-  // The two H2 headings that only appear for spotter-corrected: the
-  // second per-zone card and second contribution card should be hidden.
+  // The H2 headings that only appear for other scenarios: the second
+  // per-zone card, the hit-count card (full auto) and the second
+  // contribution card should be hidden.
   const h2s = findByTag(container, 'H2');
-  assert.equal(h2s.length, 5, 'primary perZone/contribution + illustration + secondary perZone/contribution');
+  assert.equal(h2s.length, 6, 'primary perZone + secondary perZone + hit counts + illustration + primary/secondary contribution');
   assert.equal(h2s[0].textContent, t('hitProbability.perZoneHeading'));
   assert.equal(isHidden(h2s[1]), true, 'secondary per-zone card should be hidden for Single shot');
-  assert.equal(isHidden(h2s[4]), true, 'secondary contribution card should be hidden for Single shot');
+  assert.equal(isHidden(h2s[2]), true, 'hit-count card should be hidden for Single shot');
+  assert.equal(isHidden(h2s[5]), true, 'secondary contribution card should be hidden for Single shot');
 });
 
 test('switching to Spotter-corrected reveals the scenario-specific inputs and relabels/reveals both result sections', () => {
@@ -398,9 +400,10 @@ test('switching to Spotter-corrected reveals the scenario-specific inputs and re
   assert.equal(h2s[0].textContent, t('hitProbability.perZoneHeadingSighting'));
   assert.equal(h2s[1].textContent, t('hitProbability.perZoneHeadingCorrected'));
   assert.equal(isHidden(h2s[1]), false, 'secondary per-zone card should now be visible');
-  assert.equal(h2s[3].textContent, t('hitProbability.contributionHeadingSighting'));
-  assert.equal(h2s[4].textContent, t('hitProbability.contributionHeadingCorrected'));
-  assert.equal(isHidden(h2s[4]), false, 'secondary contribution card should now be visible');
+  assert.equal(isHidden(h2s[2]), true, 'hit-count card stays hidden for Spotter-corrected');
+  assert.equal(h2s[4].textContent, t('hitProbability.contributionHeadingSighting'));
+  assert.equal(h2s[5].textContent, t('hitProbability.contributionHeadingCorrected'));
+  assert.equal(isHidden(h2s[5]), false, 'secondary contribution card should now be visible');
 });
 
 // Regression test for a real bug: spotterMeasure was built with the same
@@ -561,4 +564,126 @@ test('a preset picked over the cartridge\'s own ("This rig\'s") survives navigat
   assert.equal(select('benchPrecision').value, RIG, 'another cartridge selects its own precision');
   assert.equal(select('muzzleVelocitySD').value, RIG);
   unmount();
+});
+
+function openSimulation(container) {
+  const tabButtons = findByTag(container, 'BUTTON').filter((b) => b.className && b.className.includes('tab-btn'));
+  fireEvent(tabButtons[1], 'click');
+}
+
+function chooseScenario(container, key) {
+  const select = findById(container, 'scenario');
+  select.value = key;
+  fireEvent(select, 'change');
+}
+
+test('Full auto: its inputs, hit-count card and Parameters hint appear only for that scenario, and the custom values only for a custom pattern', () => {
+  const container = makeElement('main');
+  hitProbabilityView.mount(container);
+  openSimulation(container);
+  for (const id of ['fullAutoPattern', 'fullAutoShooterClass', 'fullAutoBurstLength']) assert.equal(isHidden(findById(container, id)), true, `${id} hidden for Single shot`);
+
+  chooseScenario(container, 'fullAuto');
+  for (const id of ['fullAutoPattern', 'fullAutoShooterClass', 'fullAutoBurstLength']) assert.equal(isHidden(findById(container, id)), false, `${id} visible for Full auto`);
+  assert.equal(isHidden(findById(container, 'sightingShotCount')), true);
+  const h2s = findByTag(container, 'H2');
+  assert.equal(h2s[0].textContent, t('hitProbability.perZoneHeadingBurst'));
+  assert.equal(isHidden(h2s[2]), false, 'hit-count card visible');
+  assert.equal(h2s[2].textContent, t('hitProbability.hitCountHeading'));
+  assert.equal(h2s[4].textContent, t('hitProbability.contributionHeadingLaterRounds'));
+
+  const pattern = findById(container, 'fullAutoPattern');
+  assert.equal(pattern.value, 'arLowRecoil');
+  for (const id of ['fullAutoBench', 'fullAutoBurstFactor', 'fullAutoClimb', 'fullAutoClimbDirection']) assert.equal(isHidden(findById(container, id)), true, `${id} hidden for a named pattern`);
+  pattern.value = 'custom';
+  fireEvent(pattern, 'change');
+  for (const id of ['fullAutoBench', 'fullAutoBurstFactor', 'fullAutoClimb', 'fullAutoClimbDirection']) assert.equal(isHidden(findById(container, id)), false, `${id} visible for a custom pattern`);
+
+  chooseScenario(container, 'singleShot');
+  assert.equal(isHidden(findById(container, 'fullAutoPattern')), true);
+  assert.equal(isHidden(findByTag(container, 'H2')[2]), true, 'hit-count card hidden again');
+});
+
+test('Full auto: the Position choice it uses stays visible in the simplified precision form, without the skill-modifier hint', () => {
+  const container = makeElement('main');
+  hitProbabilityView.mount(container);
+  const toggle = findById(container, 'simplifiedPrecisionEnabled');
+  toggle.checked = true;
+  fireEvent(toggle, 'change');
+  const position = findById(container, 'position');
+  assert.equal(isHidden(position), true, 'single shot, simplified: the position is not used');
+
+  chooseScenario(container, 'fullAuto'); // the scenario select is on the Simulation tab; the position stays on Parameters
+  assert.equal(isHidden(position), false, 'full auto, simplified: the position is used, so shown');
+  assert.equal(isHidden(findById(container, 'i18n-hitProbability-positionHint')), true, 'the single-shot hint does not apply');
+
+  chooseScenario(container, 'singleShot');
+  assert.equal(isHidden(position), true);
+  toggle.checked = false;
+  fireEvent(toggle, 'change');
+  assert.equal(isHidden(position), false);
+  assert.equal(isHidden(findById(container, 'i18n-hitProbability-positionHint')), false);
+});
+
+test('Full auto: the custom values start from the last pattern chosen', () => {
+  const container = makeElement('main');
+  hitProbabilityView.mount(container);
+  openSimulation(container);
+  chooseScenario(container, 'fullAuto');
+  const pattern = findById(container, 'fullAutoPattern');
+  pattern.value = 'arHeavyRecoil';
+  fireEvent(pattern, 'change');
+  pattern.value = 'custom';
+  fireEvent(pattern, 'change');
+  assert.equal(Number(findById(container, 'fullAutoBurstFactor').value), 3.15);
+  assert.ok(Math.abs(Number(findById(container, 'fullAutoClimb').value) - 1.55) < 0.01, 'climb in mrad, the default angular unit');
+  const bench = findById(container, 'fullAutoBench');
+  assert.ok(Math.abs(Number(bench.value) - 0.53) < 1e-9, 'the AKM pattern\'s bench precision, R50 in mrad');
+  const benchPreset = findByTag(bench.parentNode, 'SELECT')[0];
+  assert.equal(benchPreset.value, 'akmAk47', 'shown as the AKM bench preset');
+  assert.equal(isHidden(findById(container, 'i18n-hitProbability-fullAutoBenchHint')), false, 'hinted as a bench precision');
+  assert.equal(findById(container, 'fullAutoClimbDirection').value, 'up45', 'the AKM climbs up and to the right');
+  pattern.value = 'arLowRecoil';
+  fireEvent(pattern, 'change');
+  pattern.value = 'custom';
+  fireEvent(pattern, 'change');
+  assert.equal(findById(container, 'fullAutoClimbDirection').value, 'random', 'the AK-74 climbs in a random direction');
+});
+
+test('Full auto: a custom bench precision under half the AK-74\'s shows the warning, and the burst length shows its rounds', () => {
+  const container = makeElement('main');
+  hitProbabilityView.mount(container);
+  openSimulation(container);
+  chooseScenario(container, 'fullAuto');
+  const pattern = findById(container, 'fullAutoPattern');
+  pattern.value = 'custom';
+  fireEvent(pattern, 'change');
+  const warning = findById(container, 'i18n-hitProbability-fullAutoBenchWarning');
+  assert.equal(isHidden(warning), true);
+  const bench = findById(container, 'fullAutoBench');
+  bench.value = '0.1';
+  fireEvent(bench, 'input');
+  assert.equal(isHidden(warning), false);
+
+  const length = findById(container, 'fullAutoBurstLength');
+  length.value = 'suppressive';
+  fireEvent(length, 'change');
+  assert.ok(findById(container, 'i18n-hitProbability-fullAutoBurstLengthHint').textContent.includes('30'));
+});
+
+test('Full auto: the choices survive navigating away and back (unmount/remount)', () => {
+  const container = makeElement('main');
+  const unmount = hitProbabilityView.mount(container);
+  openSimulation(container);
+  chooseScenario(container, 'fullAuto');
+  const choices = { fullAutoPattern: 'lmgHeavyRecoil', fullAutoShooterClass: 'average', fullAutoBurstLength: 'long', fullAutoClimbDirection: 'random' };
+  for (const [id, value] of Object.entries(choices)) {
+    const select = findById(container, id);
+    select.value = value;
+    fireEvent(select, 'change');
+  }
+  unmount();
+  hitProbabilityView.mount(container);
+  openSimulation(container);
+  for (const [id, value] of Object.entries(choices)) assert.equal(findById(container, id).value, value, id);
 });

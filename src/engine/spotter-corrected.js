@@ -14,7 +14,7 @@
 import { solveZeroAngle, computeImpact } from './trajectory.js';
 import {
   probableErrorToSD, r50ToSD, CONVENTION_TO_SD, angularSDToLinear,
-  trajectoryPerturbationSD, rangeEstimationSD, movingTargetLeadSD, combineSD
+  trajectoryPerturbationSD, conditionContributions, combineSD
 } from './dispersion-sources.js';
 
 export function computeSpotterCorrected({
@@ -62,34 +62,11 @@ export function computeSpotterCorrected({
 
   // ---- Condition-error contributions — the sighting shot only; replaced
   // entirely by the correction's own imprecision for the corrected shot. ----
-  const conditionContributions = [];
-  const { distanceMedianError, tempMedianErrorC, pressureMedianErrorPa, windMedianErrorMs, movingTarget } = conditionErrors;
-  if (distanceMedianError) {
-    const sdMeters = probableErrorToSD(distanceMedianError) * targetRange;
-    conditionContributions.push({ id: 'distanceEstimation', ...rangeEstimationSD(nominalState, sdMeters, targetRange, nominalImpact) });
-  }
-  if (tempMedianErrorC) {
-    const sd = probableErrorToSD(tempMedianErrorC);
-    conditionContributions.push({ id: 'temperatureEstimation', ...trajectoryPerturbationSD(nominalState, 'tempC', nominalState.tempC, sd, targetRange, launchAngle, nominalImpact) });
-  }
-  if (pressureMedianErrorPa) {
-    const sd = probableErrorToSD(pressureMedianErrorPa);
-    conditionContributions.push({ id: 'pressureEstimation', ...trajectoryPerturbationSD(nominalState, 'pressurePa', nominalState.pressurePa, sd, targetRange, launchAngle, nominalImpact) });
-  }
-  if (windMedianErrorMs) {
-    const sd = probableErrorToSD(windMedianErrorMs);
-    conditionContributions.push({ id: 'windEstimation', ...trajectoryPerturbationSD(nominalState, 'windSpeed', 0, sd, targetRange, launchAngle, nominalImpact) });
-  }
-  if (movingTarget && movingTarget.speedMs && movingTarget.speedMedianError) {
-    conditionContributions.push({
-      id: 'movingTarget',
-      ...movingTargetLeadSD(movingTarget.speedMs, movingTarget.speedMedianError, nominalImpact.tof)
-    });
-  }
+  const conditionSources = conditionContributions(nominalState, conditionErrors, targetRange, launchAngle, nominalImpact);
 
   const own = combineSD(ownContributions);
-  const condition = combineSD(conditionContributions);
-  const sighting = combineSD([...ownContributions, ...conditionContributions]);
+  const condition = combineSD(conditionSources);
+  const sighting = combineSD([...ownContributions, ...conditionSources]);
 
   // Spotter's own capacity to localize a single shot's impact — a median
   // error like every other estimation-error field, converted the same way,
@@ -129,7 +106,7 @@ export function computeSpotterCorrected({
       sdX: sighting.sdX, sdY: sighting.sdY,
       offsetX: nominalImpact.windageM + aimOffsetXM,
       offsetY: nominalImpact.dropM + aimOffsetYM,
-      contributions: [...ownContributions, ...conditionContributions],
+      contributions: [...ownContributions, ...conditionSources],
       ownSdX: own.sdX, ownSdY: own.sdY,
       conditionSdX: condition.sdX, conditionSdY: condition.sdY
     },

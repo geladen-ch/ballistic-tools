@@ -253,6 +253,9 @@ export const FIELD_UNITS = {
   sightsPrecision: { group: 'angleDispersion', kind: 'angle' },
   shooterSkill: { group: 'angleDispersion', kind: 'angle' },
   combinedPrecision: { group: 'angleDispersion', kind: 'angle' },
+  // Hit Probability's full-auto scenario: a custom pattern's first-round spread (R50) and climb.
+  fullAutoBench: { group: 'angleDispersion', kind: 'angle' },
+  fullAutoClimb: { group: 'angleDispersion', kind: 'angle' },
   // Hit Probability's own spotter-corrected-fire panel — was missing this
   // entry despite being built with the same presetUnitField()/unitField()
   // machinery as its three siblings just above, so it silently never
@@ -408,6 +411,9 @@ export const FIELD_BOUNDS = {
   sightsPrecision: { min: 0, max: mradToRad(3) }, // rad
   shooterSkill: { min: 0, max: mradToRad(3) }, // rad
   combinedPrecision: { min: 0, max: mradToRad(3) }, // rad
+  fullAutoBench: { min: 0, max: mradToRad(5) }, // rad
+  fullAutoBurstFactor: { min: 0, max: 10 }, // ratio of the later rounds' total spread to the first round's
+  fullAutoClimb: { min: 0, max: mradToRad(10) }, // rad
   distanceMedianError: { min: 0, max: 0.5 }, // fraction
   tempMedianError: { min: 0, max: 20 }, // °C span
   pressureMedianError: { min: 0, max: 3000 }, // Pa
