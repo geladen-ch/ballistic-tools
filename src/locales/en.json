@@ -2067,6 +2067,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v265": "New: Full auto scenario in Hit Probability -- one burst (short, long or suppressive) with assault rifles, light MGs and a general-purpose MG, using dispersion data from the Soviet small-arms firing tables. Shows the chance of at least one hit, expected hits per zone and how many hits a burst brings, with a custom pattern built from your weapon's bench precision.",
       "v264": "Change: hit probability model and presets reviewed based on the statistics of the 2026 Swiss Eidgenössisches Schützenfest -- more realistic values for different shooter skills, position (prone vs kneeling vs standing) modifiers, and a dedicated 'CH ord' precision preset for Swiss ordnance rifles. Also, sights/scope influence (open iron, diopter, optics) is now explicit in the model.",
       "v263": "New: Leupold PR2 MIL reticle contributed by Chris S (que grâce Divine lui soit rendue). Also shipping minor UI fixes.",
       "v262": "New: targets drawn to scale in the Range Solver scope view, a dial-everything aiming mode, and hit probability (first shot / after spotter correction) right in Range Solver, with a zoom onto the target and its dispersion ellipses. Feed it your cartridge's SD and precision in the Arsenal, and save your typical condition errors in Hit Probability.",

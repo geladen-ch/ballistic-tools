@@ -3,7 +3,7 @@
 // i18n.js), and used to name the service worker's cache (see
 // service-worker.js). All four constants are bumped by hand on release;
 // nothing here is derived automatically from anything else.
-export const CACHE_VERSION = 'v264';
-export const RELEASE_ID = '4.7.3';
+export const CACHE_VERSION = 'v265';
+export const RELEASE_ID = '4.7.4';
 export const CODENAME_SHORT = 'NACHOS';
 export const CODENAME_LONG = 'Numerical Analysis, Corrections & Holdover Output Solver (Nonstop Acronyms Create Hopeless Operational Snafus)';
