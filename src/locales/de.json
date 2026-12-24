@@ -418,7 +418,7 @@
     },
     "fullAutoCustomHint": "Die Bankpräzision ist die der Waffe selbst; Streuungsfaktor und Hochwandern gelten für einen Experten in der Grundposition (liegend, aufgelegt). Schützenkönnen und Visierung, Schützenklasse und Position werden wie beim zuletzt gewählten Muster angewendet: {{pattern}}.",
     "fullAutoBenchWarning": "Weniger als die halbe Bankpräzision der AK-74: für eine Waffe im Feuerstoß unwahrscheinlich.",
-    "fullAutoBenchHint": "Die Präzision der Waffe selbst auf der Bank, wie in den Einzelschuss-Szenarien. Schützenkönnen und offene Kimme der gewählten Schützenklasse kommen hinzu. Neben den Bank-Voreinstellungen sind RPK74 und PK/PKM aus den sowjetischen Schusstafeln abgeleitet (das RPK hat den Wert des AKM).",
+    "fullAutoBenchHint": "Die Präzision der Waffe selbst auf der Bank, wie in den Einzelschuss-Szenarien. Schützenkönnen und offene Kimme der gewählten Schützenklasse kommen hinzu. Die Voreinstellungen RPK-74 und PKM (Feuerstoß) sind aus den sowjetischen Schusstafeln abgeleitet (das RPK hat den Wert des AKM); die des PKM ist seine Streuung pro Schuss im Feuerstoß, kein Einzelschusswert.",
     "fullAutoBurstFactorHint": "Die Gesamtstreuung der späteren Schüsse als Vielfaches (×) der Streuung des ersten Schusses, für einen Experten in der Grundposition.",
     "fullAutoClimbHint": "Wie weit das Zentrum der späteren Schüsse vom ersten Schuss entfernt liegt, als Winkel in der angezeigten Einheit, in der Grundposition (die Position vervielfacht es); die Richtung gibt an, wohin.",
     "fullAutoClimbDirection": {
@@ -523,8 +523,8 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
-      "rpk74": "RPK74",
-      "pkPkm": "PK/PKM",
+      "rpk74": "RPK-74",
+      "pkmBurst": "PKM (Feuerstoß)",
       "robot": "Roboter",
       "elite": "Elite",
       "marksman": "Geübter Schütze",
@@ -2069,6 +2069,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
+      "v266": "Neu: zwei weitere Voreinstellungen für die Waffenpräzision (Bank).",
       "v265": "Neu: Szenario Dauerfeuer (Feuerstoß) in der Trefferwahrscheinlichkeit -- ein Feuerstoß (kurz, lang oder Niederhaltefeuer) mit Sturmgewehren, leichten MG und einem Mehrzweck-MG, mit Streuungsdaten aus den sowjetischen Schusstafeln für Handfeuerwaffen. Zeigt die Wahrscheinlichkeit mindestens eines Treffers, die erwarteten Treffer pro Zone und wie viele Treffer ein Feuerstoß bringt, dazu ein eigenes Muster, aufgebaut auf der Bankpräzision Ihrer Waffe.",
       "v264": "Änderung: Modell und Voreinstellungen der Trefferwahrscheinlichkeit überarbeitet anhand der Statistik des Eidgenössischen Schützenfests 2026 -- realistischere Werte für die verschiedenen Schützenfertigkeiten, die Anschlagsfaktoren (liegend, kniend, stehend) und eine eigene Präzisionsvoreinstellung «CH Ord.» für Schweizer Ordonnanzwaffen. Ausserdem ist der Einfluss der Visierung (offene Visierung, Diopter, Optik) nun ausdrücklich im Modell enthalten.",
       "v263": "Neu: Absehen Leupold PR2 MIL, beigesteuert von Chris S (que grâce Divine lui soit rendue). Dazu kleinere Korrekturen an der Oberfläche.",

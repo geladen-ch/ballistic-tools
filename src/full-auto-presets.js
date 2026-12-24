@@ -122,12 +122,12 @@ export function patternFirstRoundR50Rad(patternKey, shooterClass = 'expert') {
 // for the machine guns; theirs follow from their Expert first-round spread with the aiming term of an assault
 // rifle's Expert taken out: the AK-74's for the RPK-74 and the AKM's for the RPK (the same cartridges and sights),
 // and for the PK the mean (in variance) of the two. The PK's is large because its tables' "first round" is the
-// per-round scatter within a burst. Rounded to 0.001 mrad.
+// per-round scatter within a burst. Rounded to 0.01 mrad, the values of the tool's RPK-74 and PKM (burst) bench presets.
 const ASSAULT_RIFLE_BENCH_R50_MRAD = { arLowRecoil: 0.39, arHeavyRecoil: 0.53 };
 const firstR50Mrad = (patternKey, shooterClass) => sdToR50(probableErrorToSD(TABLE[patternKey][shooterClass].first));
 const aimR50Mrad = (patternKey, shooterClass, benchMrad) => Math.sqrt(firstR50Mrad(patternKey, shooterClass) ** 2 - benchMrad ** 2);
 const expertAimSquared = (patternKey) => aimR50Mrad(patternKey, 'expert', ASSAULT_RIFLE_BENCH_R50_MRAD[patternKey]) ** 2;
-const benchFromAim = (patternKey, aimSquared) => Number(Math.sqrt(firstR50Mrad(patternKey, 'expert') ** 2 - aimSquared).toFixed(3));
+const benchFromAim = (patternKey, aimSquared) => Number(Math.sqrt(firstR50Mrad(patternKey, 'expert') ** 2 - aimSquared).toFixed(2));
 const BENCH_R50_MRAD = {
   ...ASSAULT_RIFLE_BENCH_R50_MRAD,
   lmgLowRecoil: benchFromAim('lmgLowRecoil', expertAimSquared('arLowRecoil')),

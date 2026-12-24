@@ -418,7 +418,7 @@
     },
     "fullAutoCustomHint": "The bench precision is the weapon's own; the burst factor and climb are for an Expert shooter in the base position (prone, supported). The shooter's skill and sights, the shooter class and the position are applied as in the last pattern chosen: {{pattern}}.",
     "fullAutoBenchWarning": "Less than half the AK-74's bench precision: unlikely for a weapon firing bursts.",
-    "fullAutoBenchHint": "The weapon's own precision on a bench, as in the single-shot scenarios. The shooter's skill and the open iron sights of the chosen shooter class are added to it. Besides the bench presets, RPK74 and PK/PKM are derived from the Soviet firing tables (the RPK's is the AKM's).",
+    "fullAutoBenchHint": "The weapon's own precision on a bench, as in the single-shot scenarios. The shooter's skill and the open iron sights of the chosen shooter class are added to it. The RPK-74 and PKM (burst) presets are derived from the Soviet firing tables (the RPK's is the AKM's); the PKM's is its per-round scatter in a burst, not a single-shot figure.",
     "fullAutoBurstFactorHint": "The later rounds' total spread as a multiple (×) of the first round's, for an Expert shooter in the base position.",
     "fullAutoClimbHint": "How far the later rounds' centre lies from the first round's, as an angle in the unit shown, in the base position (the position multiplies it); the direction says which way.",
     "fullAutoClimbDirection": {
@@ -523,8 +523,8 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
-      "rpk74": "RPK74",
-      "pkPkm": "PK/PKM",
+      "rpk74": "RPK-74",
+      "pkmBurst": "PKM (burst)",
       "robot": "Robot",
       "elite": "Elite",
       "marksman": "Marksman",
@@ -2069,6 +2069,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v266": "New: added a couple of bench precision presets.",
       "v265": "New: Full auto scenario in Hit Probability -- one burst (short, long or suppressive) with assault rifles, light MGs and a general-purpose MG, using dispersion data from the Soviet small-arms firing tables. Shows the chance of at least one hit, expected hits per zone and how many hits a burst brings, with a custom pattern built from your weapon's bench precision.",
       "v264": "Change: hit probability model and presets reviewed based on the statistics of the 2026 Swiss Eidgenössisches Schützenfest -- more realistic values for different shooter skills, position (prone vs kneeling vs standing) modifiers, and a dedicated 'CH ord' precision preset for Swiss ordnance rifles. Also, sights/scope influence (open iron, diopter, optics) is now explicit in the model.",
       "v263": "New: Leupold PR2 MIL reticle contributed by Chris S (que grâce Divine lui soit rendue). Also shipping minor UI fixes.",

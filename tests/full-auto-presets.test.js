@@ -143,9 +143,9 @@ test('bench precisions: the assault rifles\' are the tool\'s presets, the machin
   // the RPK's Expert first round equals the AKM's in the tables, so with the AKM's aiming term so does its bench
   assert.equal(patternBenchR50Rad('lmgHeavyRecoil'), preset('akmAk47'));
   const near = (a, b) => Math.abs(a - b) < mradToRad(0.0005);
-  // (with the AK-74 Expert's first-round calibration in its aiming term)
-  assert.ok(near(patternBenchR50Rad('lmgLowRecoil'), mradToRad(0.291)));
-  assert.ok(near(patternBenchR50Rad('gpmg'), mradToRad(1.151)));
+  // rounded to 0.01 mrad: the tool's RPK-74 and PKM (burst) presets (with the AK-74 Expert's calibrated aiming term)
+  assert.equal(patternBenchR50Rad('lmgLowRecoil'), preset('rpk74'));
+  assert.equal(patternBenchR50Rad('gpmg'), preset('pkmBurst'));
   // the RPK-74's Expert has the AK-74's aiming term; the PK's lies between the two rifles'
   assert.ok(near(patternAimR50Rad('lmgLowRecoil', 'expert'), patternAimR50Rad('arLowRecoil', 'expert')));
   const pk = patternAimR50Rad('gpmg', 'expert');

@@ -17,6 +17,10 @@ test('the ladders: rifle default CH ord 0.115, sights default high-power optics 
   assert.equal(DEFAULT_BENCH_PRECISION_PRESET_KEY, 'chOrd');
   assert.equal(value(BENCH_PRECISION_PRESETS, 'chOrd'), mradToRad(0.115));
   assert.equal(BENCH_PRECISION_PRESETS.some((p) => p.key === 'basic'), false);
+  assert.equal(value(BENCH_PRECISION_PRESETS, 'rpk74'), mradToRad(0.29));
+  assert.equal(value(BENCH_PRECISION_PRESETS, 'pkmBurst'), mradToRad(1.15));
+  const values = BENCH_PRECISION_PRESETS.map((p) => p.value);
+  assert.deepEqual(values, [...values].sort((a, b) => a - b), 'the bench presets are in order of value');
   assert.equal(DEFAULT_SIGHTS_PRESET_KEY, 'opticsHigh');
   assert.equal(value(SIGHTS_PRESETS, 'opticsHigh'), 0);
   assert.equal(value(SIGHTS_PRESETS, 'ironOpen'), mradToRad(0.103));

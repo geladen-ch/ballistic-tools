@@ -18,14 +18,6 @@ import {
 
 const LABEL_PREFIX = 'hitProbability.presetLabels.';
 
-// The bench precisions the custom pattern offers: the tool's own bench presets, and the machine guns' bench
-// precisions derived from the firing tables (the RPK's is the AKM's, already among them), in order of value.
-const BENCH_PRESETS = [
-  ...BENCH_PRECISION_PRESETS,
-  { key: 'rpk74', value: patternBenchR50Rad('lmgLowRecoil') },
-  { key: 'pkPkm', value: patternBenchR50Rad('gpmg') }
-].sort((a, b) => a.value - b.value);
-
 // `getPersisted(key, default)` / `setPersisted(patch)`: the caller's persistence. `onInput`: called after every
 // change that alters the resolved burst.
 export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
@@ -57,7 +49,7 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
   const field = (id, presetList, defaultKey, max, step) => presetUnitField({
     id, presetList, defaultKey, labelPrefix: LABEL_PREFIX, max, step, onInput, getPersisted, setPersisted
   });
-  const benchField = field('fullAutoBench', BENCH_PRESETS, 'ak74', FIELD_BOUNDS.fullAutoBench.max, mradToRad(0.01));
+  const benchField = field('fullAutoBench', BENCH_PRECISION_PRESETS, 'ak74', FIELD_BOUNDS.fullAutoBench.max, mradToRad(0.01));
   const benchHint = el('p', { class: 'hint', i18n: 'hitProbability.fullAutoBenchHint' });
   const burstFactorField = field('fullAutoBurstFactor', FULL_AUTO_BURST_FACTOR_PRESETS, DEFAULT_FULL_AUTO_PATTERN_KEY, FIELD_BOUNDS.fullAutoBurstFactor.max, 0.05);
   // A plain ratio has no unit group (and no unit suffix of its own): its "×" goes where the others' unit goes, at

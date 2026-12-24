@@ -418,7 +418,7 @@
     },
     "fullAutoCustomHint": "La précision au banc est celle de l'arme ; le facteur de dispersion et le relèvement sont ceux d'un tireur Expert dans la position de base (couché, appuyé). Le niveau du tireur et la visée, la classe de tireur et la position sont appliqués comme pour le dernier profil choisi : {{pattern}}.",
     "fullAutoBenchWarning": "Moins de la moitié de la précision au banc de l'AK-74 : peu probable pour une arme tirant en rafale.",
-    "fullAutoBenchHint": "La précision propre de l'arme au banc, comme dans les scénarios à coup unique. Le niveau du tireur et les organes de visée ouverts de la classe de tireur choisie s'y ajoutent. Outre les préréglages de banc, RPK74 et PK/PKM sont déduits des tables de tir soviétiques (le RPK a la valeur de l'AKM).",
+    "fullAutoBenchHint": "La précision propre de l'arme au banc, comme dans les scénarios à coup unique. Le niveau du tireur et les organes de visée ouverts de la classe de tireur choisie s'y ajoutent. Les préréglages RPK-74 et PKM (rafale) sont déduits des tables de tir soviétiques (le RPK a la valeur de l'AKM) ; celui du PKM est sa dispersion par coup dans une rafale, pas une valeur de tir au coup par coup.",
     "fullAutoBurstFactorHint": "La dispersion totale des coups suivants en multiple (×) de celle du premier coup, pour un tireur Expert dans la position de base.",
     "fullAutoClimbHint": "La distance entre le centre des coups suivants et le premier coup, en angle dans l'unité affichée, dans la position de base (la position la multiplie) ; la direction indique de quel côté.",
     "fullAutoClimbDirection": {
@@ -523,8 +523,8 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
-      "rpk74": "RPK74",
-      "pkPkm": "PK/PKM",
+      "rpk74": "RPK-74",
+      "pkmBurst": "PKM (rafale)",
       "robot": "Robot",
       "elite": "Élite",
       "marksman": "Tireur qualifié",
@@ -2069,6 +2069,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v266": "Nouveau : deux préréglages de précision au banc supplémentaires.",
       "v265": "Nouveau : scénario Tir en rafale (automatique) dans Probabilité de toucher -- une rafale (courte, longue ou de neutralisation) avec des fusils d'assaut, des fusils-mitrailleurs et une mitrailleuse polyvalente, d'après les données de dispersion des tables de tir soviétiques des armes légères. Affiche la probabilité d'au moins un coup au but, les touchés attendus par zone et le nombre de touchés qu'apporte une rafale, avec un profil personnalisé construit à partir de la précision au banc de votre arme.",
       "v264": "Modification : modèle et préréglages de la probabilité de toucher revus d'après les statistiques du Tir fédéral 2026 (Eidgenössisches Schützenfest) -- valeurs plus réalistes pour les différents niveaux de tireur, facteurs de position (couché, à genou, debout) et un préréglage de précision « CH ordonnance » dédié aux armes d'ordonnance suisses. De plus, l'influence des organes de visée (mire ouverte, dioptre, optique) fait désormais explicitement partie du modèle.",
       "v263": "Nouveau : réticule Leupold PR2 MIL offert par Chris S (que grâce Divine lui soit rendue). Également quelques petites corrections de l'interface.",

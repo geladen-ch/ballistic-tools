@@ -30,7 +30,11 @@ export { CUSTOM_PRESET_KEY, RIG_PRESET_KEY };
 export const BENCH_PRECISION_PRESETS = [
   { key: 'benchrest', value: mradToRad(0.03) }, { key: 'supermatch', value: mradToRad(0.06) }, { key: 'sniper', value: mradToRad(0.09) },
   { key: 'chOrd', value: mradToRad(0.115) }, { key: 'dmr', value: mradToRad(0.14) }, { key: 'svd', value: mradToRad(0.20) },
-  { key: 'm4m16', value: mradToRad(0.32) }, { key: 'ak74', value: mradToRad(0.39) }, { key: 'akmAk47', value: mradToRad(0.53) }
+  { key: 'rpk74', value: mradToRad(0.29) }, { key: 'm4m16', value: mradToRad(0.32) }, { key: 'ak74', value: mradToRad(0.39) },
+  { key: 'akmAk47', value: mradToRad(0.53) },
+  // the PKM's value for its per-round scatter in a burst (derived from the Soviet firing tables for the Hit Probability
+  // tool's full-auto scenario), not a single-shot bench figure
+  { key: 'pkmBurst', value: mradToRad(1.15) }
 ];
 export const DEFAULT_BENCH_PRECISION_PRESET_KEY = 'chOrd';
 

@@ -418,7 +418,7 @@
     },
     "fullAutoCustomHint": "La precisione al banco è quella dell'arma; il fattore di dispersione e la salita sono quelli di un tiratore Esperto nella posizione di base (a terra, appoggiato). L'abilità del tiratore e le mire, la classe di tiratore e la posizione si applicano come nell'ultimo profilo scelto: {{pattern}}.",
     "fullAutoBenchWarning": "Meno della metà della precisione al banco dell'AK-74: improbabile per un'arma che spara a raffica.",
-    "fullAutoBenchHint": "La precisione propria dell'arma al banco, come negli scenari a colpo singolo. L'abilità del tiratore e le mire metalliche aperte della classe di tiratore scelta vi si aggiungono. Oltre ai preset del banco, RPK74 e PK/PKM sono ricavati dalle tavole di tiro sovietiche (l'RPK ha il valore dell'AKM).",
+    "fullAutoBenchHint": "La precisione propria dell'arma al banco, come negli scenari a colpo singolo. L'abilità del tiratore e le mire metalliche aperte della classe di tiratore scelta vi si aggiungono. I preset RPK-74 e PKM (raffica) sono ricavati dalle tavole di tiro sovietiche (l'RPK ha il valore dell'AKM); quello del PKM è la sua dispersione per colpo in una raffica, non un valore del colpo singolo.",
     "fullAutoBurstFactorHint": "La dispersione totale dei colpi successivi come multiplo (×) di quella del primo colpo, per un tiratore Esperto nella posizione di base.",
     "fullAutoClimbHint": "Quanto dista il centro dei colpi successivi dal primo colpo, come angolo nell'unità indicata, nella posizione di base (la posizione lo moltiplica); la direzione indica verso dove.",
     "fullAutoClimbDirection": {
@@ -523,8 +523,8 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
-      "rpk74": "RPK74",
-      "pkPkm": "PK/PKM",
+      "rpk74": "RPK-74",
+      "pkmBurst": "PKM (raffica)",
       "robot": "Robot",
       "elite": "Elite",
       "marksman": "Tiratore esperto",
@@ -2069,6 +2069,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v266": "Novità: aggiunti un paio di preset di precisione al banco.",
       "v265": "Novità: scenario Raffica (fuoco automatico) in Probabilità di colpire -- una raffica (corta, lunga o di soppressione) con fucili d'assalto, mitragliatrici leggere e una mitragliatrice d'uso generale, con i dati di dispersione delle tavole di tiro sovietiche per armi portatili. Mostra la probabilità di almeno un colpo a segno, i colpi attesi per zona e quanti colpi porta una raffica, con un profilo personalizzato costruito dalla precisione al banco della tua arma.",
       "v264": "Modifica: modello e preimpostazioni della probabilità di colpire rivisti in base alle statistiche del Tiro federale 2026 (Eidgenössisches Schützenfest) -- valori più realistici per i diversi livelli di abilità del tiratore, fattori di posizione (a terra, in ginocchio, in piedi) e una preimpostazione di precisione «CH ordinanza» dedicata alle armi d'ordinanza svizzere. Inoltre l'influenza degli organi di mira (mire aperte, diottra, ottica) è ora esplicita nel modello.",
       "v263": "Novità: reticolo Leupold PR2 MIL offerto da Chris S (que grâce Divine lui soit rendue). Inoltre piccole correzioni all'interfaccia.",
