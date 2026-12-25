@@ -1,0 +1,20 @@
+{
+  "id": "zeiss-lrp-s3-636-56",
+  "name": "Zeiss LRP S3 636-56",
+  "manufacturer": "Zeiss",
+  "model": "LRP S3 636-56",
+  "reticleIds": [
+    "zeiss-zf-mri"
+  ],
+  "type": "ffp",
+  "magnificationMin": 6,
+  "magnificationMax": 36,
+  "fovMaxRad": 0.06797381549250975,
+  "fovMinRad": 0.010999889085346428,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs"
+}

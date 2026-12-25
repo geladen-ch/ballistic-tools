@@ -1,8 +1,8 @@
 {
   "id": "zeiss-zf-mri",
-  "name": "Zeiss ZF-MRi",
+  "name": "Zeiss ZF-MRi (LRP S5 525-56, LRP S3)",
   "manufacturer": "Zeiss",
-  "model": "ZF-MRi",
+  "model": "ZF-MRi (LRP S5 525-56, LRP S3)",
   "source": "Contributed by Jason G.",
   "referenceScope": {
     "type": "ffp",

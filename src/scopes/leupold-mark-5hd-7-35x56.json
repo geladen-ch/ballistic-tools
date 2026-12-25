@@ -1,0 +1,21 @@
+{
+  "id": "leupold-mark-5hd-7-35x56",
+  "name": "Leupold Mark 5HD 7-35x56 M5C3 FFP",
+  "manufacturer": "Leupold",
+  "model": "Mark 5HD 7-35x56 M5C3 FFP",
+  "reticleIds": [
+    "leupold-pr2-mil",
+    "horus-tremor-3"
+  ],
+  "type": "ffp",
+  "magnificationMin": 7,
+  "magnificationMax": 35,
+  "fovMaxRad": 0.04899019944609409,
+  "fovMinRad": 0.009999916667916647,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs"
+}

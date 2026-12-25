@@ -2074,6 +2074,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v269": "Nouveau : les réticules orphelins ont désormais des lunettes associées dans la bibliothèque.",
       "v268": "Nouveau : réticule Nightforce MIL-XT offert par Chris S (que grâce Divine lui soit rendue), dans une version pour chacune des dix lunettes Nightforce qui le proposent (ATACR, NX8, NX6, SHV) ; ces lunettes sont désormais elles aussi dans la bibliothèque intégrée.",
       "v267": "Nouveau : préréglage de mitrailleuse sur affût pour la probabilité de toucher.",
       "v266": "Nouveau : deux préréglages de précision au banc supplémentaires.",

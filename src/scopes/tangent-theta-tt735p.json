@@ -1,0 +1,20 @@
+{
+  "id": "tangent-theta-tt735p",
+  "name": "Tangent Theta TT735P 7-35x56 Professional",
+  "manufacturer": "Tangent Theta",
+  "model": "TT735P 7-35x56 Professional",
+  "reticleIds": [
+    "horus-tremor-3"
+  ],
+  "type": "ffp",
+  "magnificationMin": 7,
+  "magnificationMax": 35,
+  "fovMaxRad": 0.05408681075479486,
+  "fovMinRad": 0.010799895025836623,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs"
+}

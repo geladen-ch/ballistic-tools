@@ -1,0 +1,20 @@
+{
+  "id": "steiner-t6xi-3-18x56",
+  "name": "Steiner T6Xi 3-18x56",
+  "manufacturer": "Steiner",
+  "model": "T6Xi 3-18x56",
+  "reticleIds": [
+    "steiner-scr2-mil"
+  ],
+  "type": "ffp",
+  "magnificationMin": 3,
+  "magnificationMax": 18,
+  "fovMaxRad": 0.1231773526551208,
+  "fovMinRad": 0.023332274777805383,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs"
+}

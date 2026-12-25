@@ -1,0 +1,22 @@
+{
+  "id": "tangent-theta-tt525p",
+  "name": "Tangent Theta TT525P 5-25x56 Professional",
+  "manufacturer": "Tangent Theta",
+  "model": "TT525P 5-25x56 Professional",
+  "reticleIds": [
+    "premier-reticles-gen-2-xr",
+    "tangent-theta-gen-3-xr",
+    "horus-tremor-3"
+  ],
+  "type": "ffp",
+  "magnificationMin": 5,
+  "magnificationMax": 25,
+  "fovMaxRad": 0.07596345032808037,
+  "fovMinRad": 0.01599965867977327,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs"
+}

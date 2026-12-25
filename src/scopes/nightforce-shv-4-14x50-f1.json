@@ -4,7 +4,8 @@
   "manufacturer": "Nightforce",
   "model": "SHV 4-14x50 F1",
   "reticleIds": [
-    "nightforce-mil-xt-shv-4-14x50"
+    "nightforce-mil-xt-shv-4-14x50",
+    "nightforce-mil-r-shv"
   ],
   "type": "ffp",
   "magnificationMin": 4,

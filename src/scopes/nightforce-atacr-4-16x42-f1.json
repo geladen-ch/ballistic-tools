@@ -5,6 +5,7 @@
   "model": "ATACR 4-16x42 F1",
   "reticleIds": [
     "nightforce-mil-xt-atacr-4-16x42",
+    "nightforce-mil-r-atacr-4-16x42",
     "horus-tremor-3"
   ],
   "type": "ffp",

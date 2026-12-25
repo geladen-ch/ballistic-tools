@@ -2074,6 +2074,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
+      "v269": "Neu: Verwaiste Absehen haben jetzt zugehörige Zielfernrohre in der Bibliothek.",
       "v268": "Neu: Absehen Nightforce MIL-XT, beigesteuert von Chris S (que grâce Divine lui soit rendue), in einer eigenen Version für jedes der zehn Nightforce-Zielfernrohre, in denen es angeboten wird (ATACR, NX8, NX6, SHV); diese Zielfernrohre sind jetzt ebenfalls in der integrierten Bibliothek.",
       "v267": "Neu: Voreinstellung für ein MG auf Lafette in der Trefferwahrscheinlichkeit.",
       "v266": "Neu: zwei weitere Voreinstellungen für die Waffenpräzision (Bank).",

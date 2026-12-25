@@ -1,0 +1,20 @@
+{
+  "id": "sig-sauer-tango6-5-30x56",
+  "name": "Sig Sauer Tango6 5-30x56 FFP",
+  "manufacturer": "Sig Sauer",
+  "model": "Tango6 5-30x56 FFP",
+  "reticleIds": [
+    "sig-sauer-dev-l-mrad"
+  ],
+  "type": "ffp",
+  "magnificationMin": 5,
+  "magnificationMax": 30,
+  "fovMaxRad": 0.0629791751466712,
+  "fovMinRad": 0.010999889085346428,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs; field of view from retailers' listings (the manufacturer's page could not be checked)"
+}

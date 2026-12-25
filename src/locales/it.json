@@ -2074,6 +2074,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v269": "Novità: i reticoli orfani hanno ora ottiche associate nella libreria.",
       "v268": "Novità: reticolo Nightforce MIL-XT offerto da Chris S (que grâce Divine lui soit rendue), in una versione per ciascuna delle dieci ottiche Nightforce in cui è disponibile (ATACR, NX8, NX6, SHV); anche queste ottiche sono ora nella libreria integrata.",
       "v267": "Novità: preset di mitragliatrice su affusto per la probabilità di colpire.",
       "v266": "Novità: aggiunti un paio di preset di precisione al banco.",

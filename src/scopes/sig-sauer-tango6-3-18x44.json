@@ -1,0 +1,20 @@
+{
+  "id": "sig-sauer-tango6-3-18x44",
+  "name": "Sig Sauer Tango6 3-18x44 FFP",
+  "manufacturer": "Sig Sauer",
+  "model": "Tango6 3-18x44 FFP",
+  "reticleIds": [
+    "sig-sauer-dev-l-mrad"
+  ],
+  "type": "ffp",
+  "magnificationMin": 3,
+  "magnificationMax": 18,
+  "fovMaxRad": 0.10656570311938474,
+  "fovMinRad": 0.019332731169563425,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs; field of view from retailers' listings (the manufacturer's page could not be checked)"
+}

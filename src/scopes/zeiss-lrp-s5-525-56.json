@@ -1,0 +1,20 @@
+{
+  "id": "zeiss-lrp-s5-525-56",
+  "name": "Zeiss LRP S5 525-56",
+  "manufacturer": "Zeiss",
+  "model": "LRP S5 525-56",
+  "reticleIds": [
+    "zeiss-zf-mri"
+  ],
+  "type": "ffp",
+  "magnificationMin": 5,
+  "magnificationMax": 25,
+  "fovMaxRad": 0.07496487338332297,
+  "fovMinRad": 0.014999718759491805,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs"
+}

@@ -1,8 +1,8 @@
 {
   "id": "steiner-scr",
-  "name": "Steiner SCR",
+  "name": "Steiner SCR (T5Xi 5-25x56)",
   "manufacturer": "Steiner",
-  "model": "SCR",
+  "model": "SCR (T5Xi 5-25x56)",
   "source": "Contributed by Jason G.",
   "referenceScope": {
     "type": "ffp",

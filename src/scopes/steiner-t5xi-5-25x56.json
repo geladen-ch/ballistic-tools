@@ -1,0 +1,20 @@
+{
+  "id": "steiner-t5xi-5-25x56",
+  "name": "Steiner T5Xi 5-25x56",
+  "manufacturer": "Steiner",
+  "model": "T5Xi 5-25x56",
+  "reticleIds": [
+    "steiner-scr"
+  ],
+  "type": "ffp",
+  "magnificationMin": 5,
+  "magnificationMax": 25,
+  "fovMaxRad": 0.07163601627985901,
+  "fovMinRad": 0.01433308794891991,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs (discontinued)"
+}

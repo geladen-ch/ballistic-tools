@@ -2074,6 +2074,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v269": "New: orphan reticles now have associated scopes in the library.",
       "v268": "New: Nightforce MIL-XT reticle contributed by Chris S (que grâce Divine lui soit rendue), in a version for each of the ten Nightforce scopes it comes in (ATACR, NX8, NX6, SHV); those scopes are now in the built-in library too.",
       "v267": "New: mounted MG preset for hit probability.",
       "v266": "New: added a couple of bench precision presets.",
