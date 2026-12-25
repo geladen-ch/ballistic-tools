@@ -32,6 +32,9 @@ export const BENCH_PRECISION_PRESETS = [
   { key: 'chOrd', value: mradToRad(0.115) }, { key: 'dmr', value: mradToRad(0.14) }, { key: 'svd', value: mradToRad(0.20) },
   { key: 'rpk74', value: mradToRad(0.29) }, { key: 'm4m16', value: mradToRad(0.32) }, { key: 'ak74', value: mradToRad(0.39) },
   { key: 'akmAk47', value: mradToRad(0.53) },
+  // the PKT's (on a fixed mount) and the PKM's values for their per-round scatter in a burst (derived from the Soviet
+  // firing tables for the Hit Probability tool's full-auto scenario), not single-shot bench figures
+  { key: 'pktBurst', value: mradToRad(0.69) },
   // the PKM's value for its per-round scatter in a burst (derived from the Soviet firing tables for the Hit Probability
   // tool's full-auto scenario), not a single-shot bench figure
   { key: 'pkmBurst', value: mradToRad(1.15) }
@@ -164,11 +167,11 @@ export function presetUnitField({ id, presetList, defaultKey, labelPrefix, max, 
   };
 
   // Sets the field to `value` (engine units) as if the user had chosen it:
-  // the select shows the preset with exactly that value, else Custom, and
-  // both are persisted. Does not call onInput; the caller recomputes once
-  // it has applied everything else.
-  field.setValue = function setValue(value) {
-    const preset = presetList.find((p) => p.value === value);
+  // the select shows the preset with exactly that value (`preferredKey`'s,
+  // when several share it), else Custom, and both are persisted. Does not
+  // call onInput; the caller recomputes once it has applied everything else.
+  field.setValue = function setValue(value, preferredKey) {
+    const preset = presetList.find((p) => p.key === preferredKey && p.value === value) || presetList.find((p) => p.value === value);
     select.value = preset ? preset.key : CUSTOM_PRESET_KEY;
     field.setEngineValue(value);
     setPersisted({ [id]: value, [id + 'Preset']: select.value });

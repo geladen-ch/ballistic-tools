@@ -157,6 +157,7 @@
     "fullAutoShooterClass": "Abilità del tiratore (fuoco automatico)",
     "fullAutoBurstLength": "Raffica",
     "fullAutoBench": "Precisione dell'arma al banco (R50)",
+    "fullAutoMounted": "Mitragliatrice su affusto: l'abilità del tiratore e la posizione non si applicano",
     "fullAutoBurstFactor": "Fattore di dispersione della raffica",
     "fullAutoClimb": "Salita",
     "fullAutoClimbDirection": "Direzione della salita"
@@ -414,11 +415,12 @@
       "lmgLowRecoil": "Tipico: RPK-74, mitragliatrice leggera su bipode, 5,45 mm. Dispersione dalle tabelle di tiro sovietiche per armi portatili. I colpi successivi si spostano dal primo in una direzione casuale (freno di bocca).",
       "lmgHeavyRecoil": "Tipico: RPK, mitragliatrice leggera su bipode, 7,62×39 mm. Dispersione dalle tabelle di tiro sovietiche per armi portatili. I colpi successivi salgono in alto a destra.",
       "gpmg": "Tipico: PK/PKM su bipode, 7,62×54R. Ogni colpo, il primo compreso, si disperde attorno al centro della raffica; nessuna salita. Dispersione dalle tabelle di tiro sovietiche per armi portatili.",
+      "mountedMg": "Tipico: PKT, la versione da veicolo della PKM, 7,62×54R, su affusto fisso (veicolo o affusto). Ogni colpo, il primo compreso, si disperde attorno al centro della raffica; nessuna salita. L'abilità del tiratore e la posizione non si applicano. Dispersione dalle tabelle di tiro sovietiche per armi portatili.",
       "custom": "Imposta la precisione al banco, il fattore di dispersione della raffica e la salita propri dell'arma. Partono dall'ultimo profilo scelto."
     },
     "fullAutoCustomHint": "La precisione al banco è quella dell'arma; il fattore di dispersione e la salita sono quelli di un tiratore Esperto nella posizione di base (a terra, appoggiato). L'abilità del tiratore e le mire, la classe di tiratore e la posizione si applicano come nell'ultimo profilo scelto: {{pattern}}.",
     "fullAutoBenchWarning": "Meno della metà della precisione al banco dell'AK-74: improbabile per un'arma che spara a raffica.",
-    "fullAutoBenchHint": "La precisione propria dell'arma al banco, come negli scenari a colpo singolo. L'abilità del tiratore e le mire metalliche aperte della classe di tiratore scelta vi si aggiungono. I preset RPK-74 e PKM (raffica) sono ricavati dalle tavole di tiro sovietiche (l'RPK ha il valore dell'AKM); quello del PKM è la sua dispersione per colpo in una raffica, non un valore del colpo singolo.",
+    "fullAutoBenchHint": "La precisione propria dell'arma al banco, come negli scenari a colpo singolo. L'abilità del tiratore e le mire metalliche aperte della classe di tiratore scelta vi si aggiungono. I preset RPK-74, PKT (raffica) e PKM (raffica) sono ricavati dalle tavole di tiro sovietiche (l'RPK ha il valore dell'AKM); quelli della PKT e della PKM sono la loro dispersione per colpo in una raffica, non valori del colpo singolo. Per una mitragliatrice su affusto la precisione al banco è l'intera dispersione del primo colpo.",
     "fullAutoBurstFactorHint": "La dispersione totale dei colpi successivi come multiplo (×) di quella del primo colpo, per un tiratore Esperto nella posizione di base.",
     "fullAutoClimbHint": "Quanto dista il centro dei colpi successivi dal primo colpo, come angolo nell'unità indicata, nella posizione di base (la posizione lo moltiplica); la direzione indica verso dove.",
     "fullAutoClimbDirection": {
@@ -437,6 +439,7 @@
     "fullAutoBurstLengthHint": "{{rounds}} colpi nella raffica.",
     "fullAutoPositionBase": "La posizione è quella di base delle tabelle (a terra, appoggiato): la dispersione non cambia.",
     "fullAutoPositionNoTable": "Le tabelle sovietiche non hanno un valore per questa posizione e quest'arma: si usa la posizione di base (a terra, appoggiato).",
+    "fullAutoPositionMounted": "Una mitragliatrice su affusto: la posizione di tiro e l'abilità del tiratore non si applicano.",
     "fullAutoPositionFactors": "La posizione moltiplica la dispersione del primo colpo per ×{{first}}, la dispersione dei colpi successivi per ×{{later}} e la loro salita per ×{{climb}}, rispetto ad a terra, appoggiato.",
     "totalProbabilityLabelBurst": "Probabilità di almeno un colpo a segno",
     "perZoneHeadingBurst": "Colpi a segno attesi per zona, per raffica",
@@ -523,6 +526,7 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
+      "pktBurst": "PKT (raffica)",
       "rpk74": "RPK-74",
       "pkmBurst": "PKM (raffica)",
       "robot": "Robot",
@@ -558,7 +562,8 @@
       "arHeavyRecoil": "Fucile d'assalto, rinculo forte",
       "lmgLowRecoil": "Mitragliatrice leggera, rinculo ridotto",
       "lmgHeavyRecoil": "Mitragliatrice leggera, rinculo forte",
-      "gpmg": "Mitragliatrice d'impiego generale"
+      "gpmg": "Mitragliatrice d'impiego generale",
+      "mountedMg": "Mitragliatrice su affusto"
     }
   },
   "rangeSolver": {
@@ -2069,6 +2074,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v267": "Novità: preset di mitragliatrice su affusto per la probabilità di colpire.",
       "v266": "Novità: aggiunti un paio di preset di precisione al banco.",
       "v265": "Novità: scenario Raffica (fuoco automatico) in Probabilità di colpire -- una raffica (corta, lunga o di soppressione) con fucili d'assalto, mitragliatrici leggere e una mitragliatrice d'uso generale, con i dati di dispersione delle tavole di tiro sovietiche per armi portatili. Mostra la probabilità di almeno un colpo a segno, i colpi attesi per zona e quanti colpi porta una raffica, con un profilo personalizzato costruito dalla precisione al banco della tua arma.",
       "v264": "Modifica: modello e preimpostazioni della probabilità di colpire rivisti in base alle statistiche del Tiro federale 2026 (Eidgenössisches Schützenfest) -- valori più realistici per i diversi livelli di abilità del tiratore, fattori di posizione (a terra, in ginocchio, in piedi) e una preimpostazione di precisione «CH ordinanza» dedicata alle armi d'ordinanza svizzere. Inoltre l'influenza degli organi di mira (mire aperte, diottra, ottica) è ora esplicita nel modello.",

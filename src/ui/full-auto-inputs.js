@@ -13,7 +13,7 @@ import {
   FULL_AUTO_PATTERN_KEYS, FULL_AUTO_CUSTOM_PATTERN_KEY, DEFAULT_FULL_AUTO_PATTERN_KEY,
   SHOOTER_CLASSES, DEFAULT_SHOOTER_CLASS, BURST_LENGTH_KEYS, DEFAULT_BURST_LENGTH_KEY,
   FULL_AUTO_BURST_FACTOR_PRESETS, FULL_AUTO_CLIMB_PRESETS, CLIMB_DIRECTION_KEYS, patternClimbDirection,
-  patternBenchR50Rad, patternBurstFactor, patternClimbRad, isImplausiblyPreciseBench
+  patternBenchR50Rad, patternBurstFactor, patternClimbRad, patternMounted, isImplausiblyPreciseBench
 } from '../full-auto-presets.js';
 
 const LABEL_PREFIX = 'hitProbability.presetLabels.';
@@ -61,20 +61,27 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
   const climbDirectionSelect = select('fullAutoClimbDirection', CLIMB_DIRECTION_KEYS, (key) => `hitProbability.fullAutoClimbDirection.${key}`,
     getPersisted('fullAutoClimbDirection', patternClimbDirection(lastPattern)), (value) => { setPersisted({ fullAutoClimbDirection: value }); onInput(); });
   const benchWarning = el('p', { class: 'hint', i18n: 'hitProbability.fullAutoBenchWarning' });
+  // A machine gun on a fixed mount: no shooter class, position or aiming term (see resolveBurstDispersion).
+  const mountedCheckbox = el('input', { type: 'checkbox', id: 'fullAutoMounted' });
+  mountedCheckbox.checked = Boolean(getPersisted('fullAutoMounted', patternMounted(lastPattern)));
+  mountedCheckbox.addEventListener('change', () => { setPersisted({ fullAutoMounted: mountedCheckbox.checked }); applyVisibility(); onInput(); });
+  const mountedRow = el('label', { class: 'checkbox-field' }, [mountedCheckbox, i18nSpan('fields.fullAutoMounted')]);
   const customHint = el('p', { class: 'hint' });
 
   // The custom values start from (and follow) the last pattern chosen.
   function prefillCustomFrom(patternKey) {
     benchField.setValue(patternBenchR50Rad(patternKey));
-    burstFactorField.setValue(patternBurstFactor(patternKey));
-    climbField.setValue(patternClimbRad(patternKey));
+    burstFactorField.setValue(patternBurstFactor(patternKey), patternKey);
+    climbField.setValue(patternClimbRad(patternKey), patternKey);
     climbDirectionSelect.value = patternClimbDirection(patternKey);
-    setPersisted({ fullAutoClimbDirection: climbDirectionSelect.value });
+    mountedCheckbox.checked = patternMounted(patternKey);
+    setPersisted({ fullAutoClimbDirection: climbDirectionSelect.value, fullAutoMounted: mountedCheckbox.checked });
   }
   if (getPersisted('fullAutoBench', undefined) === undefined) prefillCustomFrom(lastPattern);
 
   const customBlock = el('div', {}, [
     customHint,
+    mountedRow,
     benchField.node, benchHint, benchWarning,
     burstFactorField.node, burstFactorHint,
     climbField.node,
@@ -100,9 +107,14 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
     positionHint
   ]);
 
+  // Whether the pattern in effect is a machine gun on a fixed mount: the Mounted MG pattern, or a custom one so marked.
+  const isMounted = () => (patternSelect.value === FULL_AUTO_CUSTOM_PATTERN_KEY ? mountedCheckbox.checked : patternMounted(patternSelect.value));
+
   function applyVisibility() {
     const custom = patternSelect.value === FULL_AUTO_CUSTOM_PATTERN_KEY;
     customBlock.style.display = custom ? '' : 'none';
+    // a mounted machine gun has no shooter class
+    shooterSelect.disabled = isMounted();
     applyI18nText(patternHint, `hitProbability.fullAutoPatternHint.${patternSelect.value}`);
   }
   applyVisibility();
@@ -114,7 +126,7 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
       burstFactor: burstFactorField.getEngineValue(),
       climbRad: climbField.getEngineValue()
     };
-    return Object.values(custom).every(Number.isFinite) ? { ...custom, climbDirection: climbDirectionSelect.value } : null;
+    return Object.values(custom).every(Number.isFinite) ? { ...custom, climbDirection: climbDirectionSelect.value, mounted: mountedCheckbox.checked } : null;
   }
 
   // What the caller resolves the burst from.
@@ -130,9 +142,11 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
 
   // The hints that depend on the resolved burst: how many rounds the chosen length is, what the Position choice
   // means in the tables, and whether a custom bench precision is implausibly fine.
-  function showResolved({ rounds, position, positionKey }) {
+  function showResolved({ rounds, position, positionKey, mounted }) {
     applyI18nText(lengthHint, 'hitProbability.fullAutoBurstLengthHint', { rounds });
-    if (position.first === 1 && position.later === 1) {
+    if (mounted) {
+      applyI18nText(positionHint, 'hitProbability.fullAutoPositionMounted');
+    } else if (position.first === 1 && position.later === 1) {
       applyI18nText(positionHint, position.tabulated ? 'hitProbability.fullAutoPositionBase' : 'hitProbability.fullAutoPositionNoTable');
     } else {
       applyI18nText(positionHint, 'hitProbability.fullAutoPositionFactors', { first: position.first.toFixed(1), later: position.later.toFixed(1), climb: position.climb.toFixed(1) });
@@ -146,6 +160,6 @@ export function fullAutoInputs({ getPersisted, setPersisted, onInput }) {
   return {
     node, getValues, showResolved,
     // for callers that need the fields themselves
-    patternSelect, shooterSelect, lengthSelect, climbDirectionSelect, benchField, burstFactorField, climbField, customBlock
+    patternSelect, shooterSelect, lengthSelect, climbDirectionSelect, mountedCheckbox, benchField, burstFactorField, climbField, customBlock
   };
 }

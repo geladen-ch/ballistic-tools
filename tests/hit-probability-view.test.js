@@ -653,6 +653,35 @@ test('Full auto: the custom values start from the last pattern chosen', () => {
   assert.equal(findById(container, 'fullAutoClimbDirection').value, 'random', 'the AK-74 climbs in a random direction');
 });
 
+test('Full auto: the mounted-MG mark shows for a custom pattern only, follows the last pattern, and disables the shooter class', () => {
+  const container = makeElement('main');
+  hitProbabilityView.mount(container);
+  openSimulation(container);
+  chooseScenario(container, 'fullAuto');
+  const pattern = findById(container, 'fullAutoPattern');
+  const mounted = findById(container, 'fullAutoMounted');
+  const shooter = findById(container, 'fullAutoShooterClass');
+  const choose = (key) => { pattern.value = key; fireEvent(pattern, 'change'); };
+  assert.equal(isHidden(mounted), true, 'hidden for a named pattern');
+  assert.equal(shooter.disabled, false);
+  choose('mountedMg');
+  assert.equal(isHidden(mounted), true, 'hidden for the Mounted MG pattern too');
+  assert.equal(shooter.disabled, true, 'a mounted MG has no shooter class');
+  assert.ok(findByTag(container, 'P').some((p) => p.getAttribute('data-i18n') === 'hitProbability.fullAutoPositionMounted'), 'the position hint says the position does not apply');
+  choose('custom');
+  assert.equal(isHidden(mounted), false, 'shown for a custom pattern');
+  assert.equal(mounted.checked, true, 'starts from the last pattern, the Mounted MG');
+  const climbPreset = findByTag(findById(container, 'fullAutoClimb').parentNode, 'SELECT')[0];
+  assert.equal(climbPreset.value, 'mountedMg', 'the climb shows the pattern\'s own preset, not another one of the same value');
+  assert.equal(shooter.disabled, true);
+  mounted.checked = false;
+  fireEvent(mounted, 'change');
+  assert.equal(shooter.disabled, false);
+  choose('arHeavyRecoil');
+  choose('custom');
+  assert.equal(mounted.checked, false, 'starts from the last pattern, the AKM');
+});
+
 test('Full auto: a custom bench precision under half the AK-74\'s shows the warning, and the burst length shows its rounds', () => {
   const container = makeElement('main');
   hitProbabilityView.mount(container);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   FULL_AUTO_PATTERN_KEYS, FULL_AUTO_CUSTOM_PATTERN_KEY, SHOOTER_CLASSES, BURST_LENGTH_KEYS,
   burstRounds, positionFactors, resolveBurstDispersion, effectivePatternKey,
-  isImplausiblyPreciseBench, patternFirstRoundR50Rad, patternBenchR50Rad, patternAimR50Rad, patternBurstFactor, patternClimbRad, patternClimbDirection,
+  isImplausiblyPreciseBench, patternFirstRoundR50Rad, patternBenchR50Rad, patternAimR50Rad, patternBurstFactor, patternClimbRad, patternClimbDirection, patternMounted,
   LATER_ROUND_SHARE, INSTABILITY_SHARE, OFF_BIPOD_CLIMB_FACTOR
 } from '../src/full-auto-presets.js';
 import { probableErrorToSD, sdToR50 } from '../src/engine/dispersion-sources.js';
@@ -13,7 +13,7 @@ import { BENCH_PRECISION_PRESETS } from '../src/ui/precision-preset-field.js';
 test('burst lengths: short as the tables are computed, long 10, suppressive a magazine or belt segment', () => {
   const lengths = Object.fromEntries(FULL_AUTO_PATTERN_KEYS.map((k) => [k, BURST_LENGTH_KEYS.map((l) => burstRounds(k, l))]));
   assert.deepEqual(lengths, {
-    arLowRecoil: [3, 10, 30], arHeavyRecoil: [3, 10, 30], lmgLowRecoil: [3, 10, 45], lmgHeavyRecoil: [3, 10, 45], gpmg: [5, 10, 50]
+    arLowRecoil: [3, 10, 30], arHeavyRecoil: [3, 10, 30], lmgLowRecoil: [3, 10, 45], lmgHeavyRecoil: [3, 10, 45], gpmg: [5, 10, 50], mountedMg: [5, 10, 50]
   });
 });
 
@@ -58,8 +58,8 @@ test('a light machine gun off its bipod climbs more than its later rounds\' posi
   assert.equal(rifle.climb, rifle.later);
 });
 
-test('average shooters scatter more than experts for every pattern, and the heavy-recoil pattern more than the low-recoil one', () => {
-  for (const key of FULL_AUTO_PATTERN_KEYS) {
+test('average shooters scatter more than experts for every pattern held by a shooter, and the heavy-recoil pattern more than the low-recoil one', () => {
+  for (const key of FULL_AUTO_PATTERN_KEYS.filter((k) => !patternMounted(k))) {
     const expert = resolveBurstDispersion({ patternKey: key, lastPatternKey: key, shooterClass: 'expert', positionKey: 'proneBipod' });
     const average = resolveBurstDispersion({ patternKey: key, lastPatternKey: key, shooterClass: 'average', positionKey: 'proneBipod' });
     assert.ok(average.firstRoundSD > expert.firstRoundSD, key);
@@ -70,12 +70,52 @@ test('average shooters scatter more than experts for every pattern, and the heav
   assert.ok(heavy.laterRoundSD > low.laterRoundSD && heavy.climbRad > low.climbRad);
 });
 
-test('only the general-purpose machine gun has its first round share the burst centre, and it has no climb', () => {
+test('only the machine guns (general-purpose and mounted) have their first round share the burst centre, and they have no climb', () => {
   for (const key of FULL_AUTO_PATTERN_KEYS) {
     const d = resolveBurstDispersion({ patternKey: key, lastPatternKey: key, shooterClass: 'expert', positionKey: 'proneBipod' });
-    assert.equal(d.sharesCentre, key === 'gpmg', key);
+    assert.equal(d.sharesCentre, key === 'gpmg' || key === 'mountedMg', key);
   }
   assert.equal(patternClimbRad('gpmg'), 0);
+  assert.equal(patternClimbRad('mountedMg'), 0);
+});
+
+test('the mounted MG: the PKT\'s tables (one class, no positions), its bench preset reproducing it, and no shooter class, position or aiming term', () => {
+  const at = (shooterClass, positionKey) => resolveBurstDispersion({ patternKey: 'mountedMg', lastPatternKey: 'mountedMg', shooterClass, positionKey });
+  const base = at('expert', 'proneBipod');
+  assert.equal(base.mounted, true);
+  // per round: the 0.69 mrad R50 preset; total about the aim point: the tables' 0.433 mrad median (within the rounding)
+  assert.equal(patternBenchR50Rad('mountedMg'), BENCH_PRECISION_PRESETS.find((p) => p.key === 'pktBurst').value);
+  assert.ok(Math.abs(sdToR50(base.firstRoundSD) / (patternBenchR50Rad('mountedMg') * 0.7 * 1.1) - 1) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(base.laterRoundSD, base.instabilitySD) / probableErrorToSD(mradToRad(0.433)) - 1) < 0.005);
+  assert.equal(patternAimR50Rad('mountedMg', 'expert'), 0);
+  // shooter class and position do not apply
+  for (const cls of SHOOTER_CLASSES) for (const pos of ['fullySupported', 'proneOffhand', 'kneeling', 'standing', 'quickHalt']) {
+    const d = at(cls, pos);
+    for (const field of ['firstRoundSD', 'laterRoundSD', 'instabilitySD']) assert.equal(d[field], base[field], `${cls} ${pos} ${field}`);
+  }
+  // about half the PK's spread on its bipod
+  const pk = resolveBurstDispersion({ patternKey: 'gpmg', lastPatternKey: 'gpmg', shooterClass: 'expert', positionKey: 'proneBipod' });
+  const ratio = Math.hypot(base.laterRoundSD, base.instabilitySD) / Math.hypot(pk.laterRoundSD, pk.instabilitySD);
+  assert.ok(ratio > 0.45 && ratio < 0.5, `${ratio}`);
+});
+
+test('a custom pattern marked as mounted drops the shooter class, the position and the aiming term; unmarked it keeps them', () => {
+  const custom = (mounted) => ({ benchR50Rad: mradToRad(0.5), burstFactor: 2, climbRad: mradToRad(1), climbDirection: 'up45', mounted });
+  const resolve = (mounted, shooterClass, positionKey) => resolveBurstDispersion({ patternKey: FULL_AUTO_CUSTOM_PATTERN_KEY, lastPatternKey: 'arHeavyRecoil', shooterClass, positionKey, custom: custom(mounted) });
+  const mountedBase = resolve(true, 'expert', 'proneBipod');
+  assert.ok(Math.abs(sdToR50(mountedBase.firstRoundSD) - mradToRad(0.5)) < 1e-15, 'the bench alone');
+  assert.ok(Math.abs(Math.hypot(mountedBase.laterRoundSD, mountedBase.instabilitySD) - 2 * mountedBase.firstRoundSD) < 1e-15);
+  assert.ok(Math.abs(mountedBase.climbRad - mradToRad(1)) < 1e-15);
+  for (const [cls, pos] of [['average', 'standing'], ['expert', 'quickHalt']]) {
+    const d = resolve(true, cls, pos);
+    assert.equal(d.firstRoundSD, mountedBase.firstRoundSD); assert.equal(d.laterRoundSD, mountedBase.laterRoundSD); assert.equal(d.climbRad, mountedBase.climbRad);
+  }
+  const held = resolve(false, 'average', 'standing');
+  assert.ok(held.firstRoundSD > mountedBase.firstRoundSD && held.climbRad > mountedBase.climbRad);
+  assert.equal(held.mounted, false);
+  // a named pattern ignores the custom block's mark
+  const named = resolveBurstDispersion({ patternKey: 'arHeavyRecoil', lastPatternKey: 'arHeavyRecoil', shooterClass: 'average', positionKey: 'standing', custom: custom(true) });
+  assert.equal(named.mounted, false);
 });
 
 test('the general-purpose machine gun scatters every round alike, at the tables\' total about the aim point', () => {

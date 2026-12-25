@@ -23,7 +23,7 @@
 import { mradToRad } from './quantity.js';
 import { probableErrorToSD, r50ToSD, sdToR50 } from './engine/dispersion-sources.js';
 
-export const FULL_AUTO_PATTERN_KEYS = ['arLowRecoil', 'arHeavyRecoil', 'lmgLowRecoil', 'lmgHeavyRecoil', 'gpmg'];
+export const FULL_AUTO_PATTERN_KEYS = ['arLowRecoil', 'arHeavyRecoil', 'lmgLowRecoil', 'lmgHeavyRecoil', 'gpmg', 'mountedMg'];
 // The pattern choice that takes the first-round spread, burst factor and climb from the user (also its translation key).
 export const FULL_AUTO_CUSTOM_PATTERN_KEY = 'custom';
 export const DEFAULT_FULL_AUTO_PATTERN_KEY = 'arLowRecoil';
@@ -35,6 +35,11 @@ export const DEFAULT_SHOOTER_CLASS = 'expert';
 // (the rest, in quadrature).
 export const LATER_ROUND_SHARE = 0.7;
 export const INSTABILITY_SHARE = Math.sqrt(1 - LATER_ROUND_SHARE * LATER_ROUND_SHARE);
+
+// The mounted machine gun's per-round spread as a median deviation (mrad): its 0.69 mrad R50 bench preset.
+const MOUNTED_MG_BENCH_R50_MRAD = 0.69;
+// (an R50 back to the median deviation of the same spread: both are proportional to its standard deviation)
+const MOUNTED_MG_FIRST_MEDIAN_MRAD = r50ToSD(MOUNTED_MG_BENCH_R50_MRAD) / probableErrorToSD(1);
 
 // Position multipliers (first round, later rounds) against the base position, keyed by this tool's Position
 // choices; the climb follows the later rounds' (see OFF_BIPOD_CLIMB_FACTOR for the light machine guns). The base position, a rest or a bipod, is the table's own and stands for both "fully supported" and
@@ -70,6 +75,18 @@ const TABLE = {
     kind: 'gpmg', climb: 0, climbDirection: 'up45', sharesCentre: true,
     expert: { first: 0.707, burstFactor: 1.28, positions: { standing: [8.65, 8.4], quickHalt: [8.65, 8.4] } },
     average: { first: 1.061, burstFactor: 1.53, positions: { standing: [8.03, 6.49], quickHalt: [8.03, 6.49] } }
+  },
+  // A machine gun on a fixed mount (the PKT, the vehicle version of the PKM, on a vehicle or a lafette): the tables
+  // give it one class and no positions (ТС/ГРАУ № 61 Table 41, identical to the PK manual's appendix), so the
+  // shooter class, the position and the aiming term do not apply (see `mounted`). Like the PK, every round scatters
+  // about the burst's centre, with no climb. Its per-round scatter, 0.394 mrad (median, 100-300 m), is set to the
+  // tool's "PKT (burst)" bench preset, 0.69 mrad R50, so that the preset reproduces the pattern; the burst factor
+  // gives the tables' total, 0.433 mrad. The tables' rounds-needed figures for it (Table 78) are reproduced to
+  // 1400 m with the common split of the later rounds' spread.
+  mountedMg: {
+    kind: 'mountedMg', climb: 0, climbDirection: 'up45', sharesCentre: true, mounted: true,
+    expert: { first: MOUNTED_MG_FIRST_MEDIAN_MRAD, burstFactor: 1.1, positions: {} },
+    average: { first: MOUNTED_MG_FIRST_MEDIAN_MRAD, burstFactor: 1.1, positions: {} }
   }
 };
 
@@ -100,7 +117,8 @@ export const DEFAULT_BURST_LENGTH_KEY = 'short';
 const BURST_LENGTHS = {
   rifle: { short: 3, long: 10, suppressive: 30 },
   lightMg: { short: 3, long: 10, suppressive: 45 },
-  gpmg: { short: 5, long: 10, suppressive: 50 }
+  gpmg: { short: 5, long: 10, suppressive: 50 },
+  mountedMg: { short: 5, long: 10, suppressive: 50 }
 };
 
 export function burstRounds(patternKey, lengthKey) {
@@ -125,14 +143,16 @@ export function patternFirstRoundR50Rad(patternKey, shooterClass = 'expert') {
 // per-round scatter within a burst. Rounded to 0.01 mrad, the values of the tool's RPK-74 and PKM (burst) bench presets.
 const ASSAULT_RIFLE_BENCH_R50_MRAD = { arLowRecoil: 0.39, arHeavyRecoil: 0.53 };
 const firstR50Mrad = (patternKey, shooterClass) => sdToR50(probableErrorToSD(TABLE[patternKey][shooterClass].first));
-const aimR50Mrad = (patternKey, shooterClass, benchMrad) => Math.sqrt(firstR50Mrad(patternKey, shooterClass) ** 2 - benchMrad ** 2);
+const aimR50Mrad = (patternKey, shooterClass, benchMrad) => Math.sqrt(Math.max(0, firstR50Mrad(patternKey, shooterClass) ** 2 - benchMrad ** 2));
 const expertAimSquared = (patternKey) => aimR50Mrad(patternKey, 'expert', ASSAULT_RIFLE_BENCH_R50_MRAD[patternKey]) ** 2;
 const benchFromAim = (patternKey, aimSquared) => Number(Math.sqrt(firstR50Mrad(patternKey, 'expert') ** 2 - aimSquared).toFixed(2));
 const BENCH_R50_MRAD = {
   ...ASSAULT_RIFLE_BENCH_R50_MRAD,
   lmgLowRecoil: benchFromAim('lmgLowRecoil', expertAimSquared('arLowRecoil')),
   lmgHeavyRecoil: benchFromAim('lmgHeavyRecoil', expertAimSquared('arHeavyRecoil')),
-  gpmg: benchFromAim('gpmg', (expertAimSquared('arLowRecoil') + expertAimSquared('arHeavyRecoil')) / 2)
+  gpmg: benchFromAim('gpmg', (expertAimSquared('arLowRecoil') + expertAimSquared('arHeavyRecoil')) / 2),
+  // no aiming term on a fixed mount: the bench is the whole per-round spread
+  mountedMg: MOUNTED_MG_BENCH_R50_MRAD
 };
 
 // A pattern's weapon's bench precision, R50 (rad).
@@ -142,6 +162,7 @@ export function patternBenchR50Rad(patternKey) {
 
 // The aiming term (shooter's skill and sights) of a pattern's shooter class, R50 (rad).
 export function patternAimR50Rad(patternKey, shooterClass) {
+  if (TABLE[patternKey].mounted) return 0;
   return mradToRad(aimR50Mrad(patternKey, shooterClass, BENCH_R50_MRAD[patternKey]));
 }
 
@@ -180,6 +201,11 @@ export function positionFactors(patternKey, shooterClass, positionKey) {
   return { first: entry[0], later: entry[1], climb: entry[1] * offBipod, tabulated: true };
 }
 
+// Whether a named pattern is a machine gun on a fixed mount (see TABLE.mountedMg).
+export function patternMounted(patternKey) {
+  return Boolean(TABLE[patternKey].mounted);
+}
+
 // Whether the weapon's first round shares the later rounds' burst centre (see TABLE.gpmg).
 export function sharesCentre(patternKey) {
   return Boolean(TABLE[patternKey].sharesCentre);
@@ -197,16 +223,24 @@ export function effectivePatternKey(patternKey, lastPatternKey) {
 // BENCH_R50_MRAD), the burst factor and climb (rad) of an Expert shooter at the base position, and the climb's
 // direction; the shooter class's burst factor and the position are laid over them with the multipliers of the
 // last pattern chosen.
+//
+// A machine gun on a fixed mount (the Mounted MG pattern, or a custom pattern marked as mounted) takes neither a
+// shooter class (the Expert values stand), nor a position (the base), nor an aiming term (the first round is the
+// bench precision alone).
 export function resolveBurstDispersion({ patternKey, lastPatternKey, shooterClass, positionKey, custom }) {
   const basePatternKey = effectivePatternKey(patternKey, lastPatternKey);
   const base = TABLE[basePatternKey];
+  const isCustom = patternKey === FULL_AUTO_CUSTOM_PATTERN_KEY;
+  const mounted = isCustom ? Boolean(custom.mounted) : Boolean(base.mounted);
+  const effectiveClass = mounted ? 'expert' : shooterClass;
   const expert = base.expert;
-  const classData = base[shooterClass];
+  const classData = base[effectiveClass];
 
   let firstRoundSD, burstFactor, climbRad, climbDirection;
-  if (patternKey === FULL_AUTO_CUSTOM_PATTERN_KEY) {
+  if (isCustom) {
     const classBurst = classData.burstFactor / expert.burstFactor;
-    firstRoundSD = r50ToSD(Math.hypot(custom.benchR50Rad, patternAimR50Rad(basePatternKey, shooterClass)));
+    const aim = mounted ? 0 : patternAimR50Rad(basePatternKey, effectiveClass);
+    firstRoundSD = r50ToSD(Math.hypot(custom.benchR50Rad, aim));
     burstFactor = custom.burstFactor * classBurst;
     climbRad = custom.climbRad;
     climbDirection = custom.climbDirection;
@@ -218,7 +252,7 @@ export function resolveBurstDispersion({ patternKey, lastPatternKey, shooterClas
   }
 
   const shares = sharesCentre(basePatternKey);
-  const tabulated = positionFactors(basePatternKey, shooterClass, positionKey);
+  const tabulated = mounted ? { first: 1, later: 1, climb: 1, tabulated: false } : positionFactors(basePatternKey, effectiveClass, positionKey);
   // a weapon whose first round shares the burst's centre scatters every round alike (see TABLE.gpmg)
   const position = shares ? { ...tabulated, first: tabulated.later } : tabulated;
   const laterTotalSD = firstRoundSD * burstFactor * position.later;
@@ -230,6 +264,7 @@ export function resolveBurstDispersion({ patternKey, lastPatternKey, shooterClas
     climbRad: climbRad * position.climb,
     climbDirection,
     sharesCentre: shares,
+    mounted,
     position,
     basePatternKey
   };

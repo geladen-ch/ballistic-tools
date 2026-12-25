@@ -157,6 +157,7 @@
     "fullAutoShooterClass": "Schützenkönnen (Dauerfeuer)",
     "fullAutoBurstLength": "Feuerstoß",
     "fullAutoBench": "Waffenpräzision (Bank) (R50)",
+    "fullAutoMounted": "MG auf Lafette: Schützenkönnen und Position spielen keine Rolle",
     "fullAutoBurstFactor": "Streuungsfaktor des Feuerstoßes",
     "fullAutoClimb": "Hochwandern",
     "fullAutoClimbDirection": "Richtung des Hochwanderns"
@@ -414,11 +415,12 @@
       "lmgLowRecoil": "Typisch: RPK-74, leichtes MG auf Zweibein, 5,45 mm. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen. Die späteren Schüsse wandern in zufälliger Richtung vom ersten weg (Mündungsbremse).",
       "lmgHeavyRecoil": "Typisch: RPK, leichtes MG auf Zweibein, 7,62×39 mm. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen. Die späteren Schüsse wandern nach oben und rechts.",
       "gpmg": "Typisch: PK/PKM auf Zweibein, 7,62×54R. Jeder Schuss, auch der erste, streut um die Mitte des Feuerstoßes; kein Hochwandern. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen.",
+      "mountedMg": "Typisch: PKT, die Fahrzeugversion des PKM, 7,62×54R, fest lafettiert (Fahrzeug oder Lafette). Jeder Schuss, auch der erste, streut um die Mitte des Feuerstoßes; kein Hochwandern. Schützenkönnen und Position spielen keine Rolle. Streuung aus den sowjetischen Schusstafeln für Handfeuerwaffen.",
       "custom": "Eigene Bankpräzision der Waffe, eigenen Streuungsfaktor und eigenes Hochwandern festlegen. Sie beginnen beim zuletzt gewählten Muster."
     },
     "fullAutoCustomHint": "Die Bankpräzision ist die der Waffe selbst; Streuungsfaktor und Hochwandern gelten für einen Experten in der Grundposition (liegend, aufgelegt). Schützenkönnen und Visierung, Schützenklasse und Position werden wie beim zuletzt gewählten Muster angewendet: {{pattern}}.",
     "fullAutoBenchWarning": "Weniger als die halbe Bankpräzision der AK-74: für eine Waffe im Feuerstoß unwahrscheinlich.",
-    "fullAutoBenchHint": "Die Präzision der Waffe selbst auf der Bank, wie in den Einzelschuss-Szenarien. Schützenkönnen und offene Kimme der gewählten Schützenklasse kommen hinzu. Die Voreinstellungen RPK-74 und PKM (Feuerstoß) sind aus den sowjetischen Schusstafeln abgeleitet (das RPK hat den Wert des AKM); die des PKM ist seine Streuung pro Schuss im Feuerstoß, kein Einzelschusswert.",
+    "fullAutoBenchHint": "Die Präzision der Waffe selbst auf der Bank, wie in den Einzelschuss-Szenarien. Schützenkönnen und offene Kimme der gewählten Schützenklasse kommen hinzu. Die Voreinstellungen RPK-74, PKT (Feuerstoß) und PKM (Feuerstoß) sind aus den sowjetischen Schusstafeln abgeleitet (das RPK hat den Wert des AKM); die des PKT und des PKM sind ihre Streuung pro Schuss im Feuerstoß, keine Einzelschusswerte. Bei einem MG auf Lafette ist die Bankpräzision die ganze Streuung des ersten Schusses.",
     "fullAutoBurstFactorHint": "Die Gesamtstreuung der späteren Schüsse als Vielfaches (×) der Streuung des ersten Schusses, für einen Experten in der Grundposition.",
     "fullAutoClimbHint": "Wie weit das Zentrum der späteren Schüsse vom ersten Schuss entfernt liegt, als Winkel in der angezeigten Einheit, in der Grundposition (die Position vervielfacht es); die Richtung gibt an, wohin.",
     "fullAutoClimbDirection": {
@@ -437,6 +439,7 @@
     "fullAutoBurstLengthHint": "{{rounds}} Schuss im Feuerstoß.",
     "fullAutoPositionBase": "Die Position ist die Grundposition der Tafeln (liegend, aufgelegt): die Streuung bleibt unverändert.",
     "fullAutoPositionNoTable": "Die sowjetischen Tafeln haben für diese Position und Waffe keinen Wert: die Grundposition (liegend, aufgelegt) wird verwendet.",
+    "fullAutoPositionMounted": "Ein MG auf Lafette: Position und Schützenkönnen spielen keine Rolle.",
     "fullAutoPositionFactors": "Die Position multipliziert die Streuung des ersten Schusses mit ×{{first}}, die Streuung der späteren Schüsse mit ×{{later}} und ihr Hochwandern mit ×{{climb}}, bezogen auf liegend, aufgelegt.",
     "totalProbabilityLabelBurst": "Wahrscheinlichkeit für mindestens einen Treffer",
     "perZoneHeadingBurst": "Erwartete Treffer pro Zone, pro Feuerstoß",
@@ -523,6 +526,7 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
+      "pktBurst": "PKT (Feuerstoß)",
       "rpk74": "RPK-74",
       "pkmBurst": "PKM (Feuerstoß)",
       "robot": "Roboter",
@@ -558,7 +562,8 @@
       "arHeavyRecoil": "Sturmgewehr, starker Rückstoß",
       "lmgLowRecoil": "Leichtes MG, schwacher Rückstoß",
       "lmgHeavyRecoil": "Leichtes MG, starker Rückstoß",
-      "gpmg": "Mehrzweck-MG"
+      "gpmg": "Mehrzweck-MG",
+      "mountedMg": "MG auf Lafette"
     }
   },
   "rangeSolver": {
@@ -2069,6 +2074,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
+      "v267": "Neu: Voreinstellung für ein MG auf Lafette in der Trefferwahrscheinlichkeit.",
       "v266": "Neu: zwei weitere Voreinstellungen für die Waffenpräzision (Bank).",
       "v265": "Neu: Szenario Dauerfeuer (Feuerstoß) in der Trefferwahrscheinlichkeit -- ein Feuerstoß (kurz, lang oder Niederhaltefeuer) mit Sturmgewehren, leichten MG und einem Mehrzweck-MG, mit Streuungsdaten aus den sowjetischen Schusstafeln für Handfeuerwaffen. Zeigt die Wahrscheinlichkeit mindestens eines Treffers, die erwarteten Treffer pro Zone und wie viele Treffer ein Feuerstoß bringt, dazu ein eigenes Muster, aufgebaut auf der Bankpräzision Ihrer Waffe.",
       "v264": "Änderung: Modell und Voreinstellungen der Trefferwahrscheinlichkeit überarbeitet anhand der Statistik des Eidgenössischen Schützenfests 2026 -- realistischere Werte für die verschiedenen Schützenfertigkeiten, die Anschlagsfaktoren (liegend, kniend, stehend) und eine eigene Präzisionsvoreinstellung «CH Ord.» für Schweizer Ordonnanzwaffen. Ausserdem ist der Einfluss der Visierung (offene Visierung, Diopter, Optik) nun ausdrücklich im Modell enthalten.",

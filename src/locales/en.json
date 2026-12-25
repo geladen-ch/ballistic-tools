@@ -157,6 +157,7 @@
     "fullAutoShooterClass": "Full auto shooter skill",
     "fullAutoBurstLength": "Burst",
     "fullAutoBench": "Weapon bench precision (R50)",
+    "fullAutoMounted": "Mounted MG: the shooter's skill and position do not apply",
     "fullAutoBurstFactor": "Burst spread factor",
     "fullAutoClimb": "Climb",
     "fullAutoClimbDirection": "Climb direction"
@@ -414,11 +415,12 @@
       "lmgLowRecoil": "Typical: RPK-74, light machine gun on a bipod, 5.45 mm. Dispersion from the Soviet small-arms firing tables. The later rounds drift away from the first in a random direction (muzzle brake).",
       "lmgHeavyRecoil": "Typical: RPK, light machine gun on a bipod, 7.62×39 mm. Dispersion from the Soviet small-arms firing tables. The later rounds drift up and to the right.",
       "gpmg": "Typical: PK/PKM on a bipod, 7.62×54R. Every round, the first included, scatters about the burst's centre; no climb. Dispersion from the Soviet small-arms firing tables.",
+      "mountedMg": "Typical: PKT, the vehicle version of the PKM, 7.62×54R, on a fixed mount (vehicle or lafette). Every round, the first included, scatters about the burst's centre; no climb. The shooter's skill and position do not apply. Dispersion from the Soviet small-arms firing tables.",
       "custom": "Set the weapon's own bench precision, burst spread factor and climb. They start from the last pattern chosen."
     },
     "fullAutoCustomHint": "The bench precision is the weapon's own; the burst factor and climb are for an Expert shooter in the base position (prone, supported). The shooter's skill and sights, the shooter class and the position are applied as in the last pattern chosen: {{pattern}}.",
     "fullAutoBenchWarning": "Less than half the AK-74's bench precision: unlikely for a weapon firing bursts.",
-    "fullAutoBenchHint": "The weapon's own precision on a bench, as in the single-shot scenarios. The shooter's skill and the open iron sights of the chosen shooter class are added to it. The RPK-74 and PKM (burst) presets are derived from the Soviet firing tables (the RPK's is the AKM's); the PKM's is its per-round scatter in a burst, not a single-shot figure.",
+    "fullAutoBenchHint": "The weapon's own precision on a bench, as in the single-shot scenarios. The shooter's skill and the open iron sights of the chosen shooter class are added to it. The RPK-74, PKT (burst) and PKM (burst) presets are derived from the Soviet firing tables (the RPK's is the AKM's); the PKT's and the PKM's are their per-round scatter in a burst, not single-shot figures. For a mounted MG the bench precision is the whole first-round spread.",
     "fullAutoBurstFactorHint": "The later rounds' total spread as a multiple (×) of the first round's, for an Expert shooter in the base position.",
     "fullAutoClimbHint": "How far the later rounds' centre lies from the first round's, as an angle in the unit shown, in the base position (the position multiplies it); the direction says which way.",
     "fullAutoClimbDirection": {
@@ -437,6 +439,7 @@
     "fullAutoBurstLengthHint": "{{rounds}} rounds in the burst.",
     "fullAutoPositionBase": "The position is the tables' base (prone, supported): the dispersion is not changed.",
     "fullAutoPositionNoTable": "The Soviet tables have no value for this position and weapon: the base position (prone, supported) is used.",
+    "fullAutoPositionMounted": "A mounted MG: the shooting position and the shooter's skill do not apply.",
     "fullAutoPositionFactors": "The position multiplies the first round's spread by ×{{first}}, the later rounds' spread by ×{{later}} and their climb by ×{{climb}}, relative to prone, supported.",
     "totalProbabilityLabelBurst": "Probability of at least one hit",
     "perZoneHeadingBurst": "Expected hits per zone, per burst",
@@ -523,6 +526,7 @@
       "m4m16": "M4/M16",
       "ak74": "AK74",
       "akmAk47": "AKM/AK47",
+      "pktBurst": "PKT (burst)",
       "rpk74": "RPK-74",
       "pkmBurst": "PKM (burst)",
       "robot": "Robot",
@@ -558,7 +562,8 @@
       "arHeavyRecoil": "Assault rifle, heavy recoil",
       "lmgLowRecoil": "Light MG, low recoil",
       "lmgHeavyRecoil": "Light MG, heavy recoil",
-      "gpmg": "General-purpose MG"
+      "gpmg": "General-purpose MG",
+      "mountedMg": "Mounted MG"
     }
   },
   "rangeSolver": {
@@ -2069,6 +2074,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v267": "New: mounted MG preset for hit probability.",
       "v266": "New: added a couple of bench precision presets.",
       "v265": "New: Full auto scenario in Hit Probability -- one burst (short, long or suppressive) with assault rifles, light MGs and a general-purpose MG, using dispersion data from the Soviet small-arms firing tables. Shows the chance of at least one hit, expected hits per zone and how many hits a burst brings, with a custom pattern built from your weapon's bench precision.",
       "v264": "Change: hit probability model and presets reviewed based on the statistics of the 2026 Swiss Eidgenössisches Schützenfest -- more realistic values for different shooter skills, position (prone vs kneeling vs standing) modifiers, and a dedicated 'CH ord' precision preset for Swiss ordnance rifles. Also, sights/scope influence (open iron, diopter, optics) is now explicit in the model.",

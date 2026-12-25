@@ -1102,7 +1102,7 @@ export function mount(container) {
     const positionKey = precisionInputs.getPositionKey();
     const pattern = resolveBurstDispersion({ ...inputs, positionKey });
     const rounds = burstRounds(effectivePatternKey(inputs.patternKey, inputs.lastPatternKey), inputs.burstLengthKey);
-    fullAuto.showResolved({ rounds, position: pattern.position, positionKey });
+    fullAuto.showResolved({ rounds, position: pattern.position, positionKey, mounted: pattern.mounted });
     return { pattern, rounds, climbDirection: pattern.climbDirection };
   }
 
