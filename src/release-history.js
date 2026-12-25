@@ -10,6 +10,12 @@
 // versionCard() already uses.
 export const RELEASE_HISTORY = [
   {
+    cacheVersion: 'v268',
+    fullVersion: '4.7.7 (NACHOS — Numerical Analysis, Corrections & Holdover Output Solver (Nonstop Acronyms Create Hopeless Operational Snafus))',
+    date: '2026-12-25',
+    descriptionKey: 'releaseHistory.entries.v268'
+  },
+  {
     cacheVersion: 'v267',
     fullVersion: '4.7.6 (NACHOS — Numerical Analysis, Corrections & Holdover Output Solver (Nonstop Acronyms Create Hopeless Operational Snafus))',
     date: '2026-12-25',

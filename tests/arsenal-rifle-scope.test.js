@@ -22,6 +22,10 @@ const { loadBuiltInReticles } = await import('../src/reticles.js');
 const { loadBuiltInScopes } = await import('../src/scopes.js');
 
 const SB_MSR2_SCOPES = ['sb-pm2-3-20x50-ultra-short', 'sb-pm2-5-20x50-ultra-short', 'sb-pm2-5-25x56', 'sb-pm2-5-45x56-high-power', 'sb-pm2-3-27x56-high-power'];
+const NIGHTFORCE_SCOPES = [
+  'nightforce-atacr-4-16x42-f1', 'nightforce-atacr-4-20x50-f1', 'nightforce-atacr-5-25x56-f1', 'nightforce-atacr-7-35x56-f1', 'nightforce-nx8-2-5-20x50-f1',
+  'nightforce-nx8-4-32x50-f1', 'nightforce-nx6-3-18x50-f1', 'nightforce-nx6-5-30x56-f1', 'nightforce-nx6-6-36x56-f1', 'nightforce-shv-4-14x50-f1'
+];
 
 test.beforeEach(async () => {
   localStorage.clear();
@@ -103,7 +107,7 @@ test('the rifle\'s scope: none by default; the user\'s scopes, then the built-in
   editActiveRifle(container);
   const select = byId(container, 'arsenalRifleScope');
   assert.equal(select.value, '');
-  assert.deepEqual(optionValues(select), ['', 'user-scope-1', 'user-scope-bare', 'sb-pm2-3-20x50', 'sb-cm2-6-36x56', ...SB_MSR2_SCOPES, 'trijicon-acog-4x32-rco-m4', 'element-immersive-5x30-mrad', 'element-immersive-5x30-bdc',
+  assert.deepEqual(optionValues(select), ['', 'user-scope-1', 'user-scope-bare', 'sb-pm2-3-20x50', 'sb-cm2-6-36x56', ...SB_MSR2_SCOPES, 'trijicon-acog-4x32-rco-m4', 'element-immersive-5x30-mrad', 'element-immersive-5x30-bdc', ...NIGHTFORCE_SCOPES,
     'generic-3-12x-ffp-mrad', 'generic-4-16x-ffp-mrad', 'generic-4-24x-ffp-mrad', 'generic-5-25x-ffp-mrad', 'generic-5-30x-ffp-mrad']);
   assert.equal(option(select, 'user-scope-bare').disabled, true);
   assert.equal(byId(container, 'arsenalRifleReticle').parentNode.style.display, 'none', 'no reticle choice to make');

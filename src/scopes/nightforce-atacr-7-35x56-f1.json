@@ -1,0 +1,22 @@
+{
+  "id": "nightforce-atacr-7-35x56-f1",
+  "name": "Nightforce ATACR 7-35x56 F1",
+  "manufacturer": "Nightforce",
+  "model": "ATACR 7-35x56 F1",
+  "reticleIds": [
+    "nightforce-mil-xt-atacr-7-35x56",
+    "horus-tremor-3",
+    "horus-tremor-5"
+  ],
+  "type": "ffp",
+  "magnificationMin": 7,
+  "magnificationMax": 35,
+  "fovMaxRad": 0.04998958723784032,
+  "fovMinRad": 0.01133321202702852,
+  "fovDistanceM": 100,
+  "calibrationZoom": null,
+  "clickUnit": "mrad",
+  "clickHorizontalRad": 0.0001,
+  "clickVerticalRad": 0.0001,
+  "source": "Manufacturer's specs"
+}

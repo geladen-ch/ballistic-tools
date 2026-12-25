@@ -19,7 +19,7 @@ reporters, and everyone else who helped shape this suite.
 
 **Jason Grover** : Hensoldt Mil Hash, Nightforce MIL-R SHV, Premier Reticles Gen 2 XR, Sig Sauer Dev L MRAD, Sig Sauer MRAD Milling 2.0, Steiner SCR, Steiner SCR2 MIL, Tangent Theta Gen 2 Mil Dot, Tangent Theta Gen 3 XR, Zeiss ZF-MRi -- **WOW!**
 
-**Chris Shea** : Leupold PR2 MIL
+**Chris Shea** : Leupold PR2 MIL, Nightforce MIL-XT
 
 ## Original Labrabaco (now known as Labrabaco NG)
 

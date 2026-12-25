@@ -2074,6 +2074,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v268": "Novità: reticolo Nightforce MIL-XT offerto da Chris S (que grâce Divine lui soit rendue), in una versione per ciascuna delle dieci ottiche Nightforce in cui è disponibile (ATACR, NX8, NX6, SHV); anche queste ottiche sono ora nella libreria integrata.",
       "v267": "Novità: preset di mitragliatrice su affusto per la probabilità di colpire.",
       "v266": "Novità: aggiunti un paio di preset di precisione al banco.",
       "v265": "Novità: scenario Raffica (fuoco automatico) in Probabilità di colpire -- una raffica (corta, lunga o di soppressione) con fucili d'assalto, mitragliatrici leggere e una mitragliatrice d'uso generale, con i dati di dispersione delle tavole di tiro sovietiche per armi portatili. Mostra la probabilità di almeno un colpo a segno, i colpi attesi per zona e quanti colpi porta una raffica, con un profilo personalizzato costruito dalla precisione al banco della tua arma.",

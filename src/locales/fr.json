@@ -2074,6 +2074,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v268": "Nouveau : réticule Nightforce MIL-XT offert par Chris S (que grâce Divine lui soit rendue), dans une version pour chacune des dix lunettes Nightforce qui le proposent (ATACR, NX8, NX6, SHV) ; ces lunettes sont désormais elles aussi dans la bibliothèque intégrée.",
       "v267": "Nouveau : préréglage de mitrailleuse sur affût pour la probabilité de toucher.",
       "v266": "Nouveau : deux préréglages de précision au banc supplémentaires.",
       "v265": "Nouveau : scénario Tir en rafale (automatique) dans Probabilité de toucher -- une rafale (courte, longue ou de neutralisation) avec des fusils d'assaut, des fusils-mitrailleurs et une mitrailleuse polyvalente, d'après les données de dispersion des tables de tir soviétiques des armes légères. Affiche la probabilité d'au moins un coup au but, les touchés attendus par zone et le nombre de touchés qu'apporte une rafale, avec un profil personnalisé construit à partir de la précision au banc de votre arme.",

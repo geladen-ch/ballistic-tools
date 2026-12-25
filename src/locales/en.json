@@ -2074,6 +2074,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v268": "New: Nightforce MIL-XT reticle contributed by Chris S (que grâce Divine lui soit rendue), in a version for each of the ten Nightforce scopes it comes in (ATACR, NX8, NX6, SHV); those scopes are now in the built-in library too.",
       "v267": "New: mounted MG preset for hit probability.",
       "v266": "New: added a couple of bench precision presets.",
       "v265": "New: Full auto scenario in Hit Probability -- one burst (short, long or suppressive) with assault rifles, light MGs and a general-purpose MG, using dispersion data from the Soviet small-arms firing tables. Shows the chance of at least one hit, expected hits per zone and how many hits a burst brings, with a custom pattern built from your weapon's bench precision.",
