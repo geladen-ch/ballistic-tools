@@ -2103,6 +2103,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
+      "v271": "Behoben: „GPS verwenden“ misst die Höhe jetzt auch in Chrome auf Android, das keine Höhengenauigkeit meldet; Chrome, Edge und andere Chromium-Browser auf dem Mac erhalten wieder die Geoidkorrektur.",
       "v270": "Neu: Erdbedingte Effekte -- Coriolis, Eötvös, örtliche Schwerebeschleunigung.",
       "v269": "Neu: Verwaiste Absehen haben jetzt zugehörige Zielfernrohre in der Bibliothek.",
       "v268": "Neu: Absehen Nightforce MIL-XT, beigesteuert von Chris S (que grâce Divine lui soit rendue), in einer eigenen Version für jedes der zehn Nightforce-Zielfernrohre, in denen es angeboten wird (ATACR, NX8, NX6, SHV); diese Zielfernrohre sind jetzt ebenfalls in der integrierten Bibliothek.",

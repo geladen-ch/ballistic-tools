@@ -2103,6 +2103,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v271": "Correction : « Utiliser le GPS » mesure désormais l’altitude dans Chrome sous Android, qui n’indique aucune précision d’altitude ; Chrome, Edge et les autres navigateurs Chromium sur Mac reçoivent de nouveau la correction du géoïde.",
       "v270": "Nouveau : effets liés à la Terre -- Coriolis, Eötvös, pesanteur locale.",
       "v269": "Nouveau : les réticules orphelins ont désormais des lunettes associées dans la bibliothèque.",
       "v268": "Nouveau : réticule Nightforce MIL-XT offert par Chris S (que grâce Divine lui soit rendue), dans une version pour chacune des dix lunettes Nightforce qui le proposent (ATACR, NX8, NX6, SHV) ; ces lunettes sont désormais elles aussi dans la bibliothèque intégrée.",

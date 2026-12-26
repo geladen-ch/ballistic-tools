@@ -9,14 +9,30 @@ export const geolocationAvailable = () => typeof navigator !== 'undefined' && 'g
 
 /**
  * Which height `coords.altitude` is on this device. The Geolocation spec says WGS84 ellipsoidal height, and Android
- * browsers deliver that. Every browser on Apple hardware (iPhone, iPad, Mac; Chrome and Firefox included) takes the
- * position from Core Location, whose `altitude` is already height above mean sea level, so the geoid must not be
- * subtracted again (on an iPhone in Switzerland that would put the result ~48 m too low). iPadOS presents a Mac user
- * agent by default, which the Macintosh match covers.
+ * browsers deliver that. Core Location's `altitude` is already height above mean sea level, and the browsers that pass
+ * it through unchanged report sea-level heights, from which the geoid must not be subtracted again (on an iPhone in
+ * Switzerland that would put the result ~48 m too low): every browser on an iPhone or iPad (all of them are WebKit,
+ * Chrome and Firefox included) and Safari and Firefox on a Mac. iPadOS presents a Mac user agent by default, which the
+ * Macintosh match covers. Chromium-based browsers on a Mac (Chrome, Edge, Brave, Opera: a "Chrome/" token) are the
+ * exception: since December 2025 Chromium reports Core Location's ellipsoidal altitude there, as the spec asks.
  * @returns {'ellipsoid'|'sea-level'}
  */
 export function gpsAltitudeDatum(nav = globalThis.navigator) {
-  return /iPhone|iPad|iPod|Macintosh/.test(nav?.userAgent ?? '') ? 'sea-level' : 'ellipsoid';
+  const ua = nav?.userAgent ?? '';
+  if (/iPhone|iPad|iPod/.test(ua)) return 'sea-level';
+  return /Macintosh/.test(ua) && !/Chrome\//.test(ua) ? 'sea-level' : 'ellipsoid';
+}
+
+/**
+ * Vertical σ of a fix that carries an altitude but no altitudeAccuracy. Chrome on Android never reports a vertical
+ * accuracy (it passes only the horizontal one through from Android), so without this every one of its fixes would be
+ * dropped. Phone GNSS heights are typically 1.5–2 times worse than the horizontal position; the floor keeps a fix with
+ * a 2–3 m horizontal accuracy from claiming a vertical one that small.
+ */
+const ASSUMED_VERTICAL_PER_HORIZONTAL = 2;
+const ASSUMED_VERTICAL_SIGMA_MIN_M = 10;
+export function assumedAltitudeSigmaM(accuracyM) {
+  return Number.isFinite(accuracyM) ? Math.max(ASSUMED_VERTICAL_PER_HORIZONTAL * accuracyM, ASSUMED_VERTICAL_SIGMA_MIN_M) : null;
 }
 
 /** Code for a GeolocationPositionError (or any error); the UI translates it. */
@@ -31,8 +47,9 @@ export function geoErrorCode(e) {
 
 /**
  * Location and altitude in one GPS run (one command in the UI). Watches the position for durationMs: the position is
- * the fix with the best horizontal accuracy; the altitude is averaged: fixes with null altitude or altitudeAccuracy
- * (or accuracy above maxSigmaM) are dropped; weighted mean with 1/σ²; σ reported as the median σ of the fixes used
+ * the fix with the best horizontal accuracy; the altitude is averaged: fixes with null altitude are dropped, a fix
+ * without altitudeAccuracy gets the assumed σ (assumedAltitudeSigmaM), and fixes whose vertical σ is above maxSigmaM
+ * are dropped; weighted mean with 1/σ²; σ reported as the median σ of the fixes used
  * (GNSS vertical errors are time-correlated, so averaging does not reduce σ by √n); when the device reports ellipsoidal
  * heights (altitudeDatum, see gpsAltitudeDatum) the geoid correction is applied once, to the averaged height, at that
  * position; sea-level heights are used as they are. `altitude` is null if the device reports none.
@@ -57,9 +74,10 @@ export function locateGps({
     };
     watchId = geolocation.watchPosition((pos) => {
       if (!best || pos.coords.accuracy <= best.coords.accuracy) best = pos;
-      const { altitude, altitudeAccuracy } = pos.coords;
-      const usable = altitude != null && altitudeAccuracy != null && altitudeAccuracy <= maxSigmaM;
-      if (usable) fixes.push({ h: altitude, sigma: Math.max(altitudeAccuracy, 0.5) });
+      const { altitude, altitudeAccuracy, accuracy } = pos.coords;
+      const sigma = altitudeAccuracy != null ? altitudeAccuracy : assumedAltitudeSigmaM(accuracy);
+      const usable = altitude != null && sigma != null && sigma <= maxSigmaM;
+      if (usable) fixes.push({ h: altitude, sigma: Math.max(sigma, 0.5) });
       onFix({ position: positionOf(best), count: fixes.length, usable, estimate: summarise(fixes, best, altitudeDatum) });
     }, (e) => { lastErr = e; if (e.code === 1) finish(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: durationMs });
     timer = setTimeout(finish, durationMs);
