@@ -19,10 +19,11 @@
 // 12 physics independently sourced and verified the way this module's
 // own yaw-of-repose equations were, which hasn't been done — it remains
 // an open, unimplemented feature, not a bug in what's here.
-import { GRAVITY, LBIN2_TO_KGM2, TRANSONIC_LO, TRANSONIC_HI, H_COARSE, H_FINE } from './constants.js';
+import { LBIN2_TO_KGM2, TRANSONIC_LO, TRANSONIC_HI, H_COARSE, H_FINE } from './constants.js';
 import { DRAG_TABLES, makeCdLookup } from './drag-tables.js';
 import { airDensity, speedOfSound, temperatureAtHeightDelta, icaoStandardPressurePa } from './atmosphere.js';
 import { estimateAeroCoefficients, canEstimateAeroCoefficients } from './aero-coefficients.js';
+import { resolveEarthEffects, coriolisAcceleration } from './earth-effects.js';
 
 // Twist direction is this engine's own convention (spin-drift.js's own
 // 'left'/'right' toggle), not McCoy's or Baranowski's implicit axis
@@ -99,6 +100,10 @@ export function makeStepper4dof(state) {
   const windX = -windSpeed * Math.cos(windAngleRad);
   const windZ = windSpeed * Math.sin(windAngleRad);
 
+  // Same gravity and Earth rotation as trajectory.js's makeStepper() —
+  // see earth-effects.js.
+  const { gravity, omega } = resolveEarthEffects(state);
+
   function derivatives(vx, vy, vz, p, kConst, rho, speedSound) {
     const relVx = vx - windX, relVz = vz - windZ;
     const speed = Math.sqrt(relVx * relVx + vy * vy + relVz * relVz);
@@ -111,7 +116,7 @@ export function makeStepper4dof(state) {
     // drift at 1000 yd for this exact bullet (10"/12"/14" twist, within
     // ~3%, using the bullet's own real Cd0/CLα/CMα table — residual
     // explained by Miller's Sg's own known ~3% approximation, already
-    // covered by aero-coefficients.test.js). Gravity (0,-GRAVITY,0) is
+    // covered by aero-coefficients.test.js). Gravity (0,-gravity,0) is
     // the only driver of curvature here, so (v x g) has no y-component
     // at all — this classical piece alone can't add a vertical term.
     const cMAlpha = aero.cMAlpha(mach);
@@ -119,8 +124,8 @@ export function makeStepper4dof(state) {
     const speed4 = speed2 * speed2;
     const denom = rho * areaM2 * caliberM * cMAlpha * speed4;
     const yawScale = (-2 * aero.Ix * p) / denom;
-    const aRx0 = yawScale * (relVz * GRAVITY);
-    const aRz0 = yawScale * (-relVx * GRAVITY);
+    const aRx0 = yawScale * (relVz * gravity);
+    const aRz0 = yawScale * (-relVx * gravity);
 
     // Magnus-moment correction — McCoy eq. 9.56's second numerator term,
     // with the Magnus *force* term (eq. 9.59) dropped since no sourced
@@ -154,13 +159,14 @@ export function makeStepper4dof(state) {
     // trajectory-4dof.test.js's decay-direction test.
     const dpdt = (rho * areaM2 * caliberM * caliberM * aero.clp(mach) / (2 * aero.Ix)) * speed * p;
 
-    return {
-      ax: -(dragAccel + yawDragAccel) * relVx + liftFactor * aRx,
-      ay: -(dragAccel + yawDragAccel) * vy - GRAVITY + liftFactor * aRy,
-      az: -(dragAccel + yawDragAccel) * relVz + liftFactor * aRz,
-      dpdt,
-      mach
-    };
+    let ax = -(dragAccel + yawDragAccel) * relVx + liftFactor * aRx;
+    let ay = -(dragAccel + yawDragAccel) * vy - gravity + liftFactor * aRy;
+    let az = -(dragAccel + yawDragAccel) * relVz + liftFactor * aRz;
+    if (omega) {
+      const c = coriolisAcceleration(omega, vx, vy, vz);
+      ax += c.ax; ay += c.ay; az += c.az;
+    }
+    return { ax, ay, az, dpdt, mach };
   }
 
   function step(pt) {

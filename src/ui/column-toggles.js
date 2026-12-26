@@ -9,6 +9,7 @@ import { i18nSpan } from '../i18n.js';
 export function columnToggles(columns, initialVisibility, { onChange } = {}) {
   const visibility = { ...initialVisibility };
 
+  const rows = {};
   const node = el(
     'div',
     { class: 'column-toggles' },
@@ -19,13 +20,17 @@ export function columnToggles(columns, initialVisibility, { onChange } = {}) {
         visibility[col.id] = checkbox.checked;
         if (onChange) onChange({ ...visibility });
       });
-      return el('label', { class: 'checkbox-field' }, [checkbox, i18nSpan(col.headerKey)]);
+      rows[col.id] = el('label', { class: 'checkbox-field' }, [checkbox, i18nSpan(col.headerKey)]);
+      return rows[col.id];
     })
   );
 
   return {
     node,
     isVisible: (id) => !!visibility[id],
-    getVisibility: () => ({ ...visibility })
+    getVisibility: () => ({ ...visibility }),
+    // Hides (or shows again) a column's checkbox while the column can't be
+    // shown at all — its choice is kept, for when it can be again.
+    setAvailable: (id, available) => { if (rows[id]) rows[id].style.display = available ? '' : 'none'; }
   };
 }

@@ -46,8 +46,10 @@
     "cartridgeHeading": "Patrone",
     "bulletHeading": "Geschoss",
     "atmosphereHeading": "Atmosphäre",
+    "geoPositionHeading": "Geografische Position",
     "gunsHeading": "Waffe",
-    "targetHeading": "Ziel"
+    "targetHeading": "Ziel",
+    "earthPositionHint": "Ihre Position, für die Erdrotation und die örtliche Schwerebeschleunigung (Einstellungen → Ballistik). Diese benötigen nur die geografische Breite; mit der Länge kann der Kamera-Neigungsmesser seine Kompassrichtung auf geografisch Nord umrechnen."
   },
   "fields": {
     "requiredMark": "Erforderlich",
@@ -75,6 +77,8 @@
     "maxRange": "Maximale Distanz",
     "rangeStep": "Distanzschritt",
     "losAngle": "Ziellinienwinkel (°, + aufwärts)",
+    "azimuth": "Azimut (°, ab geografisch Nord)",
+    "azimuthShort": "Az",
     "chartViewStart": "Diagrammansicht Anfang",
     "chartViewEnd": "Diagrammansicht Ende",
     "zeroRange": "Einschussdistanz",
@@ -209,7 +213,22 @@
     "columnsHeading": "Spalten",
     "statusOk": "ok — {{count}} Pkt. — Einschusswinkel {{angle}}° ({{angleMrad}} mrad)",
     "spinDriftIncluded": "Der Windabtrieb enthält den drallbedingten Versatz.",
-    "spinDriftUnavailable": "Der drallbedingte Versatz konnte nicht berechnet werden.",
+    "spinDriftUnavailable": "Der drallbedingte Versatz konnte nicht berechnet werden — nicht angegeben: {{missing}}.",
+    "coriolisIncluded": "Der Windabtrieb enthält den Coriolis-Effekt.",
+    "coriolisUnavailable": "Der Coriolis-Effekt konnte nicht berechnet werden — nicht angegeben: {{missing}}.",
+    "eotvosIncluded": "Die Höhenkorrektur enthält den Eötvös-Effekt (vertikaler Coriolis-Effekt).",
+    "eotvosUnavailable": "Der Eötvös-Effekt (vertikaler Coriolis-Effekt) konnte nicht berechnet werden — nicht angegeben: {{missing}}.",
+    "localGravityIncluded": "Verwendet die örtliche Schwerebeschleunigung ({{correction}} gegenüber dem Normwert).",
+    "localGravityUnavailable": "Die örtliche Schwerebeschleunigung konnte nicht berechnet werden — nicht angegeben: {{missing}}. Der Normwert wird verwendet.",
+    "missing": {
+      "latitude": "geografische Breite",
+      "azimuth": "Azimut",
+      "mass": "Geschossmasse",
+      "caliber": "Geschossdurchmesser",
+      "length": "Geschosslänge",
+      "muzzleVelocity": "Mündungsgeschwindigkeit",
+      "twist": "Dralllänge"
+    },
     "colRange": "Distanz",
     "colDrop": "Fall",
     "colWindage": "Windabtrieb",
@@ -223,6 +242,9 @@
     "colTof": "Flugzeit (s)",
     "colMach": "Mach",
     "colEnergy": "Energie",
+    "colSpinDrift": "Drallabweichung",
+    "colCoriolis": "Coriolis",
+    "colEotvos": "Eötvös",
     "colDangerZone": "Gefahrenbereich",
     "colDangerZoneEntry": "Gefahrenbereich-Eintritt",
     "colDangerZoneExit": "Gefahrenbereich-Austritt",
@@ -739,7 +761,8 @@
     "coordinatesHint": "Optional. Wird verwendet, um das Wetter online abzurufen. Dezimalgrad, z. B. 47.37 und 8.54; Einfügen von „47.37, 8.54“ in eines der Felder füllt beide.",
     "errorCoordinatesPair": "Geben Sie Breiten- und Längengrad an oder lassen Sie beide leer.",
     "errorCoordinatesZero": "0, 0 ist kein echter Ort. Prüfen Sie die Koordinaten.",
-    "coordinatesNeedAltitude": "Geben Sie auch eine Höhe an, um die Koordinaten dieses Ortes für das Wetter zu verwenden."
+    "coordinatesNeedAltitude": "Geben Sie auch eine Höhe an, um die Koordinaten dieses Ortes für das Wetter zu verwenden.",
+    "azimuthSummary": "Az {{value}}°"
   },
   "riflePrecision": {
     "title": "Gewehr-Präzisionsrechner",
@@ -923,7 +946,7 @@
     "tabIntro": {
       "interface": "Sprache, Darstellung und Verhalten der App.",
       "units": "Die Einheit für jede Messgröße — metrisch und imperial frei mischbar — und das CSV-Exportformat. Diese Einstellungen gelten überall, wo die Messgröße in den Werkzeugen vorkommt, und werden auf diesem Gerät gespeichert.",
-      "ballistics": "Wie die ballistischen Berechnungen die Drallabweichung berücksichtigen, die alle angezeigten Seitenkorrekturen verschiebt.",
+      "ballistics": "Wie die ballistischen Berechnungen die Drallabweichung berücksichtigen, die alle angezeigten Seitenkorrekturen verschiebt, sowie die Erdrotation und die örtliche Schwerebeschleunigung.",
       "libraries": "Wählen Sie, welche eingebauten Gewehre, Geschosse und Standard-Luftwiderstandsmodelle in den Auswahllisten angeboten werden.",
       "rangeSolver": "Wie der Feldrechner seine Ergebnisse, seine Ziele und seine Zielfernrohransicht darstellt.",
       "weather": "Atmosphärendaten aus nahen amtlichen Wetterstationen übernehmen.",
@@ -950,6 +973,11 @@
     "spinDriftMccoy4dof": "Erweitert (McCoy 4-DOF)",
     "spinDriftHint": "Beide Methoden benötigen Masse, Durchmesser und Länge des Geschosses, die Mündungsgeschwindigkeit sowie die Drallänge des Laufs. Die Drallrichtung bestimmt, zu welcher Seite das Geschoss abweicht. Die erweiterte Methode berücksichtigt zusätzlich Lufttemperatur, Luftdruck und Luftfeuchtigkeit. Fehlt einer der benötigten Werte, wird die Seitenabweichung ohne Drallabweichung angezeigt.",
     "zeroForSpinDriftLabel": "Beim Einschießen Drallabweichung berücksichtigen",
+    "earthEffectsHeading": "Erdrotation und Schwerkraft",
+    "coriolisLabel": "Coriolis-Effekt (Erdrotation)",
+    "coriolisHint": "Die Erde dreht sich unter dem fliegenden Geschoss weiter: Auf der Nordhalbkugel weichen Schüsse nach rechts ab, auf der Südhalbkugel nach links, und ein Schuss nach Osten liegt etwas höher, einer nach Westen etwas tiefer – je etwa 0,1 mrad auf 1000 m. Benötigt die geografische Breite: in «Schießen» und in der Einschieß-Sitzung aus den Koordinaten des Standorts, sonst aus Ihrer Position (der für das Online-Wetter eingegebenen oder, bei ausgeschaltetem Online-Wetter, der im Block «Geografische Position» der Flugbahn oder im Abschnitt Atmosphäre des Feldrechners, wo «GPS verwenden» sie ausfüllt). Der Ost-West-Anteil benötigt zusätzlich die Richtung zum Ziel (Azimut ab geografisch Nord), beim Ziel eingegeben oder mit dem Kamera-Neigungsmesser gemessen. Ohne geografische Breite bleibt der Effekt unberücksichtigt.",
+    "localGravityLabel": "Örtliche Schwerebeschleunigung",
+    "localGravityHint": "Verwendet die Schwerebeschleunigung an der geografischen Breite und Höhe des Schusses statt des Normwerts. Sie ist am Äquator am kleinsten und an den Polen am größten; in Mitteleuropa entspricht sie praktisch dem Normwert. Bis etwa 0,05 mrad auf große Distanz. Benötigt die geografische Breite, vom selben Ort wie beim Coriolis-Effekt; ohne sie gilt der Normwert. In der Einschieß-Sitzung nicht verwendet.",
     "updateNotificationsLabel": "Über App-Updates benachrichtigen",
     "backupRemindersLabel": "An Backups meiner Daten erinnern",
     "backupRemindersHint": "iOS kann die Daten dieser App löschen, wenn sie eine Weile nicht benutzt wird. Die Erinnerung erscheint, wenn sich deine Daten geändert haben und das letzte Backup mindestens eine Woche alt ist.",
@@ -1531,6 +1559,7 @@
       "targetColumn": "Ziel",
       "rangeColumn": "Distanz ({{unit}})",
       "angleColumn": "Winkel (°, + aufwärts)",
+      "azimuthColumn": "Azimut (°, ab geografisch Nord)",
       "allCheckedRequiredHint": "Pflicht — bestätigen Sie, dass Sie jede Distanz und jeden Winkel oben erneut geprüft haben, bevor die Sitzung damit plant.",
       "allCheckedConfirmedHint": "Für diese Sitzung bestätigt. Erneut drücken, wenn Sie oben etwas ändern.",
       "allCheckedButton": "Alles geprüft, alles gut",
@@ -2074,6 +2103,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
+      "v270": "Neu: Erdbedingte Effekte -- Coriolis, Eötvös, örtliche Schwerebeschleunigung.",
       "v269": "Neu: Verwaiste Absehen haben jetzt zugehörige Zielfernrohre in der Bibliothek.",
       "v268": "Neu: Absehen Nightforce MIL-XT, beigesteuert von Chris S (que grâce Divine lui soit rendue), in einer eigenen Version für jedes der zehn Nightforce-Zielfernrohre, in denen es angeboten wird (ATACR, NX8, NX6, SHV); diese Zielfernrohre sind jetzt ebenfalls in der integrierten Bibliothek.",
       "v267": "Neu: Voreinstellung für ein MG auf Lafette in der Trefferwahrscheinlichkeit.",
@@ -2675,7 +2705,10 @@
       "sensorDenied": "Der Zugriff auf die Bewegungssensoren wurde verweigert. In den Browser-Einstellungen erlauben, um Winkel zu messen.",
       "noSensor": "Die Sensoren dieses Geräts liefern keine Neigungswerte."
     },
-    "resultLabel": "Ziellinienwinkel"
+    "resultLabel": "Ziellinienwinkel",
+    "azimuthLabel": "Azimut {{value}}",
+    "azimuthMagneticLabel": "Azimut {{value}} (magnetisch: keine Position für geografisch Nord)",
+    "noCompass": "Azimut: kein Kompasswert auf diesem Gerät."
   },
   "printableCard": {
     "summaryHeading": "Auf der Karte",

@@ -21,7 +21,7 @@ import { recheckPrompt } from './recheck-prompt.js';
 import { groupWeatherControl } from './conditions.js';
 import {
   targetForStep, naturalKey, backdropMarginFrom, nextShotFromAnalysis, ladderStallReason, WALK_OUT_SHOTS_PER_RUNG, RESOLUTION_FLOOR,
-  REPEAT_GROUP_SHOTS, roundsLeft, nextStringShots, splitIntoStrings, rotationNext, shotNoise, stringSigma, readShots, windSigmaFor, measuredRangeM
+  REPEAT_GROUP_SHOTS, roundsLeft, nextStringShots, splitIntoStrings, rotationNext, shotNoise, stringSigma, readShots, windSigmaFor, measuredRangeM, withTargetAzimuth
 } from './session-model.js';
 import { convert, fractionToPercent } from '../../quantity.js';
 import { UNIT_GROUPS } from '../../units.js';
@@ -346,7 +346,7 @@ export function shootPanel(ctx) {
 
     // the noise of one round in this string, in its air, at the picked certainty
     const noise = () => shotNoise({
-      state, rangeM: shotRangeM, knownLosDeg: targetAngle(targetKey, target), conditions: weather.getValue(),
+      state, rangeM: shotRangeM, knownLosDeg: targetAngle(targetKey, target), conditions: withTargetAzimuth(weather.getValue(), state, target),
       r50Mrad: ctx.r50Mrad, mvSD: ctx.mvStatus().mvSD, certaintyKey: picker.getLevelKey(), windConfidenceKey: weather.getWindConfidenceKey()
     });
     // each round's come-up in mrad (NaN where nothing valid was typed) and, with a chronograph, its velocity in m/s (null where none was typed)
@@ -366,7 +366,7 @@ export function shootPanel(ctx) {
       const dope = currentDope(shotRangeM, targetKey, target, weather);
       const r = comeUpPlausibility({
         enteredClicks: x, clickMrad: ctx.clickMrad, recommendedMrad: dope ? dope.elevationMrad : null,
-        state, conditions: weather.getValue(), rangeM: shotRangeM, knownLosDeg: targetAngle(targetKey, target),
+        state, conditions: withTargetAzimuth(weather.getValue(), state, target), rangeM: shotRangeM, knownLosDeg: targetAngle(targetKey, target),
         r50Mrad: ctx.r50Mrad, mvSD: ctx.mvStatus().mvSD, certaintyKey: picker.getLevelKey(), shots
       });
       if (r.ok) return '';
@@ -526,7 +526,7 @@ export function shootPanel(ctx) {
   // the crosswind is known. It is the whole come-up, the number to dial and record, not a correction on top of another.
   // The dope shown for the next shot: the live fit's once there is a group, the app's own before that (null if it cannot be worked out).
   function currentDope(rangeM, targetKey, target, weather) {
-    const args = { state, conditions: weather.getValue(), rangeM, knownLosDeg: targetAngle(targetKey, target), windSigma: windSigmaFor(weather.getWindConfidenceKey()) };
+    const args = { state, conditions: withTargetAzimuth(weather.getValue(), state, target), rangeM, knownLosDeg: targetAngle(targetKey, target), windSigma: windSigmaFor(weather.getWindConfidenceKey()) };
     try {
       return analysis
         ? nextShotFromAnalysis({ ...args, analysis })

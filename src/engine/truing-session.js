@@ -17,7 +17,7 @@
 // enforced by rejecting negative-u hypotheses outright rather than by a
 // post-hoc sign check on the reported number.
 
-import { computeImpact, makeImpactWalker, resolveLaunchAngle, resolveMuzzleVelocity, solveZeroAngle } from './trajectory.js';
+import { computeImpact, makeImpactWalker, resolveLaunchAngle, resolveMuzzleVelocity, solveZeroAngle, withoutShotOnlyEffects } from './trajectory.js';
 import { speedOfSound } from './atmosphere.js';
 import { r50ToSD } from './dispersion-sources.js';
 import { radToMrad, mradToRad, linearToAngleAtRange, angleToLinearAtRange, degToRad, radToDeg, percentToFraction } from '../quantity.js';
@@ -76,10 +76,14 @@ export function pinZeroConditions(state) {
   return { ...state, zeroConditions };
 }
 
+// `conditions.azimuthRad` (optional, radians from true north): the direction the shot is fired in, for the Coriolis
+// effect when the state has it switched on. It belongs to the shot, never to the zero (see withoutShotOnlyEffects), so it
+// is not one of the CONDITION_KEYS a zero can be set in; it passes through in SI, untouched by the fit's own units.
 export function withConditions(state, conditions) {
   if (!conditions) return state;
   const out = { ...pinZeroConditions(state) };
   for (const k of CONDITION_KEYS) if (conditions[k] != null) out[k] = conditions[k];
+  if (Number.isFinite(conditions.azimuthRad)) out.azimuthRad = conditions.azimuthRad;
   return out;
 }
 
@@ -112,7 +116,9 @@ export function withFixedBore(state) {
 // values met again by another pattern fit. Same inputs, same solve, same number; bounded like the walks below.
 const ZERO_LIMIT = 256;
 const zeroAngles = new Map();
-function zeroAngleFor(zeroState) {
+// The Earth's rotation is the shot's, never the zero's (see withoutShotOnlyEffects in trajectory.js).
+function zeroAngleFor(state) {
+  const zeroState = withoutShotOnlyEffects(state);
   const key = walkerKey(zeroState);
   let angle = zeroAngles.get(key);
   if (angle === undefined) {

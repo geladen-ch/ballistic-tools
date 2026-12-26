@@ -138,16 +138,20 @@ export function homeworkTicked(homework) {
 // `losAngleDeg` is the effective recorded angle -- the session override
 // where "this session only" was chosen for a corrected value, the saved
 // value otherwise.
+// `azimuthRad`: the target's direction from true north (SI, the Coriolis
+// effect's input; it never enters the fit's own units), or null.
 export function sessionTargets({ location, targetOverrides = {}, naturalTargets = [] }) {
   const registered = location.targets.map((tg) => {
     const ov = targetOverrides[tg.id] || {};
+    const azimuthRad = ov.azimuthRad ?? tg.azimuthRad;
     return {
       key: tg.id, name: tg.name || null, registered: true,
       rangeM: ov.rangeM ?? tg.rangeM,
-      losAngleDeg: ov.losAngleDeg ?? tg.losAngleDeg ?? 0
+      losAngleDeg: ov.losAngleDeg ?? tg.losAngleDeg ?? 0,
+      azimuthRad: Number.isFinite(azimuthRad) ? azimuthRad : null
     };
   });
-  const natural = naturalTargets.map((nt) => ({ key: naturalKey(nt.rangeM), name: null, registered: false, rangeM: nt.rangeM, losAngleDeg: 0 }));
+  const natural = naturalTargets.map((nt) => ({ key: naturalKey(nt.rangeM), name: null, registered: false, rangeM: nt.rangeM, losAngleDeg: 0, azimuthRad: null }));
   return [...registered, ...natural];
 }
 
@@ -451,6 +455,14 @@ export function readShots(comeUps) {
   return { seen: seen.length, mean: seen.length ? seen.reduce((sum, x) => sum + x, 0) / seen.length : null };
 }
 
+// A shot's conditions with its target's direction added (the Coriolis
+// effect's vertical part, Eötvös), when the state has Coriolis on and the
+// target has a direction; otherwise the conditions as they are.
+export function withTargetAzimuth(conditions, state, target) {
+  if (!state.coriolisEnabled || !target || !Number.isFinite(target.azimuthRad)) return conditions;
+  return { ...(conditions || {}), azimuthRad: target.azimuthRad };
+}
+
 // ---- observations ----
 // Every group, tied to its target by a stable key, carries the target's
 // recorded angle (a nonzero one is a measurement), then the flat
@@ -462,15 +474,17 @@ export function buildObservations({ state, session, targets, rangeDeclaredFlat, 
     const key = g.targetKey;
     const tg = targets.find((t) => t.key === key);
     const recorded = tg && tg.losAngleDeg ? tg.losAngleDeg : 0;
-    return {
+    const observation = {
       rangeM: g.rangeM, observedComeUp: g.observedComeUp, shots: g.shots,
       // a string that kept its SD-free noise parts is weighed with the session's current velocity spread (so a spread refined by later
       // readings also settles the strings shot before them); otherwise with the sigma it was recorded with
       sigmaMrad: g.noise && mvSD ? stringSigma({ ...g.noise, mvSD }, g.shots) : g.sigmaMrad,
-      targetIndex: key, knownLosDeg: recorded,
-      // the air and wind this group was shot in, when the group carries its own (see withConditions in the engine)
-      ...(g.conditions ? { conditions: g.conditions } : {})
+      targetIndex: key, knownLosDeg: recorded
     };
+    // the air and wind this group was shot in, when the group carries its own (see withConditions in the engine), and the
+    // target's direction when Coriolis is on
+    const conditions = withTargetAzimuth(g.conditions, state, tg);
+    return conditions ? { ...observation, conditions } : observation;
   });
   if (rangeDeclaredFlat) observations = applyFlatRangeDeclaration(observations);
   for (const [key, deg] of Object.entries(session.angleChecks || {})) {

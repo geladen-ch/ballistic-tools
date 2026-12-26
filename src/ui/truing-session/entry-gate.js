@@ -11,7 +11,9 @@ import { unitField } from '../unit-field.js';
 import { presetUnitField, RIG_PRESET_KEY, MUZZLE_VELOCITY_SD_PRESETS, DEFAULT_MUZZLE_VELOCITY_SD_PRESET_KEY } from '../precision-preset-field.js';
 import { riflePrecisionInputs } from '../rifle-precision-inputs.js';
 import { precisionToR50 } from '../../engine/dispersion-sources.js';
-import { radToMrad } from '../../quantity.js';
+import { radToMrad, radToDeg, degToRad } from '../../quantity.js';
+import { isCoriolisEnabled } from '../../earth-effects-prefs.js';
+import { shotPosition } from '../../shot-position.js';
 import { formatTargetSummary } from '../locations/target-summary.js';
 import { fromFitIncline, toFitIncline } from './fit-units.js';
 import { angleMeterButton } from '../angle-meter/angle-meter-button.js';
@@ -201,6 +203,9 @@ export function locationIntakePanel({ location, gaps, persisted, backdropNode, o
   let naturalTargetsAnswer = getPersisted('naturalTargetsAnswer', null);
   const naturalGapsClosed = { ...(getPersisted('naturalGapsClosed', {})) };
   let recheckBox = null; // the confirmation checkbox, while it is on screen
+  // The targets' directions (for the Coriolis effect) are asked for only while that Settings switch is on. They stay in SI
+  // (radians from true north) in the overrides, outside the fit's own units; the column shows whole degrees.
+  const coriolisOn = isCoriolisEnabled();
 
   // The flat-range checkbox: hidden and forced off when a recorded angle is steeper than 5 degrees,
   // otherwise offered UNTICKED. A Location card cannot tell "confirmed flat" from "never measured" (both
@@ -227,6 +232,7 @@ export function locationIntakePanel({ location, gaps, persisted, backdropNode, o
       const name = tg.name || formatTargetSummary(tg.rangeM, fromFitIncline(tg.losAngleDeg));
       if (edit.rangeM != null && edit.rangeM !== before.rangeM) out.push({ name, field: 'range', from: before.rangeM, to: edit.rangeM });
       if (edit.losAngleDeg != null && edit.losAngleDeg !== (before.losAngleDeg || 0)) out.push({ name, field: 'angle', from: before.losAngleDeg || 0, to: edit.losAngleDeg });
+      if (edit.azimuthRad != null && edit.azimuthRad !== before.azimuthRad) out.push({ name, field: 'azimuth', from: before.azimuthRad ?? null, to: edit.azimuthRad });
     }
     return out;
   }
@@ -266,12 +272,14 @@ export function locationIntakePanel({ location, gaps, persisted, backdropNode, o
       el('th', { i18n: 'truingSession.location.targetColumn' }),
       el('th', { text: t('truingSession.location.rangeColumn', { unit: distLabel() }) }),
       // a range declared flat takes no angles: the column is not there at all
-      rangeDeclaredFlat ? null : el('th', { i18n: 'truingSession.location.angleColumn' })
+      rangeDeclaredFlat ? null : el('th', { i18n: 'truingSession.location.angleColumn' }),
+      coriolisOn ? el('th', { i18n: 'truingSession.location.azimuthColumn' }) : null
     ]));
     for (const tg of location.targets) {
       const eff = effectiveTarget(tg);
       const rangeInput = el('input', { type: 'number', step: 1, value: toDisplayDistance(eff.rangeM) });
       const angleInput = el('input', { type: 'number', step: 0.1, value: eff.losAngleDeg || 0 });
+      const azimuthInput = el('input', { type: 'number', step: 1, min: 0, max: 360, value: Number.isFinite(eff.azimuthRad) ? radToDeg(eff.azimuthRad).toFixed(0) : '' });
       const applyEdit = () => {
         // the field shows whole units: an untouched distance keeps the metres it had
         const rangeM = distanceFromField(rangeInput.value, eff.rangeM);
@@ -281,6 +289,16 @@ export function locationIntakePanel({ location, gaps, persisted, backdropNode, o
           const losAngleDeg = parseFloat(angleInput.value);
           if (Number.isFinite(losAngleDeg)) edit.losAngleDeg = losAngleDeg;
         }
+        if (coriolisOn) {
+          // a blank box leaves the target's direction as it was
+          const azimuthDeg = parseFloat(azimuthInput.value);
+          if (Number.isFinite(azimuthDeg)) {
+            const typed = degToRad(((azimuthDeg % 360) + 360) % 360);
+            // an untouched box (it shows whole degrees) keeps the direction it had
+            const shown = Number.isFinite(eff.azimuthRad) ? radToDeg(eff.azimuthRad).toFixed(0) : null;
+            edit.azimuthRad = shown !== null && azimuthInput.value.trim() === shown ? eff.azimuthRad : typed;
+          }
+        }
         pendingEdits[tg.id] = edit;
         if (pendingChanges().length === 0) delete pendingEdits[tg.id];
         else rangeRecheckedThisSession = false;
@@ -289,13 +307,23 @@ export function locationIntakePanel({ location, gaps, persisted, backdropNode, o
       };
       rangeInput.addEventListener('change', applyEdit);
       angleInput.addEventListener('change', applyEdit);
+      azimuthInput.addEventListener('change', applyEdit);
       table.appendChild(el('tr', {}, [
         el('td', { text: tg.name || formatTargetSummary(tg.rangeM, fromFitIncline(tg.losAngleDeg)) }),
         el('td', {}, [rangeInput]),
         rangeDeclaredFlat ? null : el('td', {}, [el('div', { class: 'field-action-row' }, [
           angleInput,
-          angleMeterButton({ onMeasure: (losAngleRad) => { angleInput.value = toFitIncline(losAngleRad).toFixed(1); applyEdit(); } })
-        ])])
+          angleMeterButton({
+            measureAzimuth: true,
+            getPosition: () => shotPosition(location),
+            onMeasure: (losAngleRad, azimuthRad) => {
+              angleInput.value = toFitIncline(losAngleRad).toFixed(1);
+              if (azimuthRad != null) azimuthInput.value = radToDeg(azimuthRad).toFixed(0);
+              applyEdit();
+            }
+          })
+        ])]),
+        coriolisOn ? el('td', {}, [azimuthInput]) : null
       ]));
     }
     node.appendChild(table);

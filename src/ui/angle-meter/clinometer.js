@@ -16,7 +16,12 @@
 // SI) is used whenever it carries values (see startClinometer for why);
 // `deviceorientation` (degrees by the W3C spec — converted to radians
 // right at the event) supplies the compass heading, and the tilt only on
-// a device without motion events. At rest the accelerometer reads the reaction to gravity, i.e.
+// a device without motion events. A compass heading — the camera's
+// bearing from magnetic north, for the target's azimuth — comes from an
+// orientation reading only when it is referenced to north: Chromium's
+// `deviceorientationabsolute` (its plain `deviceorientation` alpha has an
+// arbitrary zero), a `deviceorientation` that says it is `absolute`, or
+// iOS's `webkitCompassHeading`. At rest the accelerometer reads the reaction to gravity, i.e.
 // "up"; iOS is documented to report it with the opposite sign to the spec
 // and to Android — the starting guess, corrected from the orientation
 // readings whenever there are any.
@@ -52,6 +57,24 @@ export function cameraHeadingRad(alphaRad, betaRad, gammaRad) {
   return Math.atan2(x, y);
 }
 
+// The camera's bearing from magnetic north, [0, 2π), from an orientation
+// event — or null when the event's alpha is not referenced to north.
+// iOS gives the compass heading separately (degrees clockwise from
+// magnetic north) and an alpha with an arbitrary zero; the heading is
+// taken as the north-referenced alpha's complement, 360° − alpha, the W3C
+// relation between the two, so the camera's bearing then comes out of the
+// same full rotation as everywhere else (the two agree for a phone held
+// upright in portrait, the clinometer's usual pose).
+export function compassHeadingRad(evt) {
+  if (!isFiniteOrientation(evt)) return null;
+  let alphaDeg = null;
+  if (Number.isFinite(evt.webkitCompassHeading)) alphaDeg = 360 - evt.webkitCompassHeading;
+  else if (evt.absolute === true && Number.isFinite(evt.alpha)) alphaDeg = evt.alpha;
+  if (alphaDeg === null) return null;
+  const heading = cameraHeadingRad(degToRad(alphaDeg), degToRad(evt.beta), degToRad(evt.gamma));
+  return heading < 0 ? heading + 2 * Math.PI : heading;
+}
+
 export function cameraElevationRad(up) {
   const n = Math.hypot(up.x, up.y, up.z);
   return Math.asin(clampUnit(-up.z / n));
@@ -72,14 +95,15 @@ export function sampleFromOrientation(alphaDeg, betaDeg, gammaDeg) {
   return {
     elevationRad: cameraElevationRad(up),
     rollRad: rollRad(up),
-    headingRad: Number.isFinite(alphaDeg) ? cameraHeadingRad(degToRad(alphaDeg), beta, gamma) : null
+    headingRad: Number.isFinite(alphaDeg) ? cameraHeadingRad(degToRad(alphaDeg), beta, gamma) : null,
+    compassRad: null
   };
 }
 
 export function sampleFromGravity(g, { invertedSign = false } = {}) {
   const s = invertedSign ? -1 : 1;
   const up = { x: s * g.x, y: s * g.y, z: s * g.z };
-  return { elevationRad: cameraElevationRad(up), rollRad: rollRad(up), headingRad: null };
+  return { elevationRad: cameraElevationRad(up), rollRad: rollRad(up), headingRad: null, compassRad: null };
 }
 
 export function isFiniteOrientation(evt) {
@@ -129,7 +153,7 @@ export function sampleWindow(spanMs) {
 // headings, how many readings it holds and how much time they span.
 export function windowStats(samples, elevationOf = (s) => s.elevationRad) {
   const count = samples.length;
-  if (count === 0) return { count: 0, coveredMs: 0, meanElevationRad: NaN, stdElevationRad: NaN, meanRollRad: NaN, meanHeadingRad: null };
+  if (count === 0) return { count: 0, coveredMs: 0, meanElevationRad: NaN, stdElevationRad: NaN, meanRollRad: NaN, meanHeadingRad: null, meanCompassRad: null };
   const elevations = samples.map(elevationOf);
   const mean = elevations.reduce((a, b) => a + b, 0) / count;
   const variance = elevations.reduce((a, e) => a + (e - mean) ** 2, 0) / count;
@@ -138,13 +162,17 @@ export function windowStats(samples, elevationOf = (s) => s.elevationRad) {
     values.reduce((a, v) => a + Math.cos(v), 0)
   );
   const headings = samples.map((s) => s.headingRad);
+  const compasses = samples.map((s) => s.compassRad ?? null);
+  const wrap = (a) => (a < 0 ? a + 2 * Math.PI : a);
   return {
     count,
     coveredMs: samples[count - 1].tMs - samples[0].tMs,
     meanElevationRad: mean,
     stdElevationRad: Math.sqrt(variance),
     meanRollRad: circularMean(samples.map((s) => s.rollRad)),
-    meanHeadingRad: headings.every((h) => h != null) ? circularMean(headings) : null
+    meanHeadingRad: headings.every((h) => h != null) ? circularMean(headings) : null,
+    // the camera's bearing from magnetic north, [0, 2π); null unless every reading in the window had one
+    meanCompassRad: compasses.every((c) => c != null) ? wrap(circularMean(compasses)) : null
   };
 }
 
@@ -189,9 +217,12 @@ export function createGravitySign({ invertedSignGuess = false } = {}) {
   };
 }
 
-export function sampleFromUp(up, headingRad = null) {
-  return { elevationRad: cameraElevationRad(up), rollRad: rollRad(up), headingRad };
+export function sampleFromUp(up, headingRad = null, compassRad = null) {
+  return { elevationRad: cameraElevationRad(up), rollRad: rollRad(up), headingRad, compassRad };
 }
+
+// A compass reading older than this is not carried into new samples.
+const COMPASS_FRESH_MS = 1000;
 
 // Listens to both sources and reports every usable reading as
 // onSample(sample, tMs), `sample.source` saying which: gravity readings
@@ -199,30 +230,46 @@ export function sampleFromUp(up, headingRad = null) {
 // Returns the stop function.
 export function startClinometer(onSample) {
   let lastHeadingRad = null;
+  let lastCompassRad = null;
+  let lastCompassMs = null;
   let lastGravity = null;
   let lastMotionMs = null;
   const gravity = createGravitySign({ invertedSignGuess: isIosMotionPlatform() });
+  const compassAt = (tMs) => (lastCompassMs !== null && tMs - lastCompassMs <= COMPASS_FRESH_MS ? lastCompassRad : null);
+  const takeCompass = (evt) => {
+    const c = compassHeadingRad(evt);
+    if (c !== null) { lastCompassRad = c; lastCompassMs = evt.timeStamp; }
+  };
   const onOrientation = (evt) => {
     if (!isFiniteOrientation(evt)) return;
     const beta = degToRad(evt.beta);
     const gamma = degToRad(evt.gamma);
     const up = upFromOrientation(beta, gamma);
     lastHeadingRad = Number.isFinite(evt.alpha) ? cameraHeadingRad(degToRad(evt.alpha), beta, gamma) : null;
+    takeCompass(evt);
     if (lastGravity) gravity.vote(up, lastGravity);
     if (lastMotionMs !== null && evt.timeStamp - lastMotionMs < MOTION_FRESH_MS) return;
-    onSample({ ...sampleFromUp(up, lastHeadingRad), source: 'orientation' }, evt.timeStamp);
+    onSample({ ...sampleFromUp(up, lastHeadingRad, compassAt(evt.timeStamp)), source: 'orientation' }, evt.timeStamp);
+  };
+  // Chromium's north-referenced twin of `deviceorientation`: only the
+  // compass is taken from it; tilt and roll stay with the other sources.
+  const onAbsoluteOrientation = (evt) => {
+    if (!isFiniteOrientation(evt) || !Number.isFinite(evt.alpha)) return;
+    takeCompass({ alpha: evt.alpha, beta: evt.beta, gamma: evt.gamma, absolute: true, timeStamp: evt.timeStamp });
   };
   const onMotion = (evt) => {
     if (!isFiniteGravity(evt)) return;
     const g = evt.accelerationIncludingGravity;
     lastGravity = { x: g.x, y: g.y, z: g.z };
     lastMotionMs = evt.timeStamp;
-    onSample({ ...sampleFromUp(gravity.upFromGravity(g), lastHeadingRad), source: 'gravity' }, evt.timeStamp);
+    onSample({ ...sampleFromUp(gravity.upFromGravity(g), lastHeadingRad, compassAt(evt.timeStamp)), source: 'gravity' }, evt.timeStamp);
   };
   window.addEventListener('deviceorientation', onOrientation);
+  window.addEventListener('deviceorientationabsolute', onAbsoluteOrientation);
   window.addEventListener('devicemotion', onMotion);
   return () => {
     window.removeEventListener('deviceorientation', onOrientation);
+    window.removeEventListener('deviceorientationabsolute', onAbsoluteOrientation);
     window.removeEventListener('devicemotion', onMotion);
   };
 }

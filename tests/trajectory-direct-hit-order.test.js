@@ -17,7 +17,8 @@ global.Worker = class ControlledWorker {
   terminate() {}
 };
 const { integrate, solveDirectHit } = await import('../src/engine/trajectory.js');
-const HANDLERS = { trajectory: integrate, directHit: solveDirectHit };
+const { integrateWithContributions } = await import('../src/engine/effect-contributions.js');
+const HANDLERS = { trajectory: integrate, trajectoryWithContributions: integrateWithContributions, directHit: solveDirectHit };
 function answer(type) {
   const index = queued.findIndex((q) => q.message.type === type);
   assert.ok(index >= 0, `expected a queued ${type} job`);
@@ -52,7 +53,7 @@ test('direct-hit elevation rows fill in even when the direct-hit result arrives 
   while (queued.some((q) => q.message.type === 'directHit')) answer('directHit');
   await settle();
   assert.equal(rowValue(container, 'trajectory.directHitElevationClicksLabel'), '—', 'no zero angle yet');
-  while (queued.some((q) => q.message.type === 'trajectory')) answer('trajectory');
+  while (queued.some((q) => q.message.type === 'trajectoryWithContributions')) answer('trajectoryWithContributions');
   await settle();
   assert.notEqual(rowValue(container, 'trajectory.directHitElevationClicksLabel'), '—');
   assert.notEqual(rowValue(container, 'trajectory.directHitElevationAbsoluteLabel'), '—');

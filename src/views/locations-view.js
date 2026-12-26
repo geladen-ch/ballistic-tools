@@ -14,6 +14,7 @@ import { downloadFile } from '../download.js';
 import { loadRangeSolverLocationState, saveRangeSolverLocationState } from '../range-solver-state.js';
 import { activateRangeSolverLocation } from '../location-activation.js';
 import { formatTargetSummary } from '../ui/locations/target-summary.js';
+import { isCoriolisEnabled } from '../earth-effects-prefs.js';
 import { setLocationsMode } from '../locations-nav.js';
 import { shouldClearTargetCoords } from '../location-photo.js';
 import { setPendingPlacement } from '../location-placement-nav.js';
@@ -192,7 +193,7 @@ export function mount(container) {
       el('div', { class: 'arsenal-row-info' }, [
         el('strong', { text: displayName }),
         photoContextActive && (photoWouldChange || !target.coords) ? notPlacedBadge() : null,
-        el('span', { class: 'hint', text: ` — ${formatTargetSummary(target.rangeM, target.losAngleRad)}` }),
+        el('span', { class: 'hint', text: ` — ${formatTargetSummary(target.rangeM, target.losAngleRad, { azimuthRad: isCoriolisEnabled() ? target.azimuthRad : null })}` }),
         target.notes ? el('div', { class: 'hint', text: target.notes }) : null
       ]),
       el('div', { class: 'arsenal-row-actions' }, actions)
@@ -532,6 +533,7 @@ export function mount(container) {
           initialValues: editingTarget || {},
           locationId: location.id,
           locationPhoto: location.photo,
+          location,
           siblingNames: location.targets.filter((tg) => tg.id !== targetFormState.id).map((tg) => tg.name).filter(Boolean),
           onSave: (data) => {
             const id = targetFormState.id || generateUserId('target');

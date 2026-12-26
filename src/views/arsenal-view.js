@@ -645,7 +645,8 @@ export function mount(container) {
     });
 
     const chartContainer = el('div', { class: 'chart-container' });
-    const columnSelect = buildChartColumnSelect(COLUMNS, {
+    // The optional effects' own columns (spin drift, Coriolis, Eötvös) need Trajectory's per-effect runs: not offered here.
+    const columnSelect = buildChartColumnSelect(COLUMNS.filter((c) => !c.contribution), {
       id: 'comparisonChartColumn', energyChoice, velocityChoice, smallLengthChoice, defaultColumnId: 'drop'
     });
 

@@ -7,6 +7,7 @@
 import { UNIT_GROUPS, unitChoice, siToDisplay } from '../../units.js';
 import { getUnit } from '../../prefs.js';
 import { radToDeg } from '../../quantity.js';
+import { t } from '../../i18n.js';
 
 // roundRange:true drops range to whole numbers instead of the field's own
 // usual decimal precision — used by the full-screen photo picker's pin/
@@ -14,7 +15,9 @@ import { radToDeg } from '../../quantity.js';
 // locations-view.js's own target rows keep the normal precision.
 // omitAngle:true leaves the angle out — the Range Solver's Fire! pane while
 // it ignores line-of-sight angles, where every shot is solved as level.
-export function formatTargetSummary(rangeM, losAngleRad, { roundRange = false, omitAngle = false } = {}) {
+// azimuthRad (optional; the caller passes it only while the Coriolis
+// switch is on) adds the target's direction from true north.
+export function formatTargetSummary(rangeM, losAngleRad, { roundRange = false, omitAngle = false, azimuthRad = null } = {}) {
   const group = UNIT_GROUPS.distance;
   const displayUnit = getUnit('distance');
   const choice = unitChoice('targetRange', displayUnit) || group.choices.find((c) => c.unit === group.defaultUnit);
@@ -24,5 +27,6 @@ export function formatTargetSummary(rangeM, losAngleRad, { roundRange = false, o
   const rangeText = Number.isFinite(rangeM)
     ? `${siToDisplay('targetRange', rangeM, choice.unit).toFixed(rangeDecimals)} ${choice.label}`
     : `— ${choice.label}`;
-  return Number.isFinite(losAngleRad) && losAngleRad && !omitAngle ? `${rangeText}, ${radToDeg(losAngleRad).toFixed(0)}°` : rangeText;
+  const withAngle = Number.isFinite(losAngleRad) && losAngleRad && !omitAngle ? `${rangeText}, ${radToDeg(losAngleRad).toFixed(0)}°` : rangeText;
+  return Number.isFinite(azimuthRad) ? `${withAngle}, ${t('rangeSolverLocations.azimuthSummary', { value: radToDeg(azimuthRad).toFixed(0) })}` : withAngle;
 }

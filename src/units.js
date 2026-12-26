@@ -248,6 +248,8 @@ export const FIELD_UNITS = {
   weatherSearchRadius: { group: 'weatherRadius', kind: 'length' },
   weatherMaxAge: { group: 'weatherAge', kind: 'time' },
   losAngle: { group: 'angleDegrees', kind: 'angle' },
+  // The direction to a target, from true north, clockwise (Coriolis/Eötvös).
+  azimuth: { group: 'angleDegrees', kind: 'angle' },
   windAngle: { group: 'angleDegrees', kind: 'angle' },
   benchPrecision: { group: 'angleDispersion', kind: 'angle' },
   sightsPrecision: { group: 'angleDispersion', kind: 'angle' },
@@ -392,6 +394,7 @@ export const FIELD_BOUNDS = {
   longitudeRad: { min: -Math.PI, max: Math.PI }, // rad
   targetRange: { min: 10, max: 5000 }, // m
   losAngle: { min: degToRad(-90), max: degToRad(90) }, // rad
+  azimuth: { min: 0, max: degToRad(360) }, // rad, from true north
   windSpeed: { min: 0, max: 35 }, // m/s
   pressure: { min: 45000, max: 110000 }, // Pa
   humidity: { min: 0, max: 1 }, // fraction

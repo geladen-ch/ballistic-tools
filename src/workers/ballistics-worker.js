@@ -2,6 +2,7 @@
 // modules importable here, from the main thread, or from a Node test
 // runner without pulling in worker/DOM globals.
 import { integrate, solveDirectHit, solveDangerZone } from '../engine/trajectory.js';
+import { integrateWithContributions } from '../engine/effect-contributions.js';
 import { estimateBC, estimateBCFromTof } from '../engine/bc-estimate.js';
 import { estimateTrackBCWholeWindow } from '../engine/labradar-bc.js';
 import { computePrepare } from '../ui/truing-session/prepare-compute.js';
@@ -12,6 +13,8 @@ const truingAnalyse = (request) => { const { joint, ...analysis } = analyseSessi
 
 const HANDLERS = {
   trajectory: integrate,
+  // Trajectory's table and chart: the same, plus each optional effect's share (spin drift, Coriolis, Eötvös)
+  trajectoryWithContributions: integrateWithContributions,
   directHit: solveDirectHit,
   dangerZone: solveDangerZone,
   bcEstimate: estimateBC,

@@ -40,8 +40,10 @@ const CROSSWIND_FROM_RIGHT_RAD = Math.PI / 2;
 const MINUS = '−';
 
 // The setup as the card solves it: level, no spin drift, in `windSpeed`.
+// Never the Earth's own effects (Coriolis, local gravity): a card is not
+// tied to a place or a direction.
 function levelState(base, windSpeed) {
-  return { ...base, losAngleRad: 0, windSpeed, windAngleRad: CROSSWIND_FROM_RIGHT_RAD, spinDriftMode: 'off' };
+  return { ...base, losAngleRad: 0, windSpeed, windAngleRad: CROSSWIND_FROM_RIGHT_RAD, spinDriftMode: 'off', coriolisEnabled: false, localGravityEnabled: false };
 }
 
 // Whether the card offers the spin drift column: spin drift switched on in

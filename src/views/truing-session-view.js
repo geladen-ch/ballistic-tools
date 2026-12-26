@@ -13,6 +13,8 @@ import { loadUserRifles, saveUserRifle } from '../user-library.js';
 import { goToGuns } from '../guns-nav.js';
 import { goToLocations } from '../locations-nav.js';
 import { loadUserLocations } from '../location-library.js';
+import { isCoriolisEnabled } from '../earth-effects-prefs.js';
+import { shotLatitudeRad } from '../shot-position.js';
 import { loadRangeSolverLocationState } from '../range-solver-state.js';
 import { locationPickerButton } from '../ui/locations/location-picker-button.js';
 import { formatTargetSummary } from '../ui/locations/target-summary.js';
@@ -174,7 +176,11 @@ export function mount(container) {
       ...sessionConditionValues(),
       bcGainFactor: cartridge.bcGainFactor ?? 1,
       zeroDonorBallistics: rifle.getZeroDonorBallistics(),
-      zeroForSpinDrift: false
+      zeroForSpinDrift: false,
+      // Of the Earth's own effects only Coriolis goes into the fit (never local gravity), at the location's latitude or the
+      // device position; each target's direction comes with its shots' conditions (withTargetAzimuth).
+      coriolisEnabled: isCoriolisEnabled(),
+      latitudeRad: shotLatitudeRad(activeLocation)
     };
   }
 

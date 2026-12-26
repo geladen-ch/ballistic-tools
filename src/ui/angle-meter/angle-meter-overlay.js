@@ -18,6 +18,15 @@
 // video and crosshair stay as they are: the crosshair is symmetric and
 // marks the camera axis whichever way up.
 //
+// With `measureAzimuth` (the caller wants the target's direction) and the
+// Coriolis switch on (earth-effects-prefs.js), a second line shows
+// the camera's bearing from true north: the compass bearing (clinometer.js)
+// turned by the magnetic declination at `getDeclinationPosition()`
+// (magnetic-declination.js; asked after the permission request). Without that position the bearing is shown
+// and handed over as the compass gives it, and the note says so; without
+// a compass at all the line says that, and no azimuth is handed over.
+// Confirm then calls `onConfirm(elevationRad, azimuthRad | null)`.
+//
 // One layer appended to <body> above #app-dialog, not a route: the view
 // underneath keeps its state. Cancel, Escape, the browser's Back (a
 // same-URL history entry is pushed for it, so no hashchange — the hash
@@ -28,6 +37,8 @@ import { svgEl } from '../../svg.js';
 import { t } from '../../i18n.js';
 import { FIELD_UNITS, UNIT_GROUPS, FIELD_BOUNDS, siToDisplay, roundForDisplay, unitChoice } from '../../units.js';
 import { degToRad } from '../../quantity.js';
+import { trueFromMagneticRad } from '../../magnetic-declination.js';
+import { isCoriolisEnabled } from '../../earth-effects-prefs.js';
 import { requestWakeLock } from '../../wake-lock.js';
 import { getClinometerCalibration, setClinometerCalibration, clearClinometerCalibration } from '../../clinometer-calibration-prefs.js';
 import { startClinometer, sampleWindow } from './clinometer.js';
@@ -77,6 +88,13 @@ export function formatLosAngle(rad) {
   return `${sign}${Math.abs(shown).toFixed(choice.decimals)}${choice.label}`;
 }
 
+// "274.0°", in the azimuth field's own display unit and rounding.
+export function formatAzimuth(rad) {
+  const unit = UNIT_GROUPS[FIELD_UNITS.azimuth.group].defaultUnit;
+  const choice = unitChoice('azimuth', unit);
+  return `${roundForDisplay('azimuth', unit, siToDisplay('azimuth', rad, unit)).toFixed(choice.decimals)}${choice.label}`;
+}
+
 // Must run synchronously inside the opening tap: iOS only shows its
 // motion-access prompt from a user gesture. Everywhere else there is no
 // prompt and access is simply there.
@@ -109,8 +127,10 @@ function crosshair() {
   ]);
 }
 
-export function openAngleMeter({ onConfirm }) {
+export function openAngleMeter({ onConfirm, measureAzimuth: azimuthWanted = false, getDeclinationPosition = null }) {
   const permission = requestOrientationPermission(); // first — see above
+  const measureAzimuth = azimuthWanted && isCoriolisEnabled();
+  const declinationPosition = measureAzimuth && getDeclinationPosition ? getDeclinationPosition() : null;
 
   let open = true;
   let calibration = getClinometerCalibration();
@@ -150,6 +170,8 @@ export function openAngleMeter({ onConfirm }) {
   const note = el('p', { class: 'angle-meter-note' });
   let lastSample = null;
   const readout = el('div', { class: 'angle-meter-readout', text: '—' });
+  const azimuthReadout = el('div', { class: 'angle-meter-azimuth' });
+  azimuthReadout.style.display = measureAzimuth ? '' : 'none';
   const calibrateButton = el('button', { type: 'button', class: 'secondary angle-meter-link', text: t('angleMeter.calibrate') });
   const resetButton = el('button', { type: 'button', class: 'secondary angle-meter-link', text: t('angleMeter.resetCalibration') });
   const cancelButton = el('button', { type: 'button', class: 'secondary', text: t('angleMeter.cancel') });
@@ -163,6 +185,7 @@ export function openAngleMeter({ onConfirm }) {
     figure,
     el('div', { class: 'angle-meter-bottom' }, [
       readout,
+      azimuthReadout,
       el('div', { class: 'angle-meter-links' }, [calibrateButton, resetButton]),
       el('div', { class: 'angle-meter-actions' }, [cancelButton, confirmButton, takeReadingButton])
     ])
@@ -199,6 +222,20 @@ export function openAngleMeter({ onConfirm }) {
     return live.stats((s) => s.correctedRad, { outlierRad: LIVE_OUTLIER_RAD });
   }
 
+  // The target's bearing from true north (or magnetic, without a position
+  // to correct it with), [0, 2π); null without a compass.
+  function azimuthOf(stats) {
+    if (!measureAzimuth || stats.meanCompassRad == null) return null;
+    return declinationPosition ? trueFromMagneticRad(stats.meanCompassRad, declinationPosition) : stats.meanCompassRad;
+  }
+
+  function azimuthText(stats, ready) {
+    if (!ready) return t('angleMeter.azimuthLabel', { value: '—' });
+    const azimuthRad = azimuthOf(stats);
+    if (azimuthRad == null) return t('angleMeter.noCompass');
+    return t(declinationPosition ? 'angleMeter.azimuthLabel' : 'angleMeter.azimuthMagneticLabel', { value: formatAzimuth(azimuthRad) });
+  }
+
   function liveReady(stats) {
     return gotSample && !sensorErrorKey && stats.count >= MIN_LIVE_SAMPLES && stats.coveredMs >= MIN_LIVE_COVERED_MS;
   }
@@ -224,6 +261,7 @@ export function openAngleMeter({ onConfirm }) {
       confirmButton.style.display = 'none';
       takeReadingButton.style.display = sighting ? '' : 'none';
       takeReadingButton.disabled = sighting && calibrationStatus === 'position';
+      azimuthReadout.style.display = 'none';
       return;
     }
     root.classList.remove('sighting');
@@ -232,6 +270,8 @@ export function openAngleMeter({ onConfirm }) {
     const ready = liveReady(stats);
     const steady = ready && stats.stdElevationRad <= (lastSample && lastSample.source === 'gravity' ? STEADY_STD_GRAVITY_RAD : STEADY_STD_RAD);
     readout.textContent = ready ? formatLosAngle(stats.meanElevationRad) : '—';
+    azimuthReadout.style.display = measureAzimuth ? '' : 'none';
+    if (measureAzimuth) azimuthReadout.textContent = azimuthText(stats, ready);
     root.classList.toggle('steady', steady);
     instruction.textContent = sensorErrorKey ? t(sensorErrorKey) : t(steady ? 'angleMeter.steady' : 'angleMeter.aim');
     const noteKey = flashNoteKey || cameraErrorKey || (videoBlocked ? 'angleMeter.tapToStartCamera' : null) || (calibration ? null : 'angleMeter.notCalibrated');
@@ -460,6 +500,7 @@ export function openAngleMeter({ onConfirm }) {
 
   // While the confirmed angle is shown, any way out still hands it over.
   let resultRad = null;
+  let resultAzimuthRad = null;
   let resultTimer = null;
 
   function onKeyDown(evt) {
@@ -477,16 +518,20 @@ export function openAngleMeter({ onConfirm }) {
   // The confirmed angle in big numbers on black for RESULT_SHOW_MS (a tap
   // ends it sooner), then back to the page with it. The camera and
   // sensors stop straight away.
-  function showResult(valueRad) {
+  function showResult(valueRad, azimuthRad = null) {
     resultRad = valueRad;
+    resultAzimuthRad = azimuthRad;
     stopSensorsNow();
     stopCamera();
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
     const result = el('div', { class: 'angle-meter-result' }, [
       el('div', { class: 'angle-meter-result-value', text: formatLosAngle(valueRad) }),
-      el('div', { class: 'angle-meter-result-label', text: t('angleMeter.resultLabel') })
-    ]);
+      el('div', { class: 'angle-meter-result-label', text: t('angleMeter.resultLabel') }),
+      azimuthRad != null
+        ? el('div', { class: 'angle-meter-result-azimuth', text: t(declinationPosition ? 'angleMeter.azimuthLabel' : 'angleMeter.azimuthMagneticLabel', { value: formatAzimuth(azimuthRad) }) })
+        : null
+    ].filter(Boolean));
     stage.appendChild(result);
     root.classList.add('result');
     // after this tap: the Confirm tap is still bubbling up through root
@@ -516,7 +561,7 @@ export function openAngleMeter({ onConfirm }) {
     root.remove();
     document.documentElement.classList.remove('angle-meter-open');
     if (!fromHistory && history.state && history.state.angleMeter) history.back();
-    if (valueRad != null && onConfirm) onConfirm(valueRad);
+    if (valueRad != null && onConfirm) onConfirm(valueRad, resultAzimuthRad);
   }
 
   cancelButton.addEventListener('click', () => {
@@ -533,7 +578,7 @@ export function openAngleMeter({ onConfirm }) {
     const stats = liveStats();
     if (!liveReady(stats)) return;
     const { min, max } = FIELD_BOUNDS.losAngle;
-    showResult(Math.max(min, Math.min(max, stats.meanElevationRad)));
+    showResult(Math.max(min, Math.min(max, stats.meanElevationRad)), azimuthOf(stats));
   });
   takeReadingButton.addEventListener('click', () => takeSighting());
   calibrateButton.addEventListener('click', () => {

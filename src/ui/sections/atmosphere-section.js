@@ -7,6 +7,7 @@ import { sectionGroup } from '../section.js';
 import { loadAtmosphereState, saveAtmosphereState } from '../../shot-state.js';
 import { standardAtmosphereAt, altitudeFromPressurePa } from '../../engine/atmosphere.js';
 import { weatherBlock } from '../weather/weather-block.js';
+import { earthPositionBlock, earthPositionWanted } from '../earth-position-block.js';
 
 const DEFAULTS = {
   windSpeed: 0, windAngleRad: Math.PI / 2, tempC: 15, pressurePa: 101325, altitudeM: 0, humidity: 0.5,
@@ -58,9 +59,11 @@ const ATMOSPHERE_PRESETS = {
 // `onlineWeather` (Trajectory and Range Solver only; every other caller leaves it off): inserts the "Get weather"
 // block above temperature/pressure/humidity (src/ui/weather/weather-block.js). Its result is written into those
 // three fields like a preset would be, and the section lands on "Real conditions". `{ locationSource }` is Range
-// Solver's active-location hook for the coordinates checkbox and the save offer.
+// Solver's active-location hook for the coordinates checkbox and the save offer. Where that block is absent, the same
+// slot holds the position boxes the Earth effects need, while one of them is on (earth-position-block.js) — unless
+// `earthPosition: false`, for a caller that shows them as a block of its own.
 export function atmosphereSection({
-  slider = false, includeWind = true, presets = true, combinedWind = false, onlineWeather = null, onInput,
+  slider = false, includeWind = true, presets = true, combinedWind = false, onlineWeather = null, earthPosition = true, onInput,
   load = loadAtmosphereState, save = saveAtmosphereState
 } = {}) {
   const initial = { ...DEFAULTS, ...load() };
@@ -175,6 +178,12 @@ export function atmosphereSection({
     handleChange();
   }
   const weather = onlineWeather ? weatherBlock({ applyValues: applyWeather, locationSource: onlineWeather.locationSource ?? null }) : null;
+  // In the weather block's place when it is absent: the position the Earth effects need (earth-position-block.js).
+  // With the weather block on screen its own position boxes serve, so the two never show together.
+  // `earthPosition: false`: the caller shows that block on its own (Trajectory, as a section of its own).
+  const earthPositionNode = earthPosition && onlineWeather && !weather.usable && earthPositionWanted(onlineWeather.locationSource ?? null)
+    ? earthPositionBlock().node
+    : null;
 
   if (presetSelectEl) {
     presetSelectEl.addEventListener('change', () => {
@@ -204,6 +213,7 @@ export function atmosphereSection({
     ...(combinedWind ? [windCombined.node] : includeWind ? [windSpeedField.node, windAngleDial.node] : []),
     ...(presets ? [el('div', { class: 'field' }, [el('label', { i18n: 'fields.atmospherePreset' }), presetSelectEl]), altitudeField.node] : []),
     ...(weather ? [weather.node] : []),
+    ...(earthPositionNode ? [earthPositionNode] : []),
     tempField.node,
     pressureField.node,
     humidityField.node

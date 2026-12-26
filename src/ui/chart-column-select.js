@@ -1,5 +1,6 @@
 import { el } from '../dom.js';
 import { t } from '../i18n.js';
+import { displayChoice } from '../display-units.js';
 
 // Builds the "which column to plot" <select> shared by the Trajectory
 // chart and the Arsenal Comparison chart, from the same COLUMNS array
@@ -15,8 +16,10 @@ export function chartColumnSelect(columns, { id, energyChoice, velocityChoice, s
   // `chartable: false` (trajectory-columns.js's own dangerZone column) —
   // a combined, already-formatted string, not a number a line chart can
   // plot, so it never belongs in this picker at all.
-  const select = el('select', { id }, columns.filter((col) => col.chartable !== false).map((col) => (unitChoiceById[col.id]
-    ? el('option', { value: col.id, text: `${t(col.headerKey)} (${unitChoiceById[col.id].label})` })
+  // A column naming its own display group (`unitGroup`, e.g. the angular effect columns) shows that group's unit.
+  const choiceOf = (col) => unitChoiceById[col.id] ?? (col.unitGroup ? displayChoice(col.unitGroup) : null);
+  const select = el('select', { id }, columns.filter((col) => col.chartable !== false).map((col) => (choiceOf(col)
+    ? el('option', { value: col.id, text: `${t(col.headerKey)} (${choiceOf(col).label})` })
     : el('option', { value: col.id, i18n: col.headerKey }))));
   if (defaultColumnId) select.value = defaultColumnId;
   return select;

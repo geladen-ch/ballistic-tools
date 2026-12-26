@@ -71,7 +71,7 @@ import {
   loadRangeSolverLocationState, saveRangeSolverLocationState,
   markAtmosphereTouched
 } from '../range-solver-state.js';
-import { loadUserLocations, saveUserLocation, targetLosAngleRad } from '../location-library.js';
+import { loadUserLocations, saveUserLocation, targetLosAngleRad, targetAzimuthRad } from '../location-library.js';
 import { photoPickerButton } from '../ui/photo-picker-button.js';
 import { setPendingPlacement } from '../location-placement-nav.js';
 import { displayChoice, toDisplayUnit, fromDisplayUnit } from '../display-units.js';
@@ -79,6 +79,9 @@ import { fractionToPercent, linearToAngleAtRange } from '../quantity.js';
 import { logDiagnostic } from '../debug-log.js';
 import { requestWakeLock } from '../wake-lock.js';
 import { angleMeterButton } from '../ui/angle-meter/angle-meter-button.js';
+import { earthEffectsSwitches, isCoriolisEnabled } from '../earth-effects-prefs.js';
+import { shotPosition, shotLatitudeRad } from '../shot-position.js';
+import { onDevicePositionChange } from '../device-position-state.js';
 
 const DEFAULT_LOS_ANGLE_RAD = 0;
 const DEFAULT_WIND_ANGLE_RAD = Math.PI / 2; // full crosswind from the right
@@ -151,7 +154,7 @@ export function mount(container) {
   // ---- Manual target: range and line-of-sight angle ----
   const targetSaved = loadRangeSolverTargetState() || {};
   function saveTarget() {
-    saveRangeSolverTargetState({ rangeM: targetRangeField.getEngineValue(), losAngleRad: losAngleField.getEngineValue() });
+    saveRangeSolverTargetState({ rangeM: targetRangeField.getEngineValue(), losAngleRad: losAngleField.getEngineValue(), azimuthRad: azimuthField.getEngineValue() });
   }
   const distanceUnit = currentUnit('distance');
   const targetRangeField = inlineNumberField({
@@ -169,8 +172,31 @@ export function mount(container) {
     ariaLabel: t('fields.losAngle'),
     onInput: () => { saveTarget(); recompute(); }
   });
+  // The target's direction from true north, for the Coriolis effect: its
+  // own row under range and LoS, shown only while that Settings switch is
+  // on (read at mount, like the other Settings this view uses). Starts at
+  // 0° (north) — which, for the one part of the effect that depends on it
+  // (Eötvös, ∝ sin azimuth), is the same as not knowing it.
+  const coriolisOn = isCoriolisEnabled();
+  const azimuthField = inlineNumberField({
+    id: 'azimuth', ...FIELD_BOUNDS.azimuth, decimals: 0,
+    value: targetSaved.azimuthRad ?? 0,
+    adornment: t('fields.azimuthShort'),
+    ariaLabel: t('fields.azimuth'),
+    onInput: () => { saveTarget(); recompute(); }
+  });
+  const azimuthRow = el('div', { class: 'fire-azimuth-row' }, [azimuthField.node]);
+  azimuthRow.style.display = coriolisOn ? '' : 'none';
+  const dialedAzimuthRad = () => (coriolisOn ? azimuthField.getEngineValue() : null);
   const measureLosAngleButton = angleMeterButton({
-    onMeasure: (losAngleRad) => { losAngleField.setEngineValue(losAngleRad); saveTarget(); recompute(); }
+    measureAzimuth: true,
+    getPosition: () => shotPosition(activeLocation),
+    onMeasure: (losAngleRad, azimuthRad) => {
+      losAngleField.setEngineValue(losAngleRad);
+      if (azimuthRad != null) azimuthField.setEngineValue(azimuthRad);
+      saveTarget();
+      recompute();
+    }
   });
 
   // ---- Locations & Targets library: the active location and target ----
@@ -213,6 +239,7 @@ export function mount(container) {
     if (target) {
       targetRangeField.setEngineValue(target.rangeM);
       losAngleField.setEngineValue(targetLosAngleRad(target));
+      azimuthField.setEngineValue(targetAzimuthRad(target));
       saveTarget();
     }
     recompute();
@@ -237,7 +264,8 @@ export function mount(container) {
     if (!target) return;
     const diverged = (
       targetRangeField.getEngineValue() !== targetRangeField.peekRoundTrip(target.rangeM) ||
-      (!ignoringLos() && losAngleField.getEngineValue() !== losAngleField.peekRoundTrip(targetLosAngleRad(target)))
+      (!ignoringLos() && losAngleField.getEngineValue() !== losAngleField.peekRoundTrip(targetLosAngleRad(target))) ||
+      (coriolisOn && azimuthField.getEngineValue() !== azimuthField.peekRoundTrip(targetAzimuthRad(target)))
     );
     if (diverged) deselectTarget();
   }
@@ -410,7 +438,7 @@ export function mount(container) {
     }
     const { nominalStateBase, rangeM, losAngleRad } = hitProbabilityInputs;
     const shape = targetShapeOf(resolvedActiveTarget());
-    const { windSpeed, windAngleRad, spinDriftMode, zeroForSpinDrift, zeroDonorBallistics, ...shotState } = nominalStateBase;
+    const { windSpeed, windAngleRad, spinDriftMode, zeroForSpinDrift, zeroDonorBallistics, coriolisEnabled, localGravityEnabled, latitudeRad, ...shotState } = nominalStateBase;
     const key = JSON.stringify([shotState, rangeM, losAngleRad, shape, cartridgeExtras]);
     if (key === hitProbabilityKey) {
       updateHitProbabilityPanel();
@@ -471,7 +499,7 @@ export function mount(container) {
     scope: el('div', { class: 'fire-cell fire-cell-scope' }, [scopeView.node]),
     readout: el('div', { class: 'fire-cell fire-cell-readout' }, [readout]),
     flight: el('div', { class: 'fire-cell fire-cell-flight' }, [footer]),
-    manual: el('div', { class: 'fire-cell fire-cell-manual' }, [manualRow]),
+    manual: el('div', { class: 'fire-cell fire-cell-manual' }, [manualRow, azimuthRow]),
     list: el('div', { class: 'fire-cell fire-cell-list' }, [list.node]),
     wind: el('div', { class: 'fire-cell fire-cell-wind' }, [wind.node]),
     picker: el('div', { class: 'fire-cell fire-cell-picker' }, [picker.node]),
@@ -528,10 +556,10 @@ export function mount(container) {
     const ids = effectiveElementIds(resolved);
     const ctx = {
       paneWidth: pane.width, paneHeight: pane.height, vmin: Math.min(v.width, v.height),
-      pictureIcon: resolved.pictureIcon, ignoreLos: resolved.ignoreLos.effective
+      pictureIcon: resolved.pictureIcon, ignoreLos: resolved.ignoreLos.effective, azimuth: coriolisOn
     };
     const layout = fireLayoutFor(orientation, ids, ctx);
-    const key = JSON.stringify([orientation, ids, Math.round(pane.width), Math.round(pane.height), ctx.vmin, ctx.pictureIcon, ctx.ignoreLos]);
+    const key = JSON.stringify([orientation, ids, Math.round(pane.width), Math.round(pane.height), ctx.vmin, ctx.pictureIcon, ctx.ignoreLos, ctx.azimuth]);
     if (!force && key === layoutKey) return;
     layoutKey = key;
     const root = buildFireLayout(layout.tree, cells, layout.floorCtx);
@@ -697,7 +725,12 @@ export function mount(container) {
       // "Zeroed with a different cartridge" — see zero-donor.js and
       // rifle-section.js's own getZeroDonorBallistics(). null whenever the
       // selected cartridge doesn't borrow a sibling's zero.
-      zeroDonorBallistics: rifle.getZeroDonorBallistics()
+      zeroDonorBallistics: rifle.getZeroDonorBallistics(),
+      // The Earth's own effects (Settings), at the active location — or
+      // the device position without one (shot-position.js). Each target's
+      // direction is its own (solveClicks()).
+      ...earthEffectsSwitches(),
+      latitudeRad: shotLatitudeRad(activeLocation)
     };
   }
 
@@ -705,8 +738,8 @@ export function mount(container) {
   // (each with its own range/LoS, the same conditions otherwise). Returns
   // null on anything unsolvable rather than throwing, so the list can
   // skip just the bad row.
-  function solveClicks(nominalStateBase, targetRangeM, losAngleRad) {
-    const nominalState = { ...nominalStateBase, losAngleRad };
+  function solveClicks(nominalStateBase, targetRangeM, losAngleRad, azimuthRad = null) {
+    const nominalState = { ...nominalStateBase, losAngleRad, azimuthRad };
     let result;
     try {
       result = computeImpact(nominalState, targetRangeM);
@@ -751,7 +784,7 @@ export function mount(container) {
     if (!activeLocation || !resolved || !resolved.list.effective) return [];
     return orderedTargets(activeLocation)
       .map((target) => {
-        const solved = solveClicks(nominalStateBase, target.rangeM, effectiveLosRad(targetLosAngleRad(target)));
+        const solved = solveClicks(nominalStateBase, target.rangeM, effectiveLosRad(targetLosAngleRad(target)), target.azimuthRad ?? null);
         return {
           id: target.id,
           name: target.name || t('rangeSolverLocations.defaultTargetName', { n: defaultTargetNumber(activeLocation, target.id) }),
@@ -781,10 +814,11 @@ export function mount(container) {
     refreshScopeTarget();
     const nominalStateBase = buildNominalStateBase();
     const losAngleRad = effectiveLosRad(losAngleField.getEngineValue());
-    bdcState = { ...nominalStateBase, losAngleRad };
+    const azimuthRad = dialedAzimuthRad();
+    bdcState = { ...nominalStateBase, losAngleRad, azimuthRad };
     updateBdc();
     const targetRangeM = targetRangeField.getEngineValue();
-    const solved = solveClicks(nominalStateBase, targetRangeM, losAngleRad);
+    const solved = solveClicks(nominalStateBase, targetRangeM, losAngleRad, azimuthRad);
     hitProbabilityInputs = solved ? { nominalStateBase, rangeM: targetRangeM, losAngleRad } : null;
     updateHitProbability();
     if (!solved) {
@@ -933,8 +967,16 @@ export function mount(container) {
   }
   document.addEventListener('visibilitychange', handleVisibilityChange);
 
+  // Without a location latitude the device position is the Earth effects' latitude (shot-position.js): a new one
+  // (typed or a GPS fix, in the weather block or the Earth-effects position boxes) moves them with it.
+  const stopDevicePosition = onDevicePositionChange(() => {
+    const sw = earthEffectsSwitches();
+    if (!disposed && (sw.coriolisEnabled || sw.localGravityEnabled)) recompute();
+  });
+
   return () => {
     disposed = true;
+    stopDevicePosition();
     unsubscribeTab();
     unsubscribeConfig();
     landscapeQuery?.removeEventListener?.('change', onOrientation);

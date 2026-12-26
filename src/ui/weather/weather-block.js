@@ -8,18 +8,17 @@
 // Settings, where the check lives. SI inside; the fields convert at their edge.
 import { el } from '../../dom.js';
 import { t } from '../../i18n.js';
-import { unitField } from '../unit-field.js';
-import { FIELD_BOUNDS, formatFieldValue, UNIT_GROUPS } from '../../units.js';
+import { formatFieldValue, UNIT_GROUPS } from '../../units.js';
 import { getUnit } from '../../prefs.js';
-import { degToRad, sToMin } from '../../quantity.js';
+import { sToMin } from '../../quantity.js';
 import { isOnlineWeatherUsable } from '../../weather/runtime.js';
 import { createWeatherService, ALTITUDE_CHANGE_M } from '../../weather/service.js';
-import { parseLatLon, isValidPosition } from '../../weather/location.js';
+import { isValidPosition } from '../../weather/location.js';
 import { haversineM } from '../../weather/geo.js';
 import { getDevicePosition, setDevicePosition, isValidAltitude, DEFAULT_DEVICE_POSITION } from '../../device-position-state.js';
 import { formatCoordinates, hasCoordinates } from '../locations/coordinates-text.js';
 import { showStationDetails } from './station-details.js';
-import { gpsButton } from '../gps-button.js';
+import { positionInputs } from '../position-inputs.js';
 import { hintsFor as countryHintsFor, renderBlockHints } from './weather-hints.js';
 
 /** Range Solver's save offer: strictly more than this horizontally or vertically differs from the location's own. */
@@ -78,58 +77,16 @@ export function weatherBlock({ applyValues, locationSource = null, service = nul
   const startLoc = locationSource?.getLocation() ?? null;
   // A remembered value first, then the active location's own, then the built-in default (none where `defaultPosition` is null).
   const prefill = (own, fromLocation, fallback) => own ?? (Number.isFinite(fromLocation) ? fromLocation : (fallback ?? null));
-  const latSign = signToggleButton();
-  const lonSign = signToggleButton();
-  const latField = unitField({
-    id: 'latitudeRad', ...FIELD_BOUNDS.latitudeRad, step: degToRad(0.0001), optional: true, before: latSign,
-    value: prefill(saved.latRad, startLoc?.latitudeRad, defaultPosition?.latRad), onInput: () => positionEdited(),
+  const position = positionInputs({
+    latRad: prefill(saved.latRad, startLoc?.latitudeRad, defaultPosition?.latRad),
+    lonRad: prefill(saved.lonRad, startLoc?.longitudeRad, defaultPosition?.lonRad),
+    altitudeM: prefill(saved.altitudeM, startLoc?.altitudeM, defaultPosition?.altitudeM),
+    onEdited: (extra) => positionEdited(extra),
+    onGps: (patch) => setDevicePosition(patch),
+    onGpsEnd: () => update(),
   });
-  const lonField = unitField({
-    id: 'longitudeRad', ...FIELD_BOUNDS.longitudeRad, step: degToRad(0.0001), optional: true, before: lonSign,
-    value: prefill(saved.lonRad, startLoc?.longitudeRad, defaultPosition?.lonRad), onInput: () => positionEdited(),
-  });
-  wireSignToggle(latSign, latField.input);
-  wireSignToggle(lonSign, lonField.input);
-  const altField = unitField({
-    id: 'deviceAltitudeM', ...FIELD_BOUNDS.deviceAltitudeM, step: 10, optional: true,
-    value: prefill(saved.altitudeM, startLoc?.altitudeM, defaultPosition?.altitudeM), onInput: () => { positionEdited({ altitudeSource: 'manual' }); },
-  });
-  // Pasting "47.37, 8.54" into either coordinate box fills both.
-  for (const field of [latField, lonField]) {
-    field.input.addEventListener('paste', (event) => {
-      const text = event.clipboardData?.getData('text') ?? '';
-      const position = text && Number.isNaN(Number(text.trim())) ? parseLatLon(text) : null;
-      if (!position) return;
-      event.preventDefault();
-      latField.setEngineValue(position.latRad);
-      lonField.setEngineValue(position.lonRad);
-      positionEdited();
-    });
-  }
-  // ---- GPS ----
-  const gps = gpsButton({
-    onResult: ({ position, altitude, altitudeValid }) => {
-      latField.setEngineValue(position.latRad);
-      lonField.setEngineValue(position.lonRad);
-      const patch = {
-        latRad: position.latRad, lonRad: position.lonRad,
-        gps: { accuracyM: position.accuracyM, sigmaM: altitude?.sigmaM ?? null, fixes: altitude?.count ?? 0, at: Date.now() },
-      };
-      if (altitudeValid) {
-        altField.setEngineValue(altitude.heightM);
-        patch.altitudeM = altitude.heightM;
-        patch.altitudeSource = 'gps';
-      }
-      setDevicePosition(patch);
-    },
-    onEnd: () => update(),
-  });
-  const positionBox = el('div', { class: 'weather-position' }, [
-    el('div', { class: 'weather-position-coords' }, [latField.node, lonField.node]),
-    altField.node,
-    el('div', { class: 'field-action-row' }, [gps.button]),
-    gps.status,
-  ]);
+  const { latField, lonField, altField } = position;
+  const positionBox = position.node;
 
   // ---- Range Solver: use the location's own coordinates ----
   const useLocationBox = el('input', { type: 'checkbox', id: 'weather-use-location' });
@@ -307,22 +264,4 @@ export function weatherBlock({ applyValues, locationSource = null, service = nul
       Promise.resolve(svc.noteEdited?.()).catch(() => {});
     },
   };
-}
-
-// A ± button beside a coordinate box. Android keyboards (Gboard, Samsung) open a number pad without a minus key for a
-// number input, so a southern latitude or western longitude could not be typed there at all.
-function signToggleButton() {
-  const label = t('onlineWeather.tool.changeSign');
-  return el('button', { type: 'button', class: 'secondary weather-sign-toggle', title: label, 'aria-label': label }, ['±']);
-}
-
-// Flips the sign of the number in `input` and reports it as an edit, so validation and the field's onInput run.
-// A blank or unparseable box has no sign to flip and is left alone.
-function wireSignToggle(button, input) {
-  button.addEventListener('click', () => {
-    const raw = input.value.trim();
-    if (raw === '' || Number.isNaN(parseFloat(raw))) return;
-    input.value = raw.startsWith('-') ? raw.slice(1) : `-${raw}`;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
 }

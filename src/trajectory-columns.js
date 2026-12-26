@@ -7,7 +7,7 @@
 // the other one's internals.
 import { clicksForOffset, siToDisplay } from './units.js';
 import { getUnit } from './prefs.js';
-import { toDisplayUnit } from './display-units.js';
+import { toDisplayUnit, displayChoice } from './display-units.js';
 import { radToMrad, radToMoa, linearToAngleAtRange } from './quantity.js';
 
 // `value` returns the raw number (a table's own rendering derives its
@@ -60,6 +60,28 @@ export const COLUMNS = [
   // fresh on every call rather than closed over, since this is a
   // module-level array shared across every view that imports it.
   { id: 'energy', headerKey: 'trajectory.colEnergy', default: false, decimals: 0, value: (p, ctx) => siToDisplay('energy', 0.5 * ctx.massKg * p.velocity * p.velocity, getUnit('energy')) },
+  // Each optional effect's share of the windage/drop columns (see
+  // engine/effect-contributions.js), as an angle in the user's angular
+  // unit (Settings → Units: mrad or MOA), with the same signs as the
+  // windage/elevation mrad columns. `contribution` names the flag a
+  // trajectory's own `contributions` must have set for the column to be
+  // offered at all (the effect on, and computable) — a view without such
+  // a trajectory (Arsenal's comparison) never offers them. `unitGroup`:
+  // the display group whose unit label the header and chart picker show.
+  ...[
+    { id: 'spinDrift', headerKey: 'trajectory.colSpinDrift', contribution: 'spinDrift', field: 'spinDriftM' },
+    { id: 'coriolis', headerKey: 'trajectory.colCoriolis', contribution: 'coriolis', field: 'coriolisWindageM' },
+    { id: 'eotvos', headerKey: 'trajectory.colEotvos', contribution: 'eotvos', field: 'eotvosDropM' }
+  ].map(({ field, ...col }) => ({
+    ...col,
+    default: false,
+    unitGroup: 'angleDispersion',
+    get decimals() { return displayChoice('angleDispersion').decimals; },
+    value: (p) => {
+      if (!Number.isFinite(p[field])) throw new Error(`${col.id} not available for this row`);
+      return toDisplayUnit('angleDispersion', linearToAngleAtRange(p[field], p.range));
+    }
+  })),
   // ctx.dangerZoneText: Map<range, string> — populated by
   // trajectory-view.js's recomputeDangerZone(), keyed by the exact same
   // p.range values this table's own points carry. A missing entry (not

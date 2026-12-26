@@ -1,10 +1,11 @@
 // Pure point-mass exterior ballistics: no DOM, no `self` — importable by a
 // worker, the main thread, or a Node test runner without modification.
-import { GRAVITY, LBIN2_TO_KGM2, TRANSONIC_LO, TRANSONIC_HI, H_COARSE, H_FINE, MAX_STEPS } from './constants.js';
+import { LBIN2_TO_KGM2, TRANSONIC_LO, TRANSONIC_HI, H_COARSE, H_FINE, MAX_STEPS } from './constants.js';
 import { DRAG_TABLES, makeCdLookup } from './drag-tables.js';
 import { airDensity, speedOfSound, temperatureAtHeightDelta, icaoStandardPressurePa } from './atmosphere.js';
 import { resolveSpinDrift, spinDriftM, resolveSpinDriftMode } from './spin-drift.js';
 import { makeStepper4dof } from './trajectory-4dof.js';
+import { resolveEarthEffects, coriolisAcceleration } from './earth-effects.js';
 
 // Builds the RK4 step function for one fixed set of shot conditions (bc,
 // wind, atmosphere). Reused by the zero-angle solver (many short
@@ -109,15 +110,29 @@ export function makeStepper(state) {
   const windX = -windSpeed * Math.cos(windAngleRad);
   const windZ = windSpeed * Math.sin(windAngleRad);
 
+  // Gravity (standard, or local when that switch is on) and the Earth's
+  // rotation (null unless Coriolis is on) — see earth-effects.js. Coriolis
+  // acts on the ground-frame velocity, not the air-relative one.
+  const { gravity, omega } = resolveEarthEffects(state);
+
   function derivatives(vx, vy, vz, kConst, speedSound) {
     const relVx = vx - windX, relVz = vz - windZ;
     const speed = Math.sqrt(relVx * relVx + vy * vy + relVz * relVz);
     const mach = speed / speedSound;
     const cd = cdAt(mach);
     const dragAccel = kConst * cd * speed;
+    if (omega) {
+      const c = coriolisAcceleration(omega, vx, vy, vz);
+      return {
+        ax: -dragAccel * relVx + c.ax,
+        ay: -dragAccel * vy - gravity + c.ay,
+        az: -dragAccel * relVz + c.az,
+        mach
+      };
+    }
     return {
       ax: -dragAccel * relVx,
-      ay: -dragAccel * vy - GRAVITY,
+      ay: -dragAccel * vy - gravity,
       az: -dragAccel * relVz,
       mach
     };
@@ -317,6 +332,16 @@ export function solveZeroAngle(state, { maxIter = 20, tolM = 1e-5 } = {}) {
   return theta1;
 }
 
+// Effects that belong to the shot, never to the zero: the rifle was
+// zeroed on some other day, facing some other way, so the Earth's rotation
+// at this shot's azimuth has no place in it (the zero range's own share of
+// it is at most a few hundredths of a mrad). Local gravity, unlike this,
+// stays in the zero: it is a property of the place, like the air. Shared
+// with truing-session.js's own zero solve.
+export function withoutShotOnlyEffects(zeroState) {
+  return zeroState.coriolisEnabled ? { ...zeroState, coriolisEnabled: false } : zeroState;
+}
+
 // The air fields a cartridge's `zeroAtmosphere` ({ tempC, pressurePa,
 // humidity, altitudeM }, see the Arsenal cartridge form) replaces in a
 // zero solve.
@@ -336,7 +361,7 @@ const ZERO_AIR_KEYS = ['tempC', 'pressurePa', 'humidity', 'altitudeM'];
 // state with the donor's ballistics merged over it; everything else,
 // sight height and zero range included, is `state`'s own.
 function flatCalmZeroState(state, base = state) {
-  const zeroState = { ...base, losAngleRad: 0, windSpeed: 0, windAngleRad: Math.PI / 2 };
+  const zeroState = withoutShotOnlyEffects({ ...base, losAngleRad: 0, windSpeed: 0, windAngleRad: Math.PI / 2 });
   const zeroAtmosphere = base.zeroAtmosphere;
   if (zeroAtmosphere) {
     for (const k of ZERO_AIR_KEYS) if (zeroAtmosphere[k] != null) zeroState[k] = zeroAtmosphere[k];

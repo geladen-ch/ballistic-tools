@@ -294,7 +294,7 @@ test('the trajectory chart has a column selector offering every table column, de
   assert.deepEqual(optionValues, [
     'drop', 'windage', 'elevClicks', 'windClicks', 'elevMrad', 'windMrad',
     'elevMOA', 'windMOA', 'velocity', 'tof', 'mach', 'energy'
-  ]);
+  ], 'the spin drift, Coriolis and Eötvös columns only while those effects are on and computable');
 });
 
 test('switching the chart column does not throw, even before any computed data has arrived', () => {

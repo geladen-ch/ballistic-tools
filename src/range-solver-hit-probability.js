@@ -62,7 +62,7 @@ export function ownErrorsFromCartridge(extras) {
 const totalOf = (zones) => Math.min(1, Math.max(0, zones.reduce((sum, z) => sum + z.probability, 0)));
 
 // `nominalStateBase`: the Range Solver's shot state without the target's
-// line of sight (its wind and spin drift are replaced here: the engine
+// line of sight (its wind, spin drift and Earth effects are replaced here: the engine
 // measures the wind error against a still-air nominal, and leaves spin
 // drift out, as Hit Probability does). `shape`: the target's shape
 // (target-shape.js), whose sizes a user-sized target's scoring function
@@ -76,7 +76,9 @@ export function rangeSolverHitProbability({
   const nominalState = {
     ...nominalStateBase, losAngleRad,
     windSpeed: 0, windAngleRad: Math.PI / 2,
-    spinDriftMode: 'off', zeroForSpinDrift: false, zeroDonorBallistics: null
+    spinDriftMode: 'off', zeroForSpinDrift: false, zeroDonorBallistics: null,
+    // the Earth's effects move the point of impact, not the spread: left out, as in Hit Probability
+    coriolisEnabled: false, localGravityEnabled: false
   };
   let result;
   try {

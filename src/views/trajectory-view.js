@@ -10,13 +10,14 @@ import { columnToggles } from '../ui/column-toggles.js';
 import { zoomRangeSlider } from '../ui/zoom-range-slider.js';
 import { siToDisplay, displayToSI, unitChoice, convertAngularValue, UNIT_GROUPS, FIELD_BOUNDS, formatFieldValue } from '../units.js';
 import { displayChoice, toDisplayUnit } from '../display-units.js';
-import { degToRad, radToDeg, radToMrad, angleToLinearAtRange, linearToAngleAtRange } from '../quantity.js';
+import { degToRad, radToDeg, radToMrad, angleToLinearAtRange, linearToAngleAtRange, fractionToPercent } from '../quantity.js';
 import { getUnit } from '../prefs.js';
 import { sectionGroup } from '../ui/section.js';
 import { loadColumnVisibility, saveColumnVisibility } from '../table-columns.js';
 import { applyI18nText, i18nSpan, t } from '../i18n.js';
 import { LineChart } from '../vendor/chartist/index.js';
 import { chartColumnSelect as buildChartColumnSelect, lineOfSightSeries, lineOfSightLegendItem } from '../ui/chart-column-select.js';
+import { availableContributions } from '../engine/effect-contributions.js';
 import { COLUMNS, CHART_POINTS_TARGET, MIN_ZOOM_WINDOW_M, CHART_DENSE_RANGE_STEP_M, resampleChartPoints, thinChartLabels } from '../trajectory-columns.js';
 import { downloadButton } from '../ui/download-button.js';
 import { copyButton } from '../ui/copy-button.js';
@@ -26,8 +27,13 @@ import { downloadFile } from '../download.js';
 import { getFieldSeparator, getDecimalSeparator } from '../csv-prefs.js';
 import { getSpinDriftMode } from '../spin-drift-prefs.js';
 import { isZeroForSpinDriftEnabled } from '../zero-spin-drift-prefs.js';
+import { earthEffectsSwitches, isCoriolisEnabled } from '../earth-effects-prefs.js';
+import { earthEffectsStatus, resolveEarthEffects } from '../engine/earth-effects.js';
+import { GRAVITY } from '../engine/constants.js';
+import { shotLatitudeRad } from '../shot-position.js';
+import { onDevicePositionChange } from '../device-position-state.js';
+import { earthPositionBlock, earthPositionShown } from '../ui/earth-position-block.js';
 import { canComputeStability } from '../engine/stability.js';
-import { collapsibleHint } from '../ui/collapsible-hint.js';
 import { loadTrajectoryInputsState, saveTrajectoryInputsState } from '../trajectory-state.js';
 import { tabSwitcher } from '../ui/section-tabs.js';
 import { printableCardPanel } from '../ui/printable-card/card-panel.js';
@@ -46,36 +52,58 @@ export function mount(container) {
 
   const status = el('div', { class: 'status', i18n: 'common.idle' });
 
-  // Spin drift's own status line — shown only while the Settings toggle
-  // (spin-drift-prefs.js) is on; hidden entirely otherwise, same as
-  // before this feature existed. Built once (not per-recompute) so the
-  // "could not be calculated" hint's own expand/collapse state survives
-  // repeated recomputes, mirroring stability-indicator.js's own reasoning.
-  const spinDriftHelpToggle = collapsibleHint({
-    toggleLabel: t('stability.unknownHintToggle'),
-    hintText: t('stability.unknownHint')
-  });
-  const spinDriftStatusLine = el('span', { class: 'hint' });
-  const spinDriftHint = el('div', {}, [
-    el('div', { class: 'hint-row' }, [spinDriftStatusLine, spinDriftHelpToggle.button]),
-    spinDriftHelpToggle.hint
-  ]);
-  spinDriftHint.style.display = 'none';
+  // The optional effects' status lines at the foot of the inputs, one per
+  // effect whose Settings switch is on: what it adds to windage or
+  // elevation, or — when it cannot be calculated — which inputs are
+  // missing. Evaluated fresh against whatever readState() currently
+  // reports, independent of the computation's own success or failure:
+  // whether an effect applies is a function of the shot setup alone.
+  const statusLine = () => el('p', { class: 'hint' });
+  const spinDriftHint = statusLine();
+  const coriolisStatusLine = statusLine();
+  const eotvosStatusLine = statusLine();
+  const localGravityStatusLine = statusLine();
+  for (const line of [spinDriftHint, coriolisStatusLine, eotvosStatusLine, localGravityStatusLine]) line.style.display = 'none';
+  const missingText = (keys) => keys.map((k) => t(`trajectory.missing.${k}`)).join(', ');
+  const showLine = (line, text) => {
+    line.style.display = text ? '' : 'none';
+    if (text) line.textContent = text;
+  };
+  // The inputs spin drift needs (the same five as stability.js's Miller Sg).
+  const SPIN_DRIFT_INPUTS = [['massKg', 'mass'], ['caliberM', 'caliber'], ['lengthM', 'length'], ['muzzleVelocity', 'muzzleVelocity'], ['riflingTwistM', 'twist']];
+  // "+0.03 %" / "−0.03 %" / "0.00 %": local gravity against the standard value.
+  function gravityCorrectionText(gravity) {
+    const pct = Number(fractionToPercent(gravity / GRAVITY - 1).toFixed(2));
+    const sign = pct > 0 ? '+' : pct < 0 ? '−' : '';
+    return `${sign}${Math.abs(pct).toFixed(2)} %`;
+  }
 
-  // Evaluated fresh against whatever readState() currently reports —
-  // independent of the trajectory computation's own success/failure,
-  // since spin-drift availability is purely a function of the shot
-  // config, not of the integration itself.
   function refreshSpinDriftHint() {
-    if (getSpinDriftMode() === 'off') {
-      spinDriftHint.style.display = 'none';
-      return;
+    if (getSpinDriftMode() === 'off') { showLine(spinDriftHint, null); return; }
+    const state = readState();
+    const missing = canComputeStability(state) ? [] : SPIN_DRIFT_INPUTS.filter(([k]) => !(state[k] > 0)).map(([, key]) => key);
+    showLine(spinDriftHint, missing.length ? t('trajectory.spinDriftUnavailable', { missing: missingText(missing) }) : t('trajectory.spinDriftIncluded'));
+  }
+
+  function refreshEarthEffectsHint() {
+    const state = readState();
+    const status = earthEffectsStatus(state);
+    if (status.coriolis === 'off') {
+      showLine(coriolisStatusLine, null);
+      showLine(eotvosStatusLine, null);
+    } else {
+      const noLatitude = status.coriolis === 'unavailable';
+      showLine(coriolisStatusLine, noLatitude
+        ? t('trajectory.coriolisUnavailable', { missing: missingText(['latitude']) })
+        : t('trajectory.coriolisIncluded'));
+      const eotvosMissing = [...(noLatitude ? ['latitude'] : []), ...(Number.isFinite(state.azimuthRad) ? [] : ['azimuth'])];
+      showLine(eotvosStatusLine, eotvosMissing.length
+        ? t('trajectory.eotvosUnavailable', { missing: missingText(eotvosMissing) })
+        : t('trajectory.eotvosIncluded'));
     }
-    spinDriftHint.style.display = '';
-    const computable = canComputeStability(readState());
-    spinDriftStatusLine.textContent = t(computable ? 'trajectory.spinDriftIncluded' : 'trajectory.spinDriftUnavailable');
-    spinDriftHelpToggle.button.style.display = computable ? 'none' : '';
-    if (computable) spinDriftHelpToggle.collapse();
+    if (status.localGravity === 'off') showLine(localGravityStatusLine, null);
+    else if (status.localGravity === 'unavailable') showLine(localGravityStatusLine, t('trajectory.localGravityUnavailable', { missing: missingText(['latitude']) }));
+    else showLine(localGravityStatusLine, t('trajectory.localGravityIncluded', { correction: gravityCorrectionText(resolveEarthEffects(state).gravity) }));
   }
 
   const headerRow = el('tr');
@@ -181,6 +209,7 @@ export function mount(container) {
       maxRange: maxRangeField.getEngineValue(),
       rangeStep: rangeStepField.getEngineValue(),
       losAngleRad: losAngleField.getEngineValue(),
+      azimuthRad: azimuthField.getEngineValue(),
       targetHeightM: targetHeightField.getEngineValue(),
       aimingPoint: aimingPointSelect.value,
       zeroRangeOverrideM: zeroRangeOverrideField.getEngineValue(),
@@ -228,10 +257,25 @@ export function mount(container) {
   const losAngleField = unitField({
     id: 'losAngle', ...FIELD_BOUNDS.losAngle, step: degToRad(1), value: savedInputs.losAngleRad ?? 0,
     after: angleMeterButton({
-      onMeasure: (losAngleRad) => { losAngleField.setEngineValue(losAngleRad); handleShotInputChange(); persistInputs(); }
+      measureAzimuth: true,
+      onMeasure: (losAngleRad, azimuthRad) => {
+        losAngleField.setEngineValue(losAngleRad);
+        if (azimuthRad != null) azimuthField.setEngineValue(azimuthRad);
+        handleShotInputChange();
+        persistInputs();
+      }
     }),
     onInput: () => { handleShotInputChange(); persistInputs(); }
   });
+  // The shot's direction from true north, for the Coriolis effect —
+  // optional (blank: the horizontal part only), shown only while that
+  // Settings switch is on. View-local and persisted like losAngle.
+  const coriolisOn = isCoriolisEnabled();
+  const azimuthField = unitField({
+    id: 'azimuth', ...FIELD_BOUNDS.azimuth, step: degToRad(1), value: savedInputs.azimuthRad ?? null, optional: true,
+    onInput: () => { handleShotInputChange(); persistInputs(); }
+  });
+  azimuthField.node.style.display = coriolisOn ? '' : 'none';
   // The target this shot is being sized against for the direct-hit solve
   // below (see engine/trajectory.js's solveDirectHit()) — its own inputs,
   // not part of the shared cartridge/rifle/atmosphere shot config, so they
@@ -263,7 +307,10 @@ export function mount(container) {
   const cartridge = cartridgeSection({ onInput: handleShotInputChange });
   const rifle = rifleSection({ onInput: handleShotInputChange, onLibraryCartridgeChange: cartridge.setLibraryCartridge });
   const guns = gunsSummary({ bare: true });
-  const atmosphere = atmosphereSection({ combinedWind: true, onlineWeather: {}, onInput: handleShotInputChange });
+  const atmosphere = atmosphereSection({ combinedWind: true, onlineWeather: {}, earthPosition: false, onInput: handleShotInputChange });
+  // The position the Earth effects need, as a block of its own (not part of the atmosphere), while the weather block,
+  // whose own position boxes would serve, is absent — see earth-position-block.js.
+  const positionSection = earthPositionShown() ? sectionGroup('sections.geoPositionHeading', [earthPositionBlock().node]) : null;
 
   // Optional "for this tool only" stand-in for the rifle's own configured
   // zero range (see rifle-section.js's zeroRangeField) — blank (the
@@ -309,10 +356,14 @@ export function mount(container) {
     maxRangeField.node,
     rangeStepField.node,
     losAngleField.node,
+    azimuthField.node,
     target,
-    el('div', { class: 'trajectory-atmosphere' }, [atmosphere.node]),
+    el('div', { class: 'trajectory-atmosphere' }, [atmosphere.node, positionSection]),
     status,
-    spinDriftHint
+    spinDriftHint,
+    coriolisStatusLine,
+    eotvosStatusLine,
+    localGravityStatusLine
   ]);
 
   // The Range column must be shown in the same distance unit maxRange and
@@ -349,6 +400,14 @@ export function mount(container) {
     }
   });
 
+  // The optional effects' own columns (spin drift, Coriolis, Eötvös — see
+  // trajectory-columns.js's `contribution`) exist only while the effect is
+  // on and computable for the current inputs: otherwise their checkbox,
+  // header, cells and chart option are hidden, the user's choice kept.
+  let contributionsNow = { spinDrift: false, coriolis: false, eotvos: false };
+  const columnAvailable = (col) => !col.contribution || !!contributionsNow[col.contribution];
+  const shownColumns = () => COLUMNS.filter((col) => toggles.isVisible(col.id) && columnAvailable(col));
+
   // === Chart: any column vs. distance, with its own zoom/pan ===
   //
   // Deliberately a *separate* engine call from the table's own, not a
@@ -375,6 +434,35 @@ export function mount(container) {
   // real column at a time and that column's identity is already given by
   // chartColumnSelect itself.
   const chartLegend = el('div', { class: 'chart-legend' });
+
+  const contributionOptions = new Map([...chartColumnSelect.childNodes]
+    .map((o) => [o.value ?? o.attributes?.value, o])
+    .filter(([id]) => COLUMNS.some((c) => c.contribution && c.id === id)));
+  function updateContributionAvailability() {
+    let state;
+    try { state = readState(); } catch { return; }
+    const next = availableContributions(state);
+    const changed = Object.keys(next).some((k) => next[k] !== contributionsNow[k]);
+    contributionsNow = next;
+    // Unavailable chart options are taken out of the picker rather than hidden (Safari shows a hidden <option>); they
+    // are the last chartable columns, so putting the available ones back at the end keeps the table's order.
+    for (const col of COLUMNS) {
+      if (!col.contribution) continue;
+      toggles.setAvailable(col.id, columnAvailable(col));
+      const option = contributionOptions.get(col.id);
+      if (option && option.parentNode) option.parentNode.removeChild(option);
+    }
+    for (const col of COLUMNS) {
+      const option = col.contribution && columnAvailable(col) ? contributionOptions.get(col.id) : null;
+      if (option) chartColumnSelect.appendChild(option);
+    }
+    const selected = COLUMNS.find((c) => c.id === chartColumnSelect.value);
+    if (selected && !columnAvailable(selected)) {
+      chartColumnSelect.value = 'drop';
+      renderChart(lastChartPoints, 'drop');
+    }
+    if (changed) renderHeader();
+  }
 
   let chart = null;
   let denseChartPoints = [];
@@ -629,7 +717,7 @@ export function mount(container) {
   async function recomputeChart() {
     const id = ++latestChartRequestId;
     try {
-      const { points, launchAngleRad } = await pool.run('trajectory', { ...readState(), rangeStep: CHART_DENSE_RANGE_STEP_M });
+      const { points, launchAngleRad } = await pool.run('trajectoryWithContributions', { ...readState(), rangeStep: CHART_DENSE_RANGE_STEP_M });
       if (id !== latestChartRequestId) return; // superseded by a newer input
       denseChartPoints = points;
       applyZoom();
@@ -810,7 +898,12 @@ export function mount(container) {
       // "Zeroed with a different cartridge" — see zero-donor.js and
       // rifle-section.js's own getZeroDonorBallistics(). null whenever the
       // selected cartridge doesn't borrow a sibling's zero.
-      zeroDonorBallistics: rifle.getZeroDonorBallistics()
+      zeroDonorBallistics: rifle.getZeroDonorBallistics(),
+      // The Earth's own effects (Settings), at the device position
+      // (shot-position.js); the direction only while Coriolis is on.
+      ...earthEffectsSwitches(),
+      latitudeRad: shotLatitudeRad(),
+      azimuthRad: coriolisOn ? azimuthField.getEngineValue() : null
     };
   }
 
@@ -837,9 +930,8 @@ export function mount(container) {
       document.createTextNode(` (${distanceChoice.label})`)
     ]));
     const unitChoiceById = { energy: energyChoice, velocity: velocityChoice, drop: smallLengthChoice, windage: smallLengthChoice };
-    for (const col of COLUMNS) {
-      if (!toggles.isVisible(col.id)) continue;
-      const choice = unitChoiceById[col.id];
+    for (const col of shownColumns()) {
+      const choice = unitChoiceById[col.id] ?? (col.unitGroup ? displayChoice(col.unitGroup) : null);
       if (choice) {
         headerRow.appendChild(el('th', {}, [
           i18nSpan(col.headerKey),
@@ -852,7 +944,7 @@ export function mount(container) {
   }
 
   function renderRows(points) {
-    const visibleColumns = COLUMNS.filter((col) => toggles.isVisible(col.id));
+    const visibleColumns = shownColumns();
     const formatCtx = { clickSettings: rifle.getClickSettings(), massKg: cartridge.getValues().massKg, dangerZoneText };
 
     clear(tableBody);
@@ -891,7 +983,7 @@ export function mount(container) {
   // Shared by the download button and the copy-to-clipboard button below
   // so the two can never drift into showing different data.
   function buildTableCsvText() {
-    const visibleColumns = COLUMNS.filter((col) => toggles.isVisible(col.id));
+    const visibleColumns = shownColumns();
     const formatCtx = { clickSettings: rifle.getClickSettings(), massKg: cartridge.getValues().massKg, dangerZoneText };
     const fieldSeparator = getFieldSeparator();
     const decimalSeparator = getDecimalSeparator();
@@ -912,7 +1004,9 @@ export function mount(container) {
             `${t('trajectory.colDangerZoneExit')}${dangerZoneUnitSuffix}`,
             `${t('trajectory.colDangerZoneSpan')}${dangerZoneUnitSuffix}`
           ]
-        : [unitChoiceById[col.id] ? `${t(col.headerKey)} (${unitChoiceById[col.id].label})` : t(col.headerKey)])
+        : [(unitChoiceById[col.id] ?? (col.unitGroup ? displayChoice(col.unitGroup) : null))
+          ? `${t(col.headerKey)} (${(unitChoiceById[col.id] ?? displayChoice(col.unitGroup)).label})`
+          : t(col.headerKey)])
     ];
     const rows = lastPoints.map((p) => {
       const displayRange = siToDisplay('range', p.range, distanceUnit);
@@ -957,7 +1051,8 @@ export function mount(container) {
     applyI18nText(status, 'common.computing');
     status.className = 'status';
     try {
-      const { points, launchAngleRad } = await pool.run('trajectory', readState());
+      updateContributionAvailability();
+      const { points, launchAngleRad } = await pool.run('trajectoryWithContributions', readState());
       if (id !== latestRequestId) return; // superseded by a newer input
       applyI18nText(status, 'trajectory.statusOk', {
         count: points.length, angle: radToDeg(launchAngleRad).toFixed(3), angleMrad: radToMrad(launchAngleRad).toFixed(2)
@@ -965,6 +1060,7 @@ export function mount(container) {
       status.className = 'status ok';
       render(points);
       refreshSpinDriftHint();
+      refreshEarthEffectsHint();
       scheduleRecomputeDangerZone();
     } catch (err) {
       if (id !== latestRequestId) return;
@@ -977,7 +1073,13 @@ export function mount(container) {
   recomputeChart();
   recomputeDirectHit();
 
+  // The device position is this tool's latitude: a new one (typed, or a
+  // GPS fix in the weather block) moves the Earth effects with it.
+  const earthEffectsOn = () => { const sw = earthEffectsSwitches(); return sw.coriolisEnabled || sw.localGravityEnabled; };
+  const stopDevicePosition = onDevicePositionChange(() => { if (earthEffectsOn()) handleShotInputChange(); });
+
   return () => {
+    stopDevicePosition();
     card.dispose();
     latestRequestId++; // invalidate any in-flight response after unmount
     latestChartRequestId++;

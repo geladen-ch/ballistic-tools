@@ -46,9 +46,7 @@ reporters, and everyone else who helped shape this suite.
 
 This app's ballistics calculations draw on published work by:
 
-- **Robert L. McCoy**, *Modern Exterior Ballistics*, 2nd ed., Schiffer
-  Publishing (2012) — the Modified Point-Mass (4-DOF) trajectory model
-  behind spin drift's Advanced mode (Settings → Spin drift calculation).
+- **Robert L. McCoy**, *Modern Exterior Ballistics*, 2nd ed., Schiffer Publishing (2012) — the Modified Point-Mass (4-DOF) trajectory model behind spin drift's Advanced mode (Settings → Spin drift calculation).
 - **Bryan Litz**, *Applied Ballistics for Long-Range Shooting*, 3rd ed., Applied Ballistics, LLC (2015) — the empirical spin-drift formula behind Simple mode.
 - **Don Miller** — the twist-rate stability formula (Miller's Twist Rule)
   used throughout the app.
@@ -99,6 +97,10 @@ The optional online weather feature uses open data.
 - Stations in Denmark, Greenland and the Faroe Islands: [Danish Meteorological Institute (DMI)](https://www.dmi.dk/friedata/dokumentation/terms-of-use), licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); raw observations, converted to your altitude and combined with other stations.
 - Canadian stations: Data Source: Environment and Climate Change Canada, NAV CANADA and partner networks (provincial and other agencies, named in each station report). Contains information licenced under the [Data Server End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/) of Environment and Climate Change Canada.
 - Heights above sea level from GPS are corrected with a compact spherical-harmonic fit of the EGM2008 geoid (US National Geospatial-Intelligence Agency), whose published grid is distributed through the PROJ project.
+
+## True north
+
+The camera clinometer turns its compass bearing into a bearing from true north with the World Magnetic Model (WMM2025) of the US National Oceanic and Atmospheric Administration's [National Centers for Environmental Information (NOAA NCEI)](https://www.ncei.noaa.gov/products/world-magnetic-model), produced jointly with the British Geological Survey (public domain).
 
 ## Fonts
 

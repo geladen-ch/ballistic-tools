@@ -147,7 +147,7 @@ test('tapping a pin in select mode selects that target immediately and navigates
 
   assert.equal(location.hash, '#/range-solver');
   assert.deepEqual(loadRangeSolverLocationState(), { locationId: loc.id, targetId: t2.id });
-  assert.deepEqual(loadRangeSolverTargetState(), { rangeM: 300, losAngleRad: degToRad(-5) });
+  assert.deepEqual(loadRangeSolverTargetState(), { rangeM: 300, losAngleRad: degToRad(-5), azimuthRad: 0 });
 
   cleanup();
 });

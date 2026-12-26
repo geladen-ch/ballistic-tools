@@ -810,6 +810,9 @@ html.range-solver-mode.range-solver-fire-active #view {
 .fire-cell-narrow .target-params-row > :nth-child(3) .inline-number-adornment { display: none; }
 .fire-cell-narrow .inline-number-row { padding-inline: 10px; }
 .target-params-row button.angle-meter-button { width: 40px; height: 40px; }
+/* The target-azimuth row (Coriolis on): one field across the cell, under range and LoS. */
+.fire-azimuth-row { display: flex; margin-top: 8px; }
+.fire-azimuth-row .inline-number-field { margin-bottom: 0; flex: 1 1 0; min-width: 0; }
 /* The prominent picture icon: accent, full touch size. */
 .target-params-row button.photo-picker-button.prominent {
   width: 40px; height: 40px; align-self: center; flex: none;
@@ -2450,6 +2453,7 @@ html.angle-meter-open { zoom: 1 !important; --ui-zoom: 1 !important; }
   color: var(--angle-meter-steady);
 }
 .angle-meter-result-label { font-size: 18px; opacity: 0.8; }
+.angle-meter-result-azimuth { margin-top: 18px; font-size: clamp(28px, 8vmin, 48px); font-weight: 700; font-variant-numeric: tabular-nums; }
 .angle-meter-figure {
   flex: 1 1 auto;
   min-height: 0;
@@ -2484,6 +2488,13 @@ html.angle-meter-open { zoom: 1 !important; --ui-zoom: 1 !important; }
 }
 .angle-meter.steady .angle-meter-readout { color: var(--angle-meter-steady); }
 .angle-meter.calibrating .angle-meter-readout { font-size: clamp(28px, 8vmin, 48px); }
+.angle-meter-azimuth {
+  font-size: clamp(20px, 6vmin, 34px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px #000000;
+}
+.angle-meter.steady .angle-meter-azimuth { color: var(--angle-meter-steady); }
 .angle-meter-links { display: flex; justify-content: center; gap: 8px; margin: 4px 0 10px; }
 .angle-meter-links button.angle-meter-link {
   background: transparent;

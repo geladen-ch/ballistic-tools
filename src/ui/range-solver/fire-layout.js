@@ -181,7 +181,8 @@ export function manualFieldHeight(vmin) {
 
 // The smallest box an element stays readable in. `ctx`: { paneWidth, vmin,
 // compact (the readout's reduced size, while the scope shows), pictureIcon,
-// ignoreLos, scopeFull }.
+// ignoreLos, azimuth (the target-azimuth row under the manual fields, shown
+// while Coriolis is on), scopeFull }.
 export function leafFloor(node, ctx) {
   switch (node.id) {
     case 'gun': return { w: 216, h: 57 };
@@ -190,12 +191,14 @@ export function leafFloor(node, ctx) {
     case 'manual': {
       const fields = ctx.ignoreLos ? 1 : 2;
       const fieldH = manualFieldHeight(ctx.vmin);
+      // The azimuth row, when shown, always sits on a line of its own below.
+      const azimuthH = ctx.azimuth ? 8 + fieldH : 0;
       // Beside the wind dial: picture icon (own line), range, LoS + meter.
-      if (node.narrow) return { w: MANUAL_NARROW_W, h: fields * fieldH + (fields - 1) * 8 + (ctx.pictureIcon ? 8 + ICON : 0) };
+      if (node.narrow) return { w: MANUAL_NARROW_W, h: fields * fieldH + (fields - 1) * 8 + (ctx.pictureIcon ? 8 + ICON : 0) + azimuthH };
       // A full-width line on a phone: one row whenever the pane allows.
-      if (node.oneRow && ctx.paneWidth >= manualRowWidth(ctx)) return { w: manualRowWidth(ctx), h: fieldH };
+      if (node.oneRow && ctx.paneWidth >= manualRowWidth(ctx)) return { w: manualRowWidth(ctx), h: fieldH + azimuthH };
       // The narrowest form: fields stacked, icons beside them.
-      return { w: FIELD_W + 8 + ICON, h: fields * fieldH + (fields - 1) * 8 };
+      return { w: FIELD_W + 8 + ICON, h: fields * fieldH + (fields - 1) * 8 + azimuthH };
     }
     case 'readout': {
       // A phone's readout strip keeps the full-size floor even with the scope.

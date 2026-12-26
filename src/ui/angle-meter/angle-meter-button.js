@@ -5,12 +5,18 @@
 // clinometer-availability.js) — on a desktop it never appears, and
 // nothing shifts when it does.
 //
-// `onMeasure(losAngleRad)` gets the confirmed angle, +up, in radians.
+// `onMeasure(losAngleRad, azimuthRad)` gets the confirmed angle, +up, in
+// radians, and — when the caller asks for it with `measureAzimuth` and the
+// Coriolis switch is on — the target's bearing from true north (radians,
+// [0, 2π), or null when the phone has no compass). `getPosition()` says
+// where the shot is (shot-position.js), for the true-north correction;
+// it is asked at the tap, so a location picked since is used.
 import { el } from '../../dom.js';
 import { svgEl } from '../../svg.js';
 import { t } from '../../i18n.js';
 import { whenClinometerAvailabilityKnown } from '../../clinometer-availability.js';
 import { openAngleMeter } from './angle-meter-overlay.js';
+import { shotPosition } from '../../shot-position.js';
 
 const LINE = { fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
 
@@ -25,13 +31,13 @@ function angleMeterIcon(size = 18) {
   ]);
 }
 
-export function angleMeterButton({ onMeasure }) {
+export function angleMeterButton({ onMeasure, measureAzimuth = false, getPosition = () => shotPosition() }) {
   const label = t('angleMeter.buttonLabel');
   const button = el('button', { type: 'button', class: 'icon-button angle-meter-button', title: label, 'aria-label': label }, [angleMeterIcon()]);
   button.style.display = 'none';
   whenClinometerAvailabilityKnown((available) => { button.style.display = available ? '' : 'none'; });
   // openAngleMeter() asks for motion-sensor access first thing — iOS only
   // grants that from inside the tap itself, so nothing may run before it.
-  button.addEventListener('click', () => openAngleMeter({ onConfirm: onMeasure }));
+  button.addEventListener('click', () => openAngleMeter({ onConfirm: onMeasure, measureAzimuth, getDeclinationPosition: getPosition }));
   return button;
 }

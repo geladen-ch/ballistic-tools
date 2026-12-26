@@ -46,8 +46,10 @@
     "cartridgeHeading": "Cartuccia",
     "bulletHeading": "Proiettile",
     "atmosphereHeading": "Atmosfera",
+    "geoPositionHeading": "Posizione geografica",
     "gunsHeading": "Arma",
-    "targetHeading": "Bersaglio"
+    "targetHeading": "Bersaglio",
+    "earthPositionHint": "La tua posizione, per la rotazione terrestre e la gravità locale (Impostazioni → Balistica). Basta la latitudine; la longitudine permette al clinometro con fotocamera di riportare la direzione della bussola al nord geografico."
   },
   "fields": {
     "requiredMark": "Obbligatorio",
@@ -75,6 +77,8 @@
     "maxRange": "Distanza massima",
     "rangeStep": "Passo di distanza",
     "losAngle": "Angolo linea di mira (°, + verso l'alto)",
+    "azimuth": "Azimut (°, dal nord geografico)",
+    "azimuthShort": "Az",
     "chartViewStart": "Inizio vista grafico",
     "chartViewEnd": "Fine vista grafico",
     "zeroRange": "Distanza di azzeramento",
@@ -209,7 +213,22 @@
     "columnsHeading": "Colonne",
     "statusOk": "ok — {{count}} pti — angolo di azzeramento {{angle}}° ({{angleMrad}} mrad)",
     "spinDriftIncluded": "La deriva include la deriva giroscopica.",
-    "spinDriftUnavailable": "Impossibile calcolare la deriva giroscopica.",
+    "spinDriftUnavailable": "Impossibile calcolare la deriva giroscopica — dati mancanti: {{missing}}.",
+    "coriolisIncluded": "La deriva include l'effetto Coriolis.",
+    "coriolisUnavailable": "Impossibile calcolare l'effetto Coriolis — dati mancanti: {{missing}}.",
+    "eotvosIncluded": "La correzione in elevazione include l'effetto Eötvös (Coriolis verticale).",
+    "eotvosUnavailable": "Impossibile calcolare l'effetto Eötvös (Coriolis verticale) — dati mancanti: {{missing}}.",
+    "localGravityIncluded": "Usa la gravità locale ({{correction}} rispetto alla gravità normale).",
+    "localGravityUnavailable": "Impossibile calcolare la gravità locale — dati mancanti: {{missing}}. Si usa la gravità normale.",
+    "missing": {
+      "latitude": "latitudine",
+      "azimuth": "azimut",
+      "mass": "massa del proiettile",
+      "caliber": "diametro del proiettile",
+      "length": "lunghezza del proiettile",
+      "muzzleVelocity": "velocità alla bocca",
+      "twist": "passo di rigatura"
+    },
     "colRange": "Distanza",
     "colDrop": "Caduta",
     "colWindage": "Deriva",
@@ -223,6 +242,9 @@
     "colTof": "Tempo di volo (s)",
     "colMach": "Mach",
     "colEnergy": "Energia",
+    "colSpinDrift": "Deriva giroscopica",
+    "colCoriolis": "Coriolis",
+    "colEotvos": "Eötvös",
     "colDangerZone": "Zona pericolosa",
     "colDangerZoneEntry": "Ingresso zona pericolosa",
     "colDangerZoneExit": "Uscita zona pericolosa",
@@ -739,7 +761,8 @@
     "coordinatesHint": "Facoltativo. Serve a recuperare il meteo online. Gradi decimali, ad es. 47.37 e 8.54; incollando «47.37, 8.54» in una delle due caselle si riempiono entrambe.",
     "errorCoordinatesPair": "Inserisci sia la latitudine sia la longitudine, oppure lascia vuote entrambe.",
     "errorCoordinatesZero": "0, 0 non è un luogo reale. Controlla le coordinate.",
-    "coordinatesNeedAltitude": "Aggiungi anche un'altitudine per usare le coordinate di questo luogo per il meteo."
+    "coordinatesNeedAltitude": "Aggiungi anche un'altitudine per usare le coordinate di questo luogo per il meteo.",
+    "azimuthSummary": "az {{value}}°"
   },
   "riflePrecision": {
     "title": "Calcolatore di precisione di tiro",
@@ -923,7 +946,7 @@
     "tabIntro": {
       "interface": "Lingua, aspetto e comportamento dell'app.",
       "units": "L'unità per ogni tipo di misura — puoi mescolare liberamente metrico e imperiale — e il formato dell'esportazione CSV. Si applicano ovunque quella misura compaia negli strumenti e vengono memorizzate su questo dispositivo.",
-      "ballistics": "Come i calcoli balistici trattano la deriva giroscopica, che sposta tutti i valori di correzione laterale mostrati.",
+      "ballistics": "Come i calcoli balistici trattano la deriva giroscopica, che sposta tutti i valori di correzione laterale mostrati, e la rotazione terrestre e la gravità locale.",
       "libraries": "Scegli quali fucili, proiettili e modelli di resistenza standard integrati vengono proposti negli elenchi di selezione.",
       "rangeSolver": "Come il Calcolatore per il poligono mostra i risultati, i bersagli e la vista cannocchiale.",
       "weather": "Compila l'atmosfera dai dati di stazioni meteo ufficiali vicine.",
@@ -950,6 +973,11 @@
     "spinDriftMccoy4dof": "Avanzato (McCoy 4-DOF)",
     "spinDriftHint": "Entrambi i metodi richiedono massa, diametro e lunghezza del proiettile, la velocità alla volata e il passo di rigatura dell'arma. La direzione di rigatura determina da quale lato deriva il proiettile. Il metodo avanzato considera anche temperatura, pressione e umidità dell'aria. Se manca uno dei valori richiesti, la correzione laterale viene mostrata senza la deriva giroscopica.",
     "zeroForSpinDriftLabel": "Compensa la deriva giroscopica nell'azzeramento",
+    "earthEffectsHeading": "Rotazione terrestre e gravità",
+    "coriolisLabel": "Effetto Coriolis (rotazione terrestre)",
+    "coriolisHint": "La Terra ruota sotto il proiettile in volo: nell'emisfero nord i colpi deviano a destra, in quello sud a sinistra, e un colpo sparato verso est arriva leggermente più alto, uno verso ovest leggermente più basso — ciascuno circa 0,1 mrad a 1000 m. Richiede la latitudine: in «Tiro» e nella sessione di taratura dalle coordinate della località, altrimenti dalla tua posizione (quella inserita per il meteo online o, con il meteo online disattivato, nel riquadro Posizione geografica di Traiettoria o nella sezione Atmosfera del calcolatore per il poligono, dove «Usa il GPS» la compila). La parte est–ovest richiede anche la direzione del bersaglio (azimut dal nord geografico), inserita con il bersaglio o misurata con il clinometro con fotocamera. Senza latitudine l'effetto non viene considerato.",
+    "localGravityLabel": "Gravità locale",
+    "localGravityHint": "Usa la gravità alla latitudine e all'altitudine del tiro invece del valore normale. È minima all'equatore e massima ai poli; nell'Europa centrale corrisponde praticamente al valore normale. Fino a circa 0,05 mrad a lunga distanza. Richiede la latitudine, presa dallo stesso luogo dell'effetto Coriolis; senza di essa si usa il valore normale. Non usata nella sessione di taratura.",
     "updateNotificationsLabel": "Notificami gli aggiornamenti dell'app",
     "backupRemindersLabel": "Ricordami di fare il backup dei miei dati",
     "backupRemindersHint": "iOS può cancellare i dati di questa app quando resta inutilizzata per un po'. Il promemoria compare quando i tuoi dati sono cambiati e l'ultimo backup ha almeno una settimana.",
@@ -1531,6 +1559,7 @@
       "targetColumn": "Bersaglio",
       "rangeColumn": "Distanza ({{unit}})",
       "angleColumn": "Angolo (°, + verso l'alto)",
+      "azimuthColumn": "Azimut (°, dal nord geografico)",
       "allCheckedRequiredHint": "Obbligatorio — confermate di aver ricontrollato ogni distanza e angolo sopra prima che la sessione pianifichi in base ad essi.",
       "allCheckedConfirmedHint": "Confermato per questa sessione. Ripremete se modificate qualcosa sopra.",
       "allCheckedButton": "Tutto controllato, tutto ok",
@@ -2074,6 +2103,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v270": "Novità: effetti terrestri -- Coriolis, Eötvös, gravità locale.",
       "v269": "Novità: i reticoli orfani hanno ora ottiche associate nella libreria.",
       "v268": "Novità: reticolo Nightforce MIL-XT offerto da Chris S (que grâce Divine lui soit rendue), in una versione per ciascuna delle dieci ottiche Nightforce in cui è disponibile (ATACR, NX8, NX6, SHV); anche queste ottiche sono ora nella libreria integrata.",
       "v267": "Novità: preset di mitragliatrice su affusto per la probabilità di colpire.",
@@ -2675,7 +2705,10 @@
       "sensorDenied": "L'accesso ai sensori di movimento è stato negato. Consentilo nelle impostazioni del browser per misurare gli angoli.",
       "noSensor": "I sensori di questo dispositivo non forniscono letture di inclinazione."
     },
-    "resultLabel": "Angolo linea di mira"
+    "resultLabel": "Angolo linea di mira",
+    "azimuthLabel": "Azimut {{value}}",
+    "azimuthMagneticLabel": "Azimut {{value}} (magnetico: nessuna posizione per il nord geografico)",
+    "noCompass": "Azimut: nessuna bussola su questo dispositivo."
   },
   "printableCard": {
     "summaryHeading": "Sulla scheda",

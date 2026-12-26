@@ -46,8 +46,10 @@
     "cartridgeHeading": "Cartridge",
     "bulletHeading": "Bullet",
     "atmosphereHeading": "Atmosphere",
+    "geoPositionHeading": "Geographic position",
     "gunsHeading": "Gun",
-    "targetHeading": "Target"
+    "targetHeading": "Target",
+    "earthPositionHint": "Your position, for the Earth's rotation and local gravity (Settings → Ballistics). The latitude is all they need; the longitude lets the camera clinometer turn its compass bearing to true north."
   },
   "fields": {
     "requiredMark": "Required",
@@ -75,6 +77,8 @@
     "maxRange": "Max range",
     "rangeStep": "Distance step",
     "losAngle": "Line-of-sight angle (deg, + up)",
+    "azimuth": "Azimuth (°, from true north)",
+    "azimuthShort": "Az",
     "chartViewStart": "Chart view start",
     "chartViewEnd": "Chart view end",
     "zeroRange": "Zero range",
@@ -209,7 +213,22 @@
     "columnsHeading": "Columns",
     "statusOk": "ok — {{count}} pts — zero angle {{angle}}° ({{angleMrad}} mrad)",
     "spinDriftIncluded": "Windage includes spin drift.",
-    "spinDriftUnavailable": "Spin drift could not be calculated.",
+    "spinDriftUnavailable": "Spin drift could not be calculated — missing: {{missing}}.",
+    "coriolisIncluded": "Windage includes the Coriolis effect.",
+    "coriolisUnavailable": "The Coriolis effect could not be calculated — missing: {{missing}}.",
+    "eotvosIncluded": "Elevation includes the Eötvös (vertical Coriolis) effect.",
+    "eotvosUnavailable": "The Eötvös (vertical Coriolis) effect could not be calculated — missing: {{missing}}.",
+    "localGravityIncluded": "Uses the local gravity ({{correction}} against standard gravity).",
+    "localGravityUnavailable": "Local gravity could not be calculated — missing: {{missing}}. Standard gravity is used.",
+    "missing": {
+      "latitude": "latitude",
+      "azimuth": "azimuth",
+      "mass": "bullet mass",
+      "caliber": "bullet diameter",
+      "length": "bullet length",
+      "muzzleVelocity": "muzzle velocity",
+      "twist": "rifling twist rate"
+    },
     "colRange": "Range",
     "colDrop": "Drop",
     "colWindage": "Windage",
@@ -223,6 +242,9 @@
     "colTof": "ToF (s)",
     "colMach": "Mach",
     "colEnergy": "Energy",
+    "colSpinDrift": "Spin drift",
+    "colCoriolis": "Coriolis",
+    "colEotvos": "Eötvös",
     "colDangerZone": "Danger zone",
     "colDangerZoneEntry": "Danger zone entry",
     "colDangerZoneExit": "Danger zone exit",
@@ -739,7 +761,8 @@
     "coordinatesHint": "Optional. Used to fetch weather online. Decimal degrees, e.g. 47.37 and 8.54; pasting “47.37, 8.54” into either box fills both.",
     "errorCoordinatesPair": "Enter both latitude and longitude, or leave both empty.",
     "errorCoordinatesZero": "0, 0 is not a real location. Check the coordinates.",
-    "coordinatesNeedAltitude": "Add an altitude as well to use this location's coordinates for weather."
+    "coordinatesNeedAltitude": "Add an altitude as well to use this location's coordinates for weather.",
+    "azimuthSummary": "az {{value}}°"
   },
   "riflePrecision": {
     "title": "Rifle Precision Calculator",
@@ -923,7 +946,7 @@
     "tabIntro": {
       "interface": "Language, appearance and how the app behaves.",
       "units": "The unit used for each kind of measurement — mix metric and imperial freely — and the CSV export format. These apply everywhere the measurement appears in the tools and are remembered on this device.",
-      "ballistics": "How the ballistic calculations treat spin drift, which shifts every windage value the tools show.",
+      "ballistics": "How the ballistic calculations treat spin drift, which shifts every windage value the tools show, and the Earth's rotation and local gravity.",
       "libraries": "Choose which built-in rifles, bullets and standard drag models are offered in the pickers.",
       "rangeSolver": "How the Range Solver shows its results, its targets and its scope view.",
       "weather": "Fill in the atmosphere from nearby official weather stations.",
@@ -950,6 +973,11 @@
     "spinDriftMccoy4dof": "Advanced (McCoy 4-DOF)",
     "spinDriftHint": "Both methods need the bullet's mass, diameter and length, the muzzle velocity, and the rifle's rifling twist rate. The twist direction decides which side the bullet drifts to. The advanced method also uses the air temperature, pressure and humidity. If any of the required values is missing, windage is shown without spin drift.",
     "zeroForSpinDriftLabel": "Account for spin drift when zeroing",
+    "earthEffectsHeading": "Earth's rotation and gravity",
+    "coriolisLabel": "Coriolis effect (Earth's rotation)",
+    "coriolisHint": "The Earth turns under the bullet in flight: in the northern hemisphere shots drift to the right, in the southern hemisphere to the left, and a shot fired east lands slightly high, one fired west slightly low — each about 0.1 mrad at 1000 m. Needs the latitude: in Shooting and the Truing Session from the location's coordinates, otherwise from your position (the one entered for the online weather or, with online weather off, in Trajectory's Geographic position block or the Range Solver's Atmosphere section, where Use GPS fills it in). The east–west part also needs the direction to the target (azimuth, from true north), entered with the target or measured with the camera clinometer. Without a latitude the effect is left out.",
+    "localGravityLabel": "Local gravity",
+    "localGravityHint": "Uses the gravity at the shot's latitude and altitude instead of the standard value. Gravity is weakest at the equator and strongest at the poles; in central Europe it is practically the standard value. Up to about 0.05 mrad at long range. Needs the latitude, taken from the same place as for the Coriolis effect; without it standard gravity is used. Not used in the Truing Session.",
     "updateNotificationsLabel": "Notify me about application updates",
     "backupRemindersLabel": "Remind me to back up my data",
     "backupRemindersHint": "iOS may delete this app's data when it goes unused for a while. The reminder appears when your data has changed and the last backup is a week old or more.",
@@ -1531,6 +1559,7 @@
       "targetColumn": "Target",
       "rangeColumn": "Distance ({{unit}})",
       "angleColumn": "Angle (°, + uphill)",
+      "azimuthColumn": "Azimuth (°, from true north)",
       "allCheckedRequiredHint": "Required — confirm you've re-checked every distance and angle above before this session plans around them.",
       "allCheckedConfirmedHint": "Confirmed for this session. Re-press this if you edit anything above.",
       "allCheckedButton": "All checked, all good",
@@ -2074,6 +2103,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v270": "New: Earth-based effects -- Coriolis, Eötvös, local gravity.",
       "v269": "New: orphan reticles now have associated scopes in the library.",
       "v268": "New: Nightforce MIL-XT reticle contributed by Chris S (que grâce Divine lui soit rendue), in a version for each of the ten Nightforce scopes it comes in (ATACR, NX8, NX6, SHV); those scopes are now in the built-in library too.",
       "v267": "New: mounted MG preset for hit probability.",
@@ -2675,7 +2705,10 @@
       "sensorDenied": "Motion sensor access was denied. Allow it in the browser's settings to measure angles.",
       "noSensor": "No tilt readings come from this device's sensors."
     },
-    "resultLabel": "Line-of-sight angle"
+    "resultLabel": "Line-of-sight angle",
+    "azimuthLabel": "Azimuth {{value}}",
+    "azimuthMagneticLabel": "Azimuth {{value}} (magnetic: no position for true north)",
+    "noCompass": "Azimuth: no compass reading on this device."
   },
   "printableCard": {
     "summaryHeading": "On the card",

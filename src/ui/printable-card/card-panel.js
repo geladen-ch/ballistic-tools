@@ -383,7 +383,7 @@ export function printableCardPanel({ getSetup }) {
   function bdcState() {
     const setup = getSetup();
     if (!setup) return null;
-    return { ...setup.base, losAngleRad: 0, windSpeed: 0, windAngleRad: Math.PI / 2, spinDriftMode: getSpinDriftMode(), zeroForSpinDrift: isZeroForSpinDriftEnabled() };
+    return { ...setup.base, losAngleRad: 0, windSpeed: 0, windAngleRad: Math.PI / 2, spinDriftMode: getSpinDriftMode(), zeroForSpinDrift: isZeroForSpinDriftEnabled(), coriolisEnabled: false, localGravityEnabled: false };
   }
   function updateBdc() {
     if (!optic || !state.reticle) return;

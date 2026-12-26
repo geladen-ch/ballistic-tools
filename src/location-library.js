@@ -180,6 +180,13 @@ export function targetLosAngleRad(target) {
   return Number.isFinite(target.losAngleRad) ? target.losAngleRad : 0;
 }
 
+// A target's direction from true north as the Range Solver dials it: 0°
+// (north) when it has none — for the one part of the Coriolis effect that
+// depends on the direction (Eötvös, ∝ sin azimuth) the same as unknown.
+export function targetAzimuthRad(target) {
+  return Number.isFinite(target.azimuthRad) ? target.azimuthRad : 0;
+}
+
 // Live records only — tombstones are filtered out here so every existing
 // read site keeps its current meaning with no edit. Use
 // loadUserLocationsWithTombstones() for the few callers that need

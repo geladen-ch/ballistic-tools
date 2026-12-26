@@ -39,6 +39,6 @@ export function activateRangeSolverLocation(loc) {
   }
   const target = orderedTargets(loc)[0] || null;
   saveRangeSolverLocationState({ locationId: loc.id, targetId: target ? target.id : null });
-  if (target) saveRangeSolverTargetState({ rangeM: target.rangeM, losAngleRad: target.losAngleRad });
+  if (target) saveRangeSolverTargetState({ rangeM: target.rangeM, losAngleRad: target.losAngleRad, azimuthRad: Number.isFinite(target.azimuthRad) ? target.azimuthRad : 0 });
   applyLocationAltitudeDefault(loc);
 }

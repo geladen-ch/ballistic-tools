@@ -6,6 +6,7 @@ import { isRifleLibraryEnabled, setRifleLibraryEnabled } from '../library-prefs.
 import { bulletLibraryCheckboxRows } from '../ui/bullet-library-checkboxes.js';
 import { SPIN_DRIFT_MODE_CHOICES, getSpinDriftMode, setSpinDriftMode } from '../spin-drift-prefs.js';
 import { isZeroForSpinDriftEnabled, setZeroForSpinDriftEnabled } from '../zero-spin-drift-prefs.js';
+import { isCoriolisEnabled, setCoriolisEnabled, isLocalGravityEnabled, setLocalGravityEnabled } from '../earth-effects-prefs.js';
 import { isUpdateNotificationsEnabled, setUpdateNotificationsEnabled } from '../update-notification-prefs.js';
 import { isTroubleshootingPaneEnabled, setTroubleshootingPaneEnabled } from '../troubleshooting-prefs.js';
 import { isBackupReminderEnabled, setBackupReminderEnabled } from '../backup-reminder-state.js';
@@ -173,6 +174,23 @@ export function mount(container, tabKey = null) {
     setSpinDriftMode(spinDriftModeSelect.value);
     zeroForSpinDriftField.style.display = spinDriftModeSelect.value !== 'off' ? '' : 'none';
   });
+
+  // The Earth's own effects on a shot (earth-effects-prefs.js), one
+  // switch each, both off by default; each says in its hint what data it
+  // needs, since the engine quietly leaves an effect out without it.
+  function earthEffectField(id, labelKey, hintKey, isOn, setOn) {
+    const checkbox = el('input', { type: 'checkbox', id });
+    checkbox.checked = isOn();
+    checkbox.addEventListener('change', () => setOn(checkbox.checked));
+    return el('div', { class: 'field' }, [
+      el('label', { class: 'checkbox-field' }, [checkbox, i18nSpan(labelKey)]),
+      el('p', { class: 'hint', i18n: hintKey })
+    ]);
+  }
+  const earthEffectsSection = sectionGroup('settings.earthEffectsHeading', [
+    earthEffectField('settings-coriolis-enabled', 'settings.coriolisLabel', 'settings.coriolisHint', isCoriolisEnabled, setCoriolisEnabled),
+    earthEffectField('settings-local-gravity-enabled', 'settings.localGravityLabel', 'settings.localGravityHint', isLocalGravityEnabled, setLocalGravityEnabled)
+  ]);
 
   // On by default (see update-notification-prefs.js) — this is the
   // checkbox update-notifications.js's own "Never show again" buttons
@@ -464,7 +482,7 @@ export function mount(container, tabKey = null) {
   const tabBlocks = {
     'interface': [interfaceAppearanceSection, interfaceApplicationSection],
     'units': [unitsSection, csvSection],
-    'ballistics': [spinDriftSection],
+    'ballistics': [spinDriftSection, earthEffectsSection],
     'libraries': [rifleLibrarySection, bulletLibrariesSection, dragModelsSection],
     'range-solver': [rangeSolverOutputSection, rangeSolverScopeSection, defaultTargetSection],
     'weather': [onlineWeatherSection().node],
