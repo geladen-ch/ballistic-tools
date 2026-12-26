@@ -1,4 +1,4 @@
-# geladen.ch ballistics — features as of 2026-12-08 19:15 CET, v263 release 4.7.2
+# geladen.ch ballistics — features as of 2026-12-26 18:37 CET, v271 release 4.7.10
 (updated from time to time, check the [release history](#/release-history) for the very latests and greatest)
 
 geladen.ch ballistics is a client-side external ballistics suite — trajectory integration, hit-probability analysis, BC and drag-curve tools, a field range solver, a guided truing session, and a photo-based rifle precision calculator, plus your saved rifles, bullets, and locations, all running entirely in the browser with nothing ever sent to a server. Below is a quick bullet-point inventory of what each tool does. Items marked **★** are things you don't typically get in commodity ballistic solvers.
@@ -26,6 +26,7 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 - ★ Directly measured Cd-Mach drag tables as a drop-in alternative to BC + a standard drag model, per bullet
 - ★ Inclined shots get proper atmosphere along the whole flight, not just a tilted line of sight — pressure, temperature, air density and speed of sound are recomputed at every integration step from the bullet's own current altitude (muzzle altitude plus how far up or down it's actually flown), not held fixed at the muzzle's reading
 - ★ Trued cartridges: a BC correction stored on a cartridge (the *BC gain factor*, from a Truing Session or typed in by hand) is used by every tool that computes a trajectory, including cartridges that borrow their zero from another one
+- ★ Earth effects, each switched on in Settings and off by default: Coriolis (horizontal, from the latitude) and Eötvös (vertical, which also needs the target's bearing from true north), plus local gravity (WGS84 normal gravity at the latitude and altitude) instead of a fixed constant
 
 ## Trajectory
 
@@ -33,7 +34,7 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 - Toggleable columns, signed elevation clicks matching how you'd actually dial a scope
 - Incline/decline (line-of-sight angle) shot support
 - CSV export/clipboard copy with configurable field/decimal separator
-- ★ Chart isn't fixed to drop — plot any one of drop, windage, elevation/windage correction (clicks, mrad, or MOA), velocity, time of flight, Mach, or energy against range, independently zoomable/pannable, SVG export
+- ★ Chart isn't fixed to drop — plot any one of drop, windage, elevation/windage correction (clicks, mrad, or MOA), velocity, time of flight, Mach, energy, or the spin drift, Coriolis and Eötvös shares of the correction (also as table and CSV columns) against range, independently zoomable/pannable, SVG export
 - ★ Trajectory info panel: zero angle, plus the apex of the arc (peak height and the distance it occurs at)
 - ★ Max point blank range — given a target height and where you aim on it (center or bottom edge), solves the farthest zero distance that keeps the whole trajectory inside the target, with the elevation (clicks and absolute) that zero requires
 - ★ Danger zone columns and chart — for any zero distance, how far before and after it the trajectory stays within the target, plotted as a band across a range of zero distances rather than a single number
@@ -42,12 +43,14 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 ## Hit Probability
 
 - ★ Deterministic analytical solve, not Monte Carlo sampling — error-function integration over rectangular zones, and Gauss–Legendre quadrature over circular rings, gongs and silhouette profiles (never an equal-area-square stand-in for a circle), so results are exact and instant rather than a simulated approximation
-- ★ Full uncertainty budget: muzzle velocity SD, bench precision, shooter skill, shooting position, range/temperature/pressure/wind estimation error, all decomposed per-source in the results
+- ★ Full uncertainty budget: muzzle velocity SD, bench precision, shooter skill, shooting position, sights (open iron, diopter, optics), range/temperature/pressure/wind estimation error, all decomposed per-source in the results
 - ★ Spotter-corrected shot scenario — models a called sighting shot canceling systematic offset, distinct residual error from a cold single shot
 - Moving-target support (lateral speed + estimation error)
 - Battle-zero (rifle zeroed for a different range than the target)
-- ★ 20 built-in target types to solve against, not just a generic hit/miss zone — ISSF 300m, CH 300m B4/B10, CH field targets E/F/G/H/K, CH NTTC score, USSR №4/№5/№8, IPSC Target/Popper (plus mini variants), Killer Tubby, circle gong, rectangle plate, 2×2m square — each with its own scoring zones, so results include a real score, not just a hit probability
+- ★ 21 built-in target types to solve against, not just a generic hit/miss zone — ISSF 300m, CH 300m B4/B10, CH field targets E/F/G/H/K, CH NTTC score, USSR №4/№5/№8, IPSC Target/Popper (plus mini variants), Killer Tubby, El Intendente, circle gong, rectangle plate, 2×2m square — each with its own scoring zones, so results include a real score, not just a hit probability
 - ★ Per-zone probability, score %, dispersion cloud + 95% ellipse illustration, SVG export
+- ★ Shooter-skill, position and rifle presets checked against the shot statistics of the 2026 Swiss federal shooting festival (ESF), including a dedicated Swiss ordnance rifle preset
+- ★ Full auto: one burst (short, long or suppressive) for assault rifles, light MGs, a general-purpose MG and a mounted MG. The dispersion patterns come from the Soviet small-arms firing tables. It gives the chance of at least one hit, the expected hits per zone and the distribution of hit counts
 
 ## Range Solver
 
@@ -55,6 +58,7 @@ Shared numerical core behind Trajectory, Range Solver, Guns' comparison chart, H
 - Distraction-free UI built for arm's-length/sunlight reading, keeps the screen awake while open
 - ★ Saved shooting locations with a range card (every target at a location, solved at once)
 - ★ Targets picked visually off a photo taken from the firing point — tap a pin on the photo instead of dialing range/angle by hand
+- ★ Measure the line-of-sight angle with the phone's camera and sensors. With Coriolis on, it also reads the target's azimuth (the compass corrected with the World Magnetic Model)
 - ★ Scope view shows the target behind your reticle, at the aiming point and to scale for its range and the magnification, with a shape of its own for each saved target
 - ★ Hit probability right in the scope view — first shot and spotter-corrected second shot, from the cartridge's own precision and your typical condition errors — with a zoom onto the target and its 95% dispersion ellipses
 - Optional hit probability element on the Fire! pane: target with its 95% ellipses under a grid in your click unit, first shot and spotter-corrected shot
@@ -87,6 +91,7 @@ Trajectory and Range Solver can fill in temperature, pressure and humidity from 
 - ★ Zero with one cartridge (practice ammo, say), stay correct with all the others sharing the rifle — each recipient cartridge borrows its elevation solve from a designated donor's ballistics instead of assuming it was zeroed on its own
 - ★ Each cartridge can remember a BC correction (the *BC gain factor*) and the weather you zeroed it in, and every tool that uses the cartridge takes both into account
 - Scopes with their real optics — field of view at both ends of the zoom (the actual low magnification worked out from it), SFP calibration zoom, turret click unit and values — each offered with one or more reticles.
+- Built-in scope library: 50 scopes from 9 makers (S&B, Nightforce, Leupold, Sig Sauer, Steiner, Tangent Theta, Zeiss, Element, Trijicon), each with its matching reticles (41 built-in reticles) drawn from the manufacturers' sheets
 
 ## Backup & Sync
 
@@ -123,6 +128,12 @@ Trajectory and Range Solver can fill in temperature, pressure and humidity from 
 - Configurable diagram: grid overlay, true-bore-scale impacts, 1-MOA reference circle, hit-probability circle
 - PNG group-overview export, CSV raw-shot export, SVG report export
 - Feeds precision data directly into Hit Probability
+
+## Reticle Designer
+
+- ★ Intuitive drag-and-drop reticle drawing in mrad or MOA, for FFP, SFP or fixed-magnification scopes: lines, dots, thinning bars, circles, horseshoes, chevrons, numbers, BDC marks and imported SVG shapes, with a grid, snapping and illumination
+- Start from scratch or copy any built-in or saved reticle and edit it
+- Saved to the Arsenal, where your scopes can list it and the Range Solver's scope view draws it at any magnification
 
 ## Unit Conversion (helper tool)
 
