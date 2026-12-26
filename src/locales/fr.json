@@ -2103,6 +2103,7 @@
     "title": "Historique des versions",
     "intro": "Ce qui a changé dans chaque version de cette application.",
     "entries": {
+      "v272": "Correction : le Concepteur de réticule empêche la création accidentelle de lignes de longueur nulle. Modification : FEATURES.md mis à jour pour les dernières fonctionnalités.",
       "v271": "Correction : « Utiliser le GPS » mesure désormais l’altitude dans Chrome sous Android, qui n’indique aucune précision d’altitude ; Chrome, Edge et les autres navigateurs Chromium sur Mac reçoivent de nouveau la correction du géoïde.",
       "v270": "Nouveau : effets liés à la Terre -- Coriolis, Eötvös, pesanteur locale.",
       "v269": "Nouveau : les réticules orphelins ont désormais des lunettes associées dans la bibliothèque.",
@@ -2599,6 +2600,7 @@
       "unknownType": "Type d’élément inconnu.",
       "startClamped": "Le début ne peut pas être plus éloigné du centre que la fin.",
       "endClamped": "La fin ne peut pas être plus proche du centre que le début.",
+      "zeroLength": "Une ligne ou une barre ne peut pas avoir une longueur nulle : son début et sa fin doivent différer.",
       "moveLimited": "Une barre effilée de la sélection limite ce déplacement.",
       "fovMinBelowMax": "Le champ au plus fort grossissement doit être plus petit qu’au plus faible.",
       "calibrationInRange": "Doit être dans la plage de grossissement.",

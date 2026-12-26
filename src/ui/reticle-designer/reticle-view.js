@@ -444,7 +444,10 @@ export function reticleView(ctl) {
       const key = ctl.gestureKey('place');
       const isSegment = ['hline', 'vline', 'hbar', 'vbar'].includes(tool);
       const start = snapPoint(at);
-      const element = ctl.newElement(tool, start.x, start.y, isSegment ? (tool === 'hline' || tool === 'hbar' ? start.x : start.y) : undefined);
+      // A segment starts out as a plain click draws it, so it has a length
+      // even if the press never becomes a drag (a click, a pinch); dragging
+      // then spans it from the press point to the pointer.
+      const element = ctl.newElement(tool, start.x, start.y, isSegment ? defaultEnd(tool, start) : undefined);
       const id = ctl.place(element, { coalesceKey: key });
       gesture = { kind: isSegment ? 'place-segment' : 'move', key, start: p, id, ids: [id], base: ctl.doc, anchor: start, moved: false, type: tool };
       return;
@@ -550,13 +553,18 @@ export function reticleView(ctl) {
       const moved = translate(gesture.base, gesture.ids, target.x - gesture.anchor.x, target.y - gesture.anchor.y);
       ctl.commit(moved.doc, { coalesceKey: gesture.key });
     } else if (gesture.kind === 'endpoint') {
-      ctl.commit(moveEndpoint(gesture.base, gesture.id, gesture.which, snapPoint(at)), { coalesceKey: gesture.key });
+      // An end over the other one would leave no length: the model
+      // refuses it (handing back the base), and the end stays where it
+      // last was until the pointer moves off.
+      const doc = moveEndpoint(gesture.base, gesture.id, gesture.which, snapPoint(at));
+      if (doc !== gesture.base) ctl.commit(doc, { coalesceKey: gesture.key });
     } else if (gesture.kind === 'place-segment') {
       // A new segment spans the press point and the pointer, whichever
-      // way it is drawn: the end nearer zero becomes its start.
+      // way it is drawn: the end nearer zero becomes its start. Back over
+      // the press point it keeps its last length, as for an end above.
       const axis = gesture.type === 'hline' || gesture.type === 'hbar' ? 'x' : 'y';
       const doc = spanSegment(gesture.base, gesture.id, gesture.anchor[axis], snapPoint(at)[axis]);
-      ctl.commit(doc, { coalesceKey: gesture.key });
+      if (doc !== gesture.base) ctl.commit(doc, { coalesceKey: gesture.key });
     }
     showReadout(p, gesture.id);
   }
@@ -600,11 +608,6 @@ export function reticleView(ctl) {
       // The remaining finger, if any, does nothing until lifted.
       if (pointers.size === 0) gesture = null;
       return;
-    }
-    if (gesture.kind === 'place-segment' && !gesture.moved) {
-      const element = findElement(ctl.doc, gesture.id);
-      const end = defaultEnd(gesture.type, { x: element.x, y: element.y });
-      ctl.commit(moveEndpoint(gesture.base, gesture.id, 'end', { x: end, y: end }), { coalesceKey: gesture.key });
     }
     if (gesture.kind === 'pan' && !gesture.moved) ctl.setSelection([]);
     if (gesture.kind === 'marquee') {

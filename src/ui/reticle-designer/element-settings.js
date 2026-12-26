@@ -296,6 +296,9 @@ export function elementSettingsPane(ctl) {
       if (axis) {
         const point = { x: current.x, y: current.y, [coord]: value };
         const next = moveEndpoint(ctl.doc, id, 'start', point);
+        // Refused (the same document back): the start would land on the
+        // end, typed there or clamped there by a bar's end-point rule.
+        if (next === ctl.doc) return value === current[endKeyOf(current)] ? 'reticleDesigner.errors.zeroLength' : 'reticleDesigner.errors.startClamped';
         ctl.commit(next, { coalesceKey: key });
         return Math.abs(findElement(next, id)[coord] - value) > CLAMP_EPSILON ? 'reticleDesigner.errors.startClamped' : null;
       }
@@ -319,6 +322,7 @@ export function elementSettingsPane(ctl) {
         angleField(`reticleDesigner.params.${endKey}`, () => element()[endKey], (value, key) => {
           if (Math.abs(value) > MAX_ANGLE) return 'reticleDesigner.errors.outOfRange';
           const next = moveEndpoint(ctl.doc, id, 'end', { x: value, y: value });
+          if (next === ctl.doc) return value === element()[axis] ? 'reticleDesigner.errors.zeroLength' : 'reticleDesigner.errors.endClamped';
           ctl.commit(next, { coalesceKey: key });
           return Math.abs(findElement(next, id)[endKey] - value) > CLAMP_EPSILON ? 'reticleDesigner.errors.endClamped' : null;
         }, `${id}:end`, { step: POSITION_STEPS[ctl.editor.units] })

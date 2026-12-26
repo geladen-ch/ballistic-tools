@@ -2103,6 +2103,7 @@
     "title": "Release history",
     "intro": "What's changed in each release of this app.",
     "entries": {
+      "v272": "Fix: the Reticle Designer prevents accidental creation of zero-length lines. Change: updated FEATURES.md for the latest features.",
       "v271": "Fix: Use GPS now measures the altitude in Chrome on Android, which reports no altitude accuracy; Chrome, Edge and other Chromium browsers on a Mac get the geoid correction again.",
       "v270": "New: Earth-based effects -- Coriolis, Eötvös, local gravity.",
       "v269": "New: orphan reticles now have associated scopes in the library.",
@@ -2599,6 +2600,7 @@
       "unknownType": "Unknown element type.",
       "startClamped": "The start cannot be further from the centre than the end.",
       "endClamped": "The end cannot be closer to the centre than the start.",
+      "zeroLength": "A line or bar cannot have zero length: its start and end must differ.",
       "moveLimited": "A thinning bar in the selection stops this move.",
       "fovMinBelowMax": "The field at the highest zoom must be smaller than at the lowest.",
       "calibrationInRange": "Must be within the zoom range.",

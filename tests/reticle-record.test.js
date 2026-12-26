@@ -69,6 +69,36 @@ test('bookkeeping and unknown top-level fields pass through; document-only ones 
   assert.ok(back.nextId < 999);
 });
 
+test('zero-size elements are dropped on decoding, without an error; a group left with one member dissolves', async () => {
+  const { extractShape } = await import('../src/reticle/svg-import/extract.js');
+  const shape = extractShape('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20"><circle r="1"/></svg>');
+  const reticle = sample();
+  const stored = encodeReticleRecord({ ...reticle, elements: [...reticle.elements, { ...createElement('svg', { x: 0, y: 0, units: 'mrad', svg: { shape, name: 'ok' } }) }] });
+  const flatSvg = { type: 'svg', x: 0, y: 0, scale: 1e-4, shape: { paths: [{ d: 'M0 0H5V0Z', fill: true }] } };
+  const tampered = {
+    ...stored,
+    elements: [
+      { type: 'vline', x: 0.001, y: 0.003, endY: 0.003, width: 0.0001 },
+      ...stored.elements.slice(0, 2),
+      { type: 'hbar', x: 0.002, y: 0, endX: 0.002, nominalWidth: 0.0005, endWidth: 0.00025, thinningLength: 0.002, groupId: stored.elements[1].groupId },
+      flatSvg,
+      ...stored.elements.slice(2)
+    ]
+  };
+  const back = decodeReticleRecord(tampered);
+  assert.deepEqual(back.elements.map((e) => e.type), ['hline', 'dot', 'circle', 'svg']);
+  assert.deepEqual(back.elements.map((e) => e.id), ['e1', 'e2', 'e3', 'e4']);
+  assert.equal(back.groups.length, 1, 'the dot and circle are still grouped; the dropped bar was no member to keep');
+  // A group whose other members are all dropped is dissolved.
+  const lonely = decodeReticleRecord({
+    ...stored,
+    elements: [stored.elements[1], { type: 'hline', x: 0, y: 0, endX: 0, width: 0.0001, groupId: stored.elements[1].groupId }]
+  });
+  assert.equal(lonely.elements.length, 1);
+  assert.equal(lonely.elements[0].groupId, null);
+  assert.equal(lonely.groups.length, 0);
+});
+
 test('a tombstone passes through both ways', () => {
   const tomb = { id: 'r', name: 'Acme X', deletedAt: '2026-01-01T00:00:00.000Z', elements: [] };
   assert.equal(encodeReticleRecord(tomb), tomb);

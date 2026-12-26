@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from '../src/reticle/element-types.js';
+import { createElement, hasZeroSize, validateElement, CLICK_LINE_LENGTH } from '../src/reticle/element-types.js';
 import {
   createDocument, addElement, updateElement, moveEndpoint, spanSegment, clampEnd, clampStart, axisMoveLimits, translate,
   groupElements, ungroup, groupPosition, setGroupPosition, deleteElements, duplicateElements, findElement, resolveElementIds,
@@ -49,12 +49,15 @@ test('clampStart keeps the start no further from zero than the end', () => {
 
 test('moveEndpoint applies the end-point rule to both ends of a bar; the start moves freely across the axis', () => {
   const { doc, ids: [id] } = withElements(hbar(2, 5, 1));
-  const endIn = moveEndpoint(doc, id, 'end', { x: 1, y: 99 });
-  assert.equal(findElement(endIn, id).endX, 2);
+  const endIn = moveEndpoint(doc, id, 'end', { x: 3, y: 99 });
+  assert.equal(findElement(endIn, id).endX, 3);
   assert.equal(findElement(endIn, id).y, 1, 'the end of a horizontal bar has no y of its own');
-  const startOut = moveEndpoint(doc, id, 'start', { x: 6, y: -3 });
-  assert.equal(findElement(startOut, id).x, 5);
+  const startOut = moveEndpoint(doc, id, 'start', { x: -6, y: -3 });
+  assert.equal(findElement(startOut, id).x, -5);
   assert.equal(findElement(startOut, id).y, -3);
+  // Clamped onto the other end, the bar would have no length: refused.
+  assert.equal(moveEndpoint(doc, id, 'end', { x: 1, y: 0 }), doc);
+  assert.equal(moveEndpoint(doc, id, 'start', { x: 6, y: -3 }), doc);
   const crossing = moveEndpoint(doc, id, 'end', { x: -8, y: 0 });
   assert.equal(findElement(crossing, id).endX, -8);
 });
@@ -72,6 +75,38 @@ test('a bar\'s end coming from across zero stays across rather than collapsing o
   assert.equal(clampEnd(-2, -1, -5), -2, 'from the start\'s own side: stops at the start');
   const { doc, ids: [id] } = withElements(hbar(-2, 5));
   assert.equal(findElement(moveEndpoint(doc, id, 'end', { x: -1, y: 0 }), id).endX, 2);
+});
+
+test('a line or bar is never of no length: an end moved onto the other, or a span of one point, is refused', () => {
+  const { doc, ids: [line, bar] } = withElements(hline(2, 5, 1), vbar(2, 5));
+  assert.equal(moveEndpoint(doc, line, 'end', { x: 2, y: 0 }), doc);
+  assert.equal(moveEndpoint(doc, line, 'start', { x: 5, y: 3 }), doc, 'even with the start moving across as well');
+  assert.equal(moveEndpoint(doc, bar, 'end', { x: 0, y: 2 }), doc);
+  assert.equal(spanSegment(doc, line, 4, 4), doc);
+  assert.equal(spanSegment(doc, bar, 0, 0), doc);
+  // Anything else still goes, a line's end right past its start included.
+  assert.equal(findElement(moveEndpoint(doc, line, 'end', { x: 1, y: 0 }), line).endX, 1);
+});
+
+test('hasZeroSize: segments with coinciding ends and SVG ink of no width or height; validateElement refuses such a segment', () => {
+  assert.equal(hasZeroSize(hline(2, 2)), true);
+  assert.equal(hasZeroSize(vbar(-1, -1)), true);
+  assert.equal(hasZeroSize(hline(2, -2)), false);
+  assert.equal(hasZeroSize(createElement('dot', { x: 0, y: 0, units: 'mrad' })), false);
+  const svg = (bounds) => ({ type: 'svg', shape: { paths: [], bounds } });
+  assert.equal(hasZeroSize(svg([0, 0, 1, 1])), false);
+  assert.equal(hasZeroSize(svg([0, 0, 1, 0])), true);
+  assert.equal(hasZeroSize(svg([3, 0, 3, 1])), true);
+  assert.equal(validateElement(hline(2, 2)).endX, 'zeroLength');
+  assert.equal(validateElement(vbar(1, 1)).endY, 'zeroLength');
+  assert.deepEqual(validateElement(hline(2, 3)), {});
+});
+
+test('a segment created without an end runs outwards from its start by the click length', () => {
+  for (const [x, dir] of [[0.002, 1], [-0.002, -1], [0, 1]]) {
+    const e = createElement('hline', { x, y: 0, units: 'mrad' });
+    assert.ok(Math.abs(e.endX - (x + dir * CLICK_LINE_LENGTH.mrad)) < 1e-15, `from ${x}`);
+  }
 });
 
 test('spanSegment puts the point nearer zero at the start, whichever order it is given', () => {

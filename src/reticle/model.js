@@ -25,8 +25,11 @@
 // A plain line looks the same from either end, so neither rule applies to
 // it: both ends move freely, and so does the whole line (a newly drawn one
 // still gets the end nearer zero as its start).
+// Neither a line nor a bar is ever of no length: an end moved onto the
+// other one, typed or dragged, is refused (see hasZeroSize in
+// element-types.js).
 import { defaultReferenceScope } from './scope.js';
-import { axisOf, endKeyOf, startOnAxis, endOnAxis, staysOnVerticalAxis, followsEndPointRule } from './element-types.js';
+import { axisOf, endKeyOf, startOnAxis, endOnAxis, staysOnVerticalAxis, followsEndPointRule, hasZeroSize } from './element-types.js';
 import { translateRecord } from './geometry.js';
 
 export const ILLUMINATION_COLOURS = ['red', 'amber', 'green'];
@@ -129,6 +132,8 @@ export function clampStart(start, end) {
 // {x, y}: the perpendicular coordinate is the element's own and moves
 // freely) or 'end' (point: only the axis coordinate is used). A bar's
 // ends are clamped by the end-point rule; a line's go where they're put.
+// Returns `doc` itself, unchanged, when the move would leave the two ends
+// on one point.
 export function moveEndpoint(doc, id, which, point) {
   const element = findElement(doc, id);
   const axis = element && axisOf(element);
@@ -144,17 +149,19 @@ export function moveEndpoint(doc, id, which, point) {
     next[axis] = ruled ? clampStart(point[axis], end) : point[axis];
     next[across] = point[across];
   }
+  if (hasZeroSize(next)) return doc;
   return replaceElements(doc, new Map([[id, next]]));
 }
 
 // Sets both ends of a line or bar from two points along its axis, in
 // whichever order satisfies the end-point rule: the one nearer zero
 // becomes the start. Used while a new segment is being drawn, so drawing
-// it inwards gives the same segment as drawing it outwards.
+// it inwards gives the same segment as drawing it outwards. Returns `doc`
+// itself, unchanged, when the two points coincide.
 export function spanSegment(doc, id, alongA, alongB) {
   const element = findElement(doc, id);
   const axis = element && axisOf(element);
-  if (!axis) return doc;
+  if (!axis || alongA === alongB) return doc;
   const [near, far] = Math.abs(alongB) >= Math.abs(alongA) ? [alongA, alongB] : [alongB, alongA];
   // Ordered this way the pair always satisfies the rule, so both ends are
   // set together rather than clamped one at a time against the old ones.

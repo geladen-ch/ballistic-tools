@@ -2103,6 +2103,7 @@
     "title": "Versionsverlauf",
     "intro": "Was sich in jeder Version dieser App geändert hat.",
     "entries": {
+      "v272": "Behoben: Der Absehen-Designer verhindert das versehentliche Erstellen von Linien der Länge null. Änderung: FEATURES.md für die neuesten Funktionen aktualisiert.",
       "v271": "Behoben: „GPS verwenden“ misst die Höhe jetzt auch in Chrome auf Android, das keine Höhengenauigkeit meldet; Chrome, Edge und andere Chromium-Browser auf dem Mac erhalten wieder die Geoidkorrektur.",
       "v270": "Neu: Erdbedingte Effekte -- Coriolis, Eötvös, örtliche Schwerebeschleunigung.",
       "v269": "Neu: Verwaiste Absehen haben jetzt zugehörige Zielfernrohre in der Bibliothek.",
@@ -2599,6 +2600,7 @@
       "unknownType": "Unbekannte Elementart.",
       "startClamped": "Der Anfang kann nicht weiter von der Mitte entfernt sein als das Ende.",
       "endClamped": "Das Ende kann nicht näher an der Mitte liegen als der Anfang.",
+      "zeroLength": "Eine Linie oder ein Balken kann nicht die Länge null haben: Anfang und Ende müssen verschieden sein.",
       "moveLimited": "Ein verjüngter Balken in der Auswahl begrenzt diese Verschiebung.",
       "fovMinBelowMax": "Das Sehfeld bei höchster Vergrößerung muss kleiner sein als bei niedrigster.",
       "calibrationInRange": "Muss im Vergrößerungsbereich liegen.",

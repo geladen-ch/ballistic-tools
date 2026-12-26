@@ -355,7 +355,9 @@ export function extractShape(text) {
   }
 
   walk(root, { ...INITIAL_STYLE, opacity: 1 }, IDENTITY, 0, [], true);
-  if (paths.length === 0 || !(x1 >= x0) || !(y1 >= y0)) throw new ImportError('nothingToDraw');
+  // Ink with no width or no height (a fill of no area, every stroke of it
+  // gone) draws nothing either.
+  if (paths.length === 0 || !(x1 > x0) || !(y1 > y0)) throw new ImportError('nothingToDraw');
   return {
     paths,
     bounds: [x0, y0, x1, y1],

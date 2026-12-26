@@ -14,7 +14,7 @@ import {
   addElement, deleteElements, duplicateElements, findElement, findGroup, groupElements, insertReticle, resolveElementIds,
   setIllumination, translate, ungroup
 } from '../../reticle/model.js';
-import { ELEMENT_TYPES, DEFAULT_REPEAT, createElement } from '../../reticle/element-types.js';
+import { ELEMENT_TYPES, DEFAULT_REPEAT, createElement, hasZeroSize } from '../../reticle/element-types.js';
 import { reticleUnits } from '../../reticle/angle-units.js';
 import { normalizeShape } from '../../reticle/svg-import/shape.js';
 
@@ -126,7 +126,7 @@ export function createController({ onChange = () => {} } = {}) {
 
     // Inserts an imported drawing with its origin at the reticle's zero,
     // re-validated here as well as in the worker. Returns its id, or null
-    // when the shape is refused.
+    // when the shape is refused (malformed, or with ink of no size).
     placeSvg(shape, name) {
       let clean;
       try {
@@ -134,7 +134,8 @@ export function createController({ onChange = () => {} } = {}) {
       } catch {
         return null;
       }
-      return ctl.place(createElement('svg', { x: 0, y: 0, units: ctl.editor.units, svg: { shape: clean, name } }));
+      const element = createElement('svg', { x: 0, y: 0, units: ctl.editor.units, svg: { shape: clean, name } });
+      return hasZeroSize(element) ? null : ctl.place(element);
     },
 
     // Inserts a library reticle's elements where they are (model.js's

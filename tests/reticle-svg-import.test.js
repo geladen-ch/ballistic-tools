@@ -146,6 +146,7 @@ test('extract: refusals — text, non-SVG, empty drawing, units, size and comple
   assert.equal(code(() => extractShape('not xml at all')), 'malformedXml');
   assert.equal(code(() => extractShape(svg('<rect width="1" height="1" fill="none"/>'))), 'nothingToDraw');
   assert.equal(code(() => extractShape(svg('<line x2="5"/>'))), 'nothingToDraw');
+  assert.equal(code(() => extractShape(svg('<path d="M0 0H5V0Z"/>'))), 'nothingToDraw', 'a fill of no height');
   assert.equal(code(() => extractShape(svg('<rect width="10mm" height="1"/>'))), 'unsupportedUnit');
   assert.equal(code(() => extractShape(svg('<rect width="1" height="1"/>') + ' '.repeat(LIMITS.maxChars))), 'tooLarge');
   assert.equal(code(() => extractShape(svg('<path d="M0 0' + ' L1 1'.repeat(LIMITS.maxSegments) + '"/>'))), 'tooComplex');

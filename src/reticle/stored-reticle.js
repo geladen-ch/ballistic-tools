@@ -23,12 +23,15 @@
 // importer's own limits (svg-import/shape.js); fresh ids, so a crafted
 // reticle can't smuggle in a duplicate id or a dangling group reference;
 // no field kept that the type doesn't have. Failures throw an Error whose
-// `code` is 'invalid-format' or 'too-large'.
+// `code` is 'invalid-format' or 'too-large'. An element that would draw
+// nothing for want of size (element-types.js's hasZeroSize: a line or bar
+// of no length, say) is no failure: it is dropped without a word, and the
+// rest of the reticle reads as usual.
 import { SCOPE_TYPES, defaultReferenceScope, validateReferenceScope } from './scope.js';
 import { ILLUMINATION_COLOURS, DEFAULT_ILLUMINATION } from './model.js';
 import {
   ELEMENT_TYPES, REPEAT_DIRECTIONS, NO_REPEAT, MAX_ANGLE, isElementType, validateElement, canMirror, canRepeat, canIlluminate,
-  staysOnVerticalAxis
+  staysOnVerticalAxis, hasZeroSize
 } from './element-types.js';
 import { normalizeShape } from './svg-import/shape.js';
 import { LIMITS as SVG_LIMITS } from './svg-import/extract.js';
@@ -183,6 +186,7 @@ export function parseIllumination(raw) {
   return { enabled: raw.enabled === true, colour };
 }
 
+// The element as read, or null for one of zero size (dropped).
 function parseElement(raw, index, budget, version) {
   const where = (key) => `elements[${index}].${key}`;
   if (!raw || typeof raw !== 'object' || !isElementType(raw.type)) throw fail('invalid-format', where('type'));
@@ -216,6 +220,7 @@ function parseElement(raw, index, budget, version) {
     element.name = typeof raw.name === 'string' ? raw.name.slice(0, MAX_NAME) : '';
     element.reflect = raw.reflect !== false;
   }
+  if (hasZeroSize(element)) return null;
   // A BDC mark has neither mirror nor repeat: whatever the file says, it
   // gets the settings a new one has. A repeat not in the file is off.
   if (canIlluminate(raw.type)) element.illuminated = raw.illuminated === true;
@@ -243,14 +248,15 @@ function parseElement(raw, index, budget, version) {
 }
 
 // Stored elements → the elements and groups of a reticle document, with
-// fresh ids; groups survive only with two or more members. `version` is
+// fresh ids, zero-size ones dropped; groups survive only with two or more
+// members. `version` is
 // the reticle-file version the elements follow (records follow version
 // 2): before version 2 a repeat carried its own `enabled` flag.
 export function parseElements(rawElements, version) {
   if (!Array.isArray(rawElements)) throw fail('invalid-format', 'elements');
   if (rawElements.length > RETICLE_LIMITS.maxElements) throw fail('too-large', 'elements');
   const budget = { instances: RETICLE_LIMITS.maxInstances, svgSegments: RETICLE_LIMITS.maxSvgSegments };
-  const parsed = rawElements.map((e, i) => parseElement(e, i, budget, version));
+  const parsed = rawElements.map((e, i) => parseElement(e, i, budget, version)).filter(Boolean);
 
   let nextId = 1;
   const elements = parsed.map((e) => ({ ...e, id: `e${nextId++}` }));

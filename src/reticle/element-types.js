@@ -188,6 +188,21 @@ export function endOnAxis(element) {
   return element[endKeyOf(element)];
 }
 
+// Whether an element would draw nothing for want of size: a line or
+// thinning bar whose two ends coincide, or an SVG shape whose ink has no
+// width or no height. Every other dimension that could make a shape vanish
+// must be positive (validateElement). Such an element is never created —
+// drawing, dragging and typing refuse it — and one in a stored reticle is
+// dropped on reading (stored-reticle.js).
+export function hasZeroSize(element) {
+  if (endKeyOf(element)) return startOnAxis(element) === endOnAxis(element);
+  if (element.type === 'svg' && Array.isArray(element.shape?.bounds)) {
+    const [bx0, by0, bx1, by1] = element.shape.bounds;
+    return !(bx1 > bx0) || !(by1 > by0);
+  }
+  return false;
+}
+
 // A fresh element record (no id — model.js assigns one). `principal` is
 // the width/diameter last entered for a line or dot, shared across the
 // three types that have one; `repeat` the direction/count/step last
@@ -201,7 +216,12 @@ export function createElement(type, { x, y, end, units, principal = null, repeat
   const element = { type, x: staysOnVerticalAxis(type) ? 0 : x, y };
   for (const param of def.params) element[param.key] = def.defaults[param.key][units];
   if (def.principal && principal > 0) element[def.principal] = principal;
-  if (def.axis) element[def.axis === 'x' ? 'endX' : 'endY'] = end ?? (def.axis === 'x' ? x : y);
+  if (def.axis) {
+    // Without a given end, a segment runs outwards from its start, as a
+    // plain click draws it — never one of no length.
+    const along = def.axis === 'x' ? x : y;
+    element[def.axis === 'x' ? 'endX' : 'endY'] = end ?? along + (along < 0 ? -1 : 1) * CLICK_LINE_LENGTH[units];
+  }
   if (type === 'number') {
     element.text = DEFAULT_NUMBER_TEXT;
     element.anchor = NUMBER_ANCHORS.includes(number?.anchor) ? number.anchor : 'centre';
@@ -233,8 +253,9 @@ const nonNegative = (v) => Number.isFinite(v) && v >= 0;
 
 // Error keys (reticleDesigner.errors.*) per invalid setting, empty when the
 // element is drawable. Positions are not checked here (any finite value is
-// valid); a thinning bar's end-point rule is enforced by clamping in
-// model.js instead.
+// valid), except that a line's or bar's two ends may not coincide; a
+// thinning bar's end-point rule is enforced by clamping in model.js
+// instead.
 export function validateElement(element) {
   const errors = {};
   const check = (key, ok, code) => { if (!errors[key] && !ok) errors[key] = code; };
@@ -245,6 +266,7 @@ export function validateElement(element) {
     case 'hline':
     case 'vline':
       check('width', positive(element.width), 'positive');
+      check(endKeyOf(element), !hasZeroSize(element), 'zeroLength');
       break;
     case 'dot':
       check('diameter', positive(element.diameter), 'positive');
@@ -255,6 +277,7 @@ export function validateElement(element) {
       check('endWidth', nonNegative(element.endWidth), 'nonNegative');
       check('endWidth', !(element.endWidth > element.nominalWidth), 'endWidthAboveNominal');
       check('thinningLength', nonNegative(element.thinningLength), 'nonNegative');
+      check(endKeyOf(element), !hasZeroSize(element), 'zeroLength');
       break;
     case 'circle':
     case 'horseshoe':
@@ -278,6 +301,7 @@ export function validateElement(element) {
         check('scale', Math.max(bx1 - bx0, by1 - by0, Math.abs(bx0), Math.abs(by0), Math.abs(bx1), Math.abs(by1)) * element.scale <= MAX_ANGLE, 'outOfRange');
       }
       check('shape', Array.isArray(element.shape?.paths) && Array.isArray(element.shape?.bounds), 'badShape');
+      check('shape', !hasZeroSize(element), 'badShape');
       check('reflect', typeof element.reflect === 'boolean', 'badShape');
       break;
     case 'number':

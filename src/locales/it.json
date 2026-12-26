@@ -2103,6 +2103,7 @@
     "title": "Cronologia delle versioni",
     "intro": "Cosa è cambiato in ogni versione di questa app.",
     "entries": {
+      "v272": "Correzione: il Progettista di reticoli impedisce la creazione accidentale di linee di lunghezza zero. Modifica: FEATURES.md aggiornato con le funzionalità più recenti.",
       "v271": "Correzione: «Usa il GPS» ora misura l’altitudine anche in Chrome su Android, che non indica alcuna precisione dell’altitudine; Chrome, Edge e gli altri browser Chromium su Mac ricevono di nuovo la correzione del geoide.",
       "v270": "Novità: effetti terrestri -- Coriolis, Eötvös, gravità locale.",
       "v269": "Novità: i reticoli orfani hanno ora ottiche associate nella libreria.",
@@ -2599,6 +2600,7 @@
       "unknownType": "Tipo di elemento sconosciuto.",
       "startClamped": "L’inizio non può essere più lontano dal centro della fine.",
       "endClamped": "La fine non può essere più vicina al centro dell’inizio.",
+      "zeroLength": "Una linea o una barra non può avere lunghezza zero: inizio e fine devono essere diversi.",
       "moveLimited": "Una barra rastremata della selezione limita questo spostamento.",
       "fovMinBelowMax": "Il campo all’ingrandimento massimo deve essere minore che a quello minimo.",
       "calibrationInRange": "Deve rientrare nell’intervallo di ingrandimento.",

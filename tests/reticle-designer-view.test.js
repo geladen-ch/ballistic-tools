@@ -188,6 +188,42 @@ test('an invalid dimension is refused with a message, and the reticle keeps the 
   assert.ok(container.textContent.includes(t('reticleDesigner.errors.innerBelowOuter')));
 });
 
+test('a line or bar is never made of no length: drawn back onto its press point, typed or dragged onto its other end', () => {
+  const container = makeElement('main');
+  view.mount(container);
+  // Drawn out to 4 and back onto the press point: it keeps its last length.
+  fireEvent(toolButton(container, 'hline'), 'click');
+  fireEvent(svgOf(container), 'pointerdown', { pointerId: 1, button: 0, ...at(2, 0) });
+  fireEvent(svgOf(container), 'pointermove', { pointerId: 1, ...at(4, 0) });
+  fireEvent(svgOf(container), 'pointermove', { pointerId: 1, ...at(2, 0) });
+  fireEvent(svgOf(container), 'pointerup', { pointerId: 1, ...at(2, 0) });
+  const line = doc().elements[0];
+  near(radToMrad(line.x), 2, 1e-6);
+  near(radToMrad(line.endX), 4, 1e-6);
+  // Its end typed onto its start: refused with a message.
+  const endX = inputLabelled(container, 'reticleDesigner.params.endX');
+  endX.value = '2';
+  fireEvent(endX, 'input');
+  near(radToMrad(doc().elements[0].endX), 4, 1e-6);
+  assert.ok(container.textContent.includes(t('reticleDesigner.errors.zeroLength')));
+  // Its start dragged onto its end: the start stays where it last was.
+  press(svgOf(container), at(2, 0), at(4, 0));
+  near(radToMrad(doc().elements[0].x), 3, 1e-6);
+  near(radToMrad(doc().elements[0].endX), 4, 1e-6);
+});
+
+test('a bar whose typed end only lands on its start through the end-point rule says so', () => {
+  const container = makeElement('main');
+  view.mount(container);
+  fireEvent(toolButton(container, 'hbar'), 'click');
+  press(svgOf(container), at(2, 0), at(5, 0));
+  const endX = inputLabelled(container, 'reticleDesigner.params.endX');
+  endX.value = '1';
+  fireEvent(endX, 'input');
+  near(radToMrad(doc().elements[0].endX), 5, 1e-6);
+  assert.ok(container.textContent.includes(t('reticleDesigner.errors.endClamped')));
+});
+
 test('mirror and repeat draw linked copies, highlighted as derived', () => {
   const container = makeElement('main');
   view.mount(container);
@@ -240,10 +276,12 @@ test('dragging an end handle moves just that end: a bar within the end-point rul
   view.mount(container);
   fireEvent(toolButton(container, 'hbar'), 'click');
   press(svgOf(container), at(2, 0), at(5, 0));
+  // Dragged in past the start (via 3 to 1): clamped onto the start, the
+  // bar would have no length, so its end stays where it last was.
   press(svgOf(container), at(5, 0), at(1, 0));
   const bar = doc().elements[0];
   near(radToMrad(bar.x), 2);
-  near(radToMrad(bar.endX), 2);
+  near(radToMrad(bar.endX), 3, 1e-6);
 
   fireEvent(toolButton(container, 'hline'), 'click');
   press(svgOf(container), at(2, 6), at(5, 6));
